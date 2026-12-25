@@ -7,6 +7,7 @@
 <meta name="description" content="منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — عربي ويعمل على الموبايل.">
 <title>منصة مراكز التأهيل</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/icons/splash-logo.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -363,6 +364,30 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 @media (prefers-reduced-motion:reduce){
   #splash .splash-plate{animation:none}
   #splash .splash-dots i{animation:none;opacity:.8}
+}
+
+
+/* ===== login screen (إدارة قادرون باختلاف) ===== */
+.lgpage{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;
+  padding:calc(26px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 85% at 50% 8%,#e6f4f8 0%,#f5fafc 46%,#ffffff 100%)}
+.lg-title{margin:0;text-align:center;font-size:22px;font-weight:800;color:var(--brand-dark);line-height:1.4}
+.lg-gap{flex:0 0 auto;height:clamp(40px,11vh,96px)}
+.lg-plate{display:flex;align-items:center;justify-content:center;width:min(50vw,166px);height:min(50vw,166px);
+  padding:12px;background:#fff;border-radius:30px;
+  box-shadow:0 2px 4px rgba(16,36,43,.05),0 16px 36px rgba(14,116,144,.15)}
+.lg-plate img{width:100%;height:100%;object-fit:contain;display:block}
+.lg-form{width:100%;max-width:420px;margin-top:28px;background:var(--card);border-radius:20px;
+  padding:16px 16px 6px;box-shadow:0 1px 2px rgba(16,36,43,.06),0 10px 26px rgba(16,36,43,.07)}
+.lg-form .field{margin-bottom:12px}
+.lg-form .btn{margin-bottom:12px}
+.lg-alt{width:100%;max-width:420px;margin-top:14px;display:flex;gap:8px;justify-content:center;align-items:center;
+  font-size:13px;color:var(--muted)}
+.lg-alt a{color:var(--brand);font-weight:600}
+.lg-foot{margin-top:auto;padding-top:22px;font-size:12px;color:var(--muted);text-align:center}
+@media (min-width:520px){
+  .lg-title{font-size:26px}
+  .lg-gap{height:clamp(48px,12vh,110px)}
 }
 </style>
 </head>
@@ -2682,13 +2707,14 @@ function clearCache(keys) { keys.forEach(k => { CACHE[k] = null; }); }
 function authShell() {
   const name = ['landing', 'login', 'register'].indexOf(route.name) > -1 ? route.name : 'landing';
   const app = document.getElementById('app');
+  if (name === 'login') { app.innerHTML = loginPage(); return; }
   app.innerHTML =
     '<header class="hdr hdr-public"><div class="hdr-in">' +
       '<div class="hdr-brand"><div class="hdr-logo">ق</div><div><div class="hdr-title">منصة مراكز التأهيل</div>' +
       '<div class="hdr-sub">إدارة المرضى · الحجز · التقييم · الحسابات</div></div></div>' +
       '<button class="hdr-btn" data-act="go" data-h="#/login" aria-label="دخول">' + I.staff + '</button>' +
     '</div></header>' +
-    '<main class="wrap">' + (name === 'login' ? loginView() : name === 'register' ? registerView() : landingView()) + '</main>' +
+    '<main class="wrap">' + (name === 'register' ? registerView() : landingView()) + '</main>' +
     '<div class="pubfoot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>';
   if (name === 'landing') {
     const data = ensureCache('public', () => API.get('/api/public/plans'));
@@ -2752,17 +2778,21 @@ function landingView() {
     '</div></section>';
 }
 
-function loginView() {
-  return '<div class="authcard">' +
-    '<div class="auth-t">دخول المركز</div>' +
-    '<p class="sm dim" style="margin-bottom:12px">بإيميل وكلمة السر اللي سجّلت بيهم.</p>' +
-    '<form id="loginForm">' +
-      '<div class="field"><label>الإيميل</label><input class="inp" name="email" type="email" dir="ltr" autocomplete="username" required></div>' +
-      '<div class="field"><label>كلمة السر</label><input class="inp" name="password" type="password" dir="ltr" autocomplete="current-password" required></div>' +
+function loginPage() {
+  return '<div class="lgpage">' +
+    '<h1 class="lg-title">إدارة قادرون باختلاف</h1>' +
+    '<div class="lg-gap"></div>' +
+    '<div class="lg-plate"><img src="/icons/splash-logo.png" alt="قادرون باختلاف"></div>' +
+    '<form class="lg-form" id="loginForm">' +
+      '<div class="field"><label>الإيميل</label>' +
+        '<input class="inp" name="email" type="email" dir="ltr" inputmode="email" autocomplete="username" placeholder="name@example.com" required></div>' +
+      '<div class="field"><label>كلمة السر</label>' +
+        '<input class="inp" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••" required></div>' +
       '<p class="err" id="authErr"></p>' +
       '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
     '</form>' +
-    '<div class="auth-alt">معندكش حساب؟ <a href="#/register">سجّل مركزك</a></div>' +
+    '<div class="lg-alt"><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
+    '<div class="lg-foot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>' +
   '</div>';
 }
 
