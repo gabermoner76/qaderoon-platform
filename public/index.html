@@ -2729,9 +2729,10 @@ function clearCache(keys) { keys.forEach(k => { CACHE[k] = null; }); }
 
 /* ---------------- public shell ---------------- */
 function authShell() {
-  const name = ['landing', 'login', 'register'].indexOf(route.name) > -1 ? route.name : 'landing';
+  const name = ['landing', 'login', 'register', 'parent'].indexOf(route.name) > -1 ? route.name : 'landing';
   const app = document.getElementById('app');
   if (name === 'login') { app.innerHTML = loginPage(); return; }
+  if (name === 'parent') { app.innerHTML = parentPage(); return; }
   app.innerHTML =
     '<header class="hdr hdr-public"><div class="hdr-in">' +
       '<div class="hdr-brand"><div class="hdr-logo">ق</div><div><div class="hdr-title">منصة مراكز التأهيل</div>' +
@@ -2744,6 +2745,23 @@ function authShell() {
     const data = ensureCache('public', () => API.get('/api/public/plans'));
     if (!data) return;
   }
+}
+
+/* محجوز: حجز ولي الأمر — المحتوى لسه بيتحدد من جابر */
+function parentPage() {
+  return '<div class="lgpage">' +
+    '<h1 class="lg-title">حجز ولي الأمر</h1>' +
+    '<div class="lg-gap"></div>' +
+    '<div class="lg-plate"><img src="/icons/splash-logo.png" alt="قادرون باختلاف"></div>' +
+    '<div class="lg-form" style="text-align:center">' +
+      '<div class="empty" style="padding:6px 0 14px">' + I.cal +
+        '<div style="font-weight:700;color:var(--ink);margin-top:6px">الشاشة دي لسه بتتبني</div>' +
+        '<div class="sm dim" style="margin-top:4px">محتواها هيحدده المركز، وهنعلن هنا أول ما تجهز.</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="lg-alt"><a href="#/login">دخول المركز</a><span>·</span><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
+    '<div class="lg-foot">منصة مراكز التأهيل</div>' +
+  '</div>';
 }
 
 function priceLabel(p) {
@@ -2815,7 +2833,7 @@ function loginPage() {
       '<p class="err" id="authErr"></p>' +
       '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
     '</form>' +
-    '<div class="lg-alt"><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
+    '<div class="lg-alt"><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/parent">حجز ولي الأمر</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
     '<div class="lg-foot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>' +
   '</div>';
 }
