@@ -875,7 +875,7 @@ function planStripHTML() {
   if (!hasFeature('accounts')) items.push('الحسابات');
   if (!hasFeature('reports')) items.push('التقارير');
   if (!items.length) return '';
-  return '<div class="planstrip"><span class="chip warn">خطة ' + esc(planName) + '</span>' +
+  return '<div class="planstrip"><span class="chip plan">خطة ' + esc(planName) + '</span>' +
     '<span class="ps-t">مقفول: ' + esc(items.join(' · ')) + '</span>' +
     '<button class="ps-b btn-accent" data-act="go" data-h="#/billing">ترقية</button></div>';
 }
@@ -2502,7 +2502,7 @@ onAct('menu', () => {
     const locked = (VIEW_FEATURE[x.v] && !hasFeature(VIEW_FEATURE[x.v])) || !roleAllowed(x.v);
     return '<button class="item" data-act="go" data-h="' + x.h + '" data-close="1">' +
       '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + I[x.i] + '</div>' +
-      '<div class="item-main"><div class="item-t">' + x.t + (locked ? ' <span class="chip warn">مقفول</span>' : '') + '</div></div>' +
+      '<div class="item-main"><div class="item-t">' + x.t + (locked ? ' <span class="chip mute">مقفول</span>' : '') + '</div></div>' +
       '<div class="item-end">' + I.fwd + '</div></button>';
   }).join('');
 
