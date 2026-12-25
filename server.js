@@ -410,7 +410,14 @@ function centerSlots(centerId, date, excludeReqId) {
   }
   return out;
 }
-function publicBookingLink(centerId) { return '/#/parent?c=' + encodeURIComponent(centerId); }
+function publicBookingLink(center) {
+  const key = (center && (center.slug || center.id)) || '';
+  return '/#/parent?c=' + encodeURIComponent(key);
+}
+/* المركز يتعرف بالـid أو بالـslug (اللينك يفضل شغال لو الـid اتغيّر) */
+function centerByPublicKey(key) {
+  return db.prepare('SELECT * FROM centers WHERE id = ? OR slug = ?').get(String(key || ''), String(key || '')) || null;
+}
 
 /* حد بسيط ضد السبام: ٨ طلبات كل ١٠ دقايق من نفس الـIP */
 const bookRate = new Map();
@@ -479,13 +486,13 @@ async function api(req, res, url) {
 
   /* ---------- public booking: centers / slots / request ---------- */
   if (p === '/api/public/centers' && method === 'GET') {
-    const rows = db.prepare("SELECT id,name,address,phones FROM centers WHERE status = 'active' ORDER BY name").all();
-    return send(res, 200, { centers: rows.map(c => ({ id: c.id, name: c.name, address: c.address || '', phones: c.phones || '' })) });
+    const rows = db.prepare("SELECT id,name,slug,address,phones FROM centers WHERE status = 'active' ORDER BY name").all();
+    return send(res, 200, { centers: rows.map(c => ({ id: c.id, slug: c.slug || '', name: c.name, address: c.address || '', phones: c.phones || '' })) });
   }
 
   let pm = /^\/api\/public\/centers\/([\w-]+)\/slots$/.exec(p);
   if (pm && method === 'GET') {
-    const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(pm[1]);
+    const center = centerByPublicKey(pm[1]);
     if (!center || center.status !== 'active') return fail(res, 404, 'المركز غير متاح');
     const now = cairoNow();
     const date = url.searchParams.get('date') || now.date;
@@ -502,7 +509,7 @@ async function api(req, res, url) {
 
   pm = /^\/api\/public\/centers\/([\w-]+)\/bookings$/.exec(p);
   if (pm && method === 'POST') {
-    const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(pm[1]);
+    const center = centerByPublicKey(pm[1]);
     if (!center || center.status !== 'active') return fail(res, 404, 'المركز غير متاح');
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'x';
     if (!bookRateOk(ip)) return fail(res, 429, 'حاول تاني بعد شوية');
@@ -662,7 +669,7 @@ async function api(req, res, url) {
         date: r.date, time: r.time, status: r.status, created_at: r.created_at,
         decided_at: r.decided_at || null, appointment_id: r.appointment_id || null
       })),
-      link: publicBookingLink(center.id),
+      link: publicBookingLink(center),
       center: { id: center.id, name: center.name }
     });
   }
@@ -946,12 +953,19 @@ function seedDemoCenter() {
   const demoPass = process.env.DEMO_PASSWORD || 'demo1234';
   if (demoPass.length < 6) return;
   if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(demoEmail)) return;
-  provisionCenter({
+  const made = provisionCenter({
     name: process.env.DEMO_CENTER || 'مركز نور للتخاطب',
     person: process.env.DEMO_NAME || 'د. سارة',
     email: demoEmail, password: demoPass,
     phones: '01000000000', address: 'القاهرة'
   });
+  /* لينك حجز ثابت للمركز التجريبي (الـid بيتغيّر مع كل تشغيل) */
+  const demoSlug = process.env.DEMO_SLUG || 'demo';
+  try {
+    if (!db.prepare('SELECT 1 FROM centers WHERE slug = ?').get(demoSlug)) {
+      db.prepare('UPDATE centers SET slug = ? WHERE id = ?').run(demoSlug, made.centerId);
+    }
+  } catch (e) { /* ignore */ }
   console.log('=== مركز الديمو (أول تشغيل) ===');
   console.log('الإيميل: ' + demoEmail);
 }

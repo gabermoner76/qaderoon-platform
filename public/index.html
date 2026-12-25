@@ -2841,7 +2841,8 @@ async function pbBoot(preset) {
     const list = await API.get('/api/public/centers');
     PB.centers = list.centers || [];
     const want = String(preset || '');
-    PB.centerId = PB.centers.some(c => c.id === want) ? want : (PB.centers[0] ? PB.centers[0].id : '');
+    const hit = PB.centers.find(c => c.id === want || c.slug === want);
+    PB.centerId = hit ? hit.id : (PB.centers[0] ? PB.centers[0].id : '');
     await pbSlots();
     /* أول ما الصفحة تفتح: لو النهارده مفيش مواعيد فاضية، نروح لأول يوم فيه مواعيد */
     for (let i = 0; i < 7 && PB.slots && !PB.slots.some(s => s.ok); i++) {
