@@ -1,6 +1,6 @@
 'use strict';
 /**
- * منصة مراكز التأهيل — خادم متعدد المراكز (multi-tenant)
+ * قادرون باختلاف — منصة مراكز التأهيل، خادم متعدد المراكز (multi-tenant)
  * Node.js + SQLite (node:sqlite) — بدون أي حزم خارجية.
  *
  * التشغيل:  node server.js            (PORT=8080 افتراضيًا)
@@ -188,6 +188,7 @@ function seedPlatform() {
   if (getSetting('currency', null) === null) setSetting('currency', 'EGP');
   if (getSetting('trial_days', null) === null) setSetting('trial_days', 0);
   if (getSetting('payment_provider', null) === null) setSetting('payment_provider', '');
+  if (getSetting('platform_name', null) === null) setSetting('platform_name', 'قادرون باختلاف');
 
   const admins = db.prepare('SELECT COUNT(*) AS n FROM platform_admins').get().n;
   if (!admins) {
@@ -481,7 +482,10 @@ async function api(req, res, url) {
       .map(x => ({ id: x.id, code: x.code, name: x.name, tagline: x.tagline, price: x.price, currency: x.currency, features: parseJSON(x.features, []) }));
     const addons = db.prepare('SELECT * FROM addons WHERE active = 1').all()
       .map(x => ({ id: x.id, code: x.code, name: x.name, description: x.description, price: x.price, currency: x.currency }));
-    return send(res, 200, { plans, addons, features: FEATURES, currency: getSetting('currency', 'EGP') });
+    return send(res, 200, {
+      plans, addons, features: FEATURES, currency: getSetting('currency', 'EGP'),
+      platform_name: getSetting('platform_name', 'قادرون باختلاف')
+    });
   }
 
   /* ---------- public booking: centers / slots / request ---------- */
@@ -845,7 +849,11 @@ async function adminApi(req, res, url, admin) {
     const addons = db.prepare('SELECT * FROM addons').all().map(x => Object.assign({}, x, { features: parseJSON(x.features, []) }));
     return send(res, 200, {
       centers, orders, plans, addons, features: FEATURES,
-      settings: { currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0), payment_provider: getSetting('payment_provider', '') },
+      settings: {
+        platform_name: getSetting('platform_name', 'قادرون باختلاف'),
+        currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0),
+        payment_provider: getSetting('payment_provider', '')
+      },
       stats: {
         centers: centers.length,
         active: centers.filter(c => c.status === 'active').length,
@@ -940,6 +948,7 @@ async function adminApi(req, res, url, admin) {
     if (b.currency) setSetting('currency', String(b.currency));
     if (b.trial_days !== undefined) setSetting('trial_days', Number(b.trial_days) || 0);
     if (b.payment_provider !== undefined) setSetting('payment_provider', String(b.payment_provider || ''));
+    if (b.platform_name !== undefined) setSetting('platform_name', String(b.platform_name || '').trim() || 'قادرون باختلاف');
     return send(res, 200, { ok: true });
   }
 
@@ -973,5 +982,5 @@ function seedDemoCenter() {
 try { seedDemoCenter(); } catch (e) { console.error('demo seed failed:', e.message); }
 
 server.listen(PORT, () => {
-  console.log(`منصة مراكز التأهيل شغالة على http://localhost:${PORT}`);
+  console.log(`قادرون باختلاف شغالة على http://localhost:${PORT}`);
 });

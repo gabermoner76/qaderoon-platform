@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b1690">
-<meta name="description" content="منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — عربي ويعمل على الموبايل.">
-<title>منصة مراكز التأهيل</title>
+<meta name="description" content="قادرون باختلاف — منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — عربي ويعمل على الموبايل.">
+<title>قادرون باختلاف</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" as="image" href="/icons/splash-logo.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مراكز التأهيل">
+<meta name="apple-mobile-web-app-title" content="قادرون باختلاف">
 <style>/* ===== مركز قادرون باختلاف — design system ===== */
 :root{
   /* palette sampled from the centre logo: deep indigo ring + red brush */
@@ -516,6 +516,8 @@ const API = {
 const DB_KEY = 'qaderoon.db.v1';
 const APP_VERSION = '1.0.0';
 const CUR = 'ج.م';
+/* اسم المنصة — بيتغيّر من إعدادات لوحة الإدارة */
+const PLATFORM = { name: 'قادرون باختلاف' };
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9));
 const nowISO = () => new Date().toISOString();
@@ -2751,6 +2753,10 @@ async function refreshSession() {
 
 async function boot() {
   await loadSession();
+  try {
+    const pub = await API.get('/api/public/plans');
+    if (pub && pub.platform_name) PLATFORM.name = pub.platform_name;
+  } catch (e) { /* الاسم الافتراضي */ }
   lastBootLoad = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastBootLoad > 60000) refreshSession();
@@ -2761,7 +2767,7 @@ async function boot() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && state.user) {
     navigator.serviceWorker.register('/sw.js').catch(() => { });
   }
-  document.title = state.user && state.center ? state.center.name + ' — إدارة المركز' : 'منصة مراكز التأهيل';
+  document.title = state.user && state.center ? state.center.name + ' — إدارة المركز' : PLATFORM.name;
 }
 
 /* test/debug hook */
@@ -2798,12 +2804,12 @@ function authShell() {
   if (name === 'parent') { app.innerHTML = parentPage(); return; }
   app.innerHTML =
     '<header class="hdr hdr-public"><div class="hdr-in">' +
-      '<div class="hdr-brand"><div class="hdr-logo">ق</div><div><div class="hdr-title">منصة مراكز التأهيل</div>' +
+      '<div class="hdr-brand"><div class="hdr-logo">ق</div><div><div class="hdr-title">' + esc(PLATFORM.name) + '</div>' +
       '<div class="hdr-sub">إدارة المرضى · الحجز · التقييم · الحسابات</div></div></div>' +
       '<button class="hdr-btn" data-act="go" data-h="#/login" aria-label="دخول">' + I.staff + '</button>' +
     '</div></header>' +
     '<main class="wrap">' + (name === 'register' ? registerView() : landingView()) + '</main>' +
-    '<div class="pubfoot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>';
+    '<div class="pubfoot">' + esc(PLATFORM.name) + ' · <a href="#/admin">دخول إدارة المنصة</a></div>';
   if (name === 'landing') {
     const data = ensureCache('public', () => API.get('/api/public/plans'));
     if (!data) return;
@@ -2879,7 +2885,7 @@ async function pbSlots() {
 
 function pbShell(inner) {
   return '<div class="pbpage"><div class="pbwrap">' + inner +
-    '<div class="lg-foot" style="padding-top:18px">منصة مراكز التأهيل · <a href="#/login">دخول المركز</a></div>' +
+    '<div class="lg-foot" style="padding-top:18px">' + esc(PLATFORM.name) + ' · <a href="#/login">دخول المركز</a></div>' +
   '</div></div>';
 }
 
@@ -3027,9 +3033,9 @@ function landingView() {
   const feats = d.features || [];
   return '' +
     '<section class="hero">' +
-      '<div class="hero-badge">منصة سحابية للمراكز</div>' +
+      '<div class="hero-badge">' + esc(PLATFORM.name) + '</div>' +
       '<h1>كل شغل المركز في مكان واحد</h1>' +
-      '<p>ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — من الموبايل، عربي، ويشتغل على أي متصفح.</p>' +
+      '<p>منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — من الموبايل، عربي، ويشتغل على أي متصفح.</p>' +
       '<div class="btn-row mt16">' +
         '<button class="btn btn-accent" data-act="go" data-h="#/register">سجّل مركزك</button>' +
         '<button class="btn btn-ghost" data-act="go" data-h="#/login">دخول</button>' +
@@ -3087,7 +3093,7 @@ function loginPage() {
     '</form>' +
     '<div class="lg-cta"><button class="btn btn-block lg-cta-btn" data-act="go" data-h="#/parent">' + I.cal + 'حجز ولي الأمر</button></div>' +
     '<div class="lg-alt"><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
-    '<div class="lg-foot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>' +
+    '<div class="lg-foot">' + esc(PLATFORM.name) + ' · <a href="#/admin">دخول إدارة المنصة</a></div>' +
   '</div>';
 }
 
@@ -3437,6 +3443,7 @@ function adminAddons(d) {
 function adminSettings(d) {
   return '<div class="card">' +
     '<div class="sec-title" style="margin-bottom:10px">إعدادات المنصة</div>' +
+    '<div class="kv"><div class="kv-k">اسم المنصة</div><div class="kv-v">' + esc(d.settings.platform_name || PLATFORM.name) + '</div></div>' +
     '<div class="kv"><div class="kv-k">العملة</div><div class="kv-v">' + esc(d.settings.currency) + '</div></div>' +
     '<div class="kv"><div class="kv-k">أيام تجربة مجانية</div><div class="kv-v">' + d.settings.trial_days + '</div></div>' +
     '<div class="kv"><div class="kv-k">بوابة الدفع</div><div class="kv-v">' + esc(d.settings.payment_provider || 'مش متوصلة') + '</div></div>' +
@@ -3589,13 +3596,18 @@ onAct('adminEditSettings', () => {
   openForm({
     title: 'إعدادات المنصة',
     fields: [
+      { k: 'platform_name', label: 'اسم المنصة', type: 'text', value: s.platform_name || PLATFORM.name, hint: 'الاسم اللي بيظهر في الهيدر واللاندنج وشاشة الدخول' },
       { k: 'currency', label: 'العملة', type: 'text', value: s.currency },
       { k: 'trial_days', label: 'أيام تجربة مجانية (٠ = بدون)', type: 'number', value: s.trial_days },
       { k: 'payment_provider', label: 'بوابة الدفع (اسمها لما تتوصل)', type: 'text', value: s.payment_provider, hint: 'سيبها فاضية لحد ما نربط بوابة دفع' }
     ],
     submitText: 'حفظ',
     submit: async v => {
-      try { await API.post('/api/admin/settings', v); toast('تم الحفظ', 'ok'); reloadAdmin(); }
+      try {
+        await API.post('/api/admin/settings', v);
+        if (v.platform_name) { PLATFORM.name = v.platform_name; document.title = PLATFORM.name; }
+        toast('تم الحفظ', 'ok'); reloadAdmin();
+      }
       catch (e) { return e.message; }
     }
   });

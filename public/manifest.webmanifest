@@ -1,19 +1,37 @@
 {
-  "name": "مركز قادرون باختلاف — إدارة المركز",
-  "short_name": "قادرون",
-  "description": "ملفات المرضى والمواعيد والجلسات والحسابات والمقاييس والتقارير — مركز قادرون باختلاف للتخاطب، بلقاس.",
+  "name": "قادرون باختلاف — منصة مراكز التأهيل",
+  "short_name": "قادرون باختلاف",
+  "description": "قادرون باختلاف — منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#f6f6fb",
   "theme_color": "#1b1690",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
