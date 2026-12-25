@@ -1069,7 +1069,7 @@ VIEWS.home = function () {
   const pending = appts.filter(a => a.status === 'booked');
 
   return '' +
-    (db.meta.seeded ? '<div class="banner info">' + I.info + '<div>دي <b>بيانات تجريبية</b> عشان تشوف البرنامج شغال. من الإعدادات تقدر تمسحها وتبدأ ببيانات المركز الحقيقية.</div></div>' : '') +
+    ((db.meta.seeded || (db.settings && db.settings.demo)) ? '<div class="banner info">' + I.info + '<div>دي <b>بيانات تجريبية</b> عشان تشوف البرنامج شغال. من الإعدادات تقدر تمسحها وتبدأ ببيانات المركز الحقيقية.</div></div>' : '') +
     '<div class="stats">' +
       '<div class="stat alt"><div class="stat-l">' + I.cash + ' تحصيل ' + monthLabel(ym).split(' ')[0] + '</div>' +
         (hasFeature('accounts') ? '<div class="stat-v">' + num(income) + '</div><div class="stat-s">' + CUR + ' — ' + monthPayments(ym).length + ' دفعة</div>'
