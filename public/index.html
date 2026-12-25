@@ -1,0 +1,3249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e7490">
+<meta name="description" content="منصة سحابية لمراكز التأهيل: ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — عربي ويعمل على الموبايل.">
+<title>منصة مراكز التأهيل</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مراكز التأهيل">
+<style>/* ===== مركز قادرون باختلاف — design system ===== */
+:root{
+  --brand:#0e7490;
+  --brand-2:#0d9488;
+  --brand-dark:#0b3b47;
+  --bg:#f4f6f7;
+  --card:#ffffff;
+  --ink:#10242b;
+  --ink-2:#3c5661;
+  --muted:#6b8189;
+  --line:#e3e9ec;
+  --ok:#15803d;
+  --ok-bg:#e8f7ee;
+  --warn:#b45309;
+  --warn-bg:#fdf3e3;
+  --danger:#b91c1c;
+  --danger-bg:#fdeaea;
+  --info-bg:#e7f4f8;
+  --shadow:0 1px 2px rgba(16,36,43,.06),0 6px 18px rgba(16,36,43,.06);
+  --r:16px;
+  --nav-h:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Cairo","Tajawal","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  min-height:100vh;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--brand);text-decoration:none}
+h1,h2,h3,h4,p{margin:0}
+.num{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+
+/* ===== header ===== */
+.hdr{
+  position:sticky;top:0;z-index:30;
+  background:linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%);
+  color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 14px;
+  border-radius:0 0 22px 22px;
+  box-shadow:0 6px 20px rgba(14,116,144,.18);
+}
+.hdr-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.hdr-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.hdr-logo{
+  width:38px;height:38px;flex:0 0 38px;border-radius:12px;
+  background:rgba(255,255,255,.18);display:grid;place-items:center;
+  font-weight:700;font-size:18px;border:1px solid rgba(255,255,255,.25)
+}
+.hdr-title{font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-sub{font-size:11.5px;opacity:.85;line-height:1.3;margin-top:2px}
+.hdr-btn{
+  background:rgba(255,255,255,.16);border:0;color:#fff;width:38px;height:38px;
+  border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 38px
+}
+.hdr-btn:active{background:rgba(255,255,255,.3)}
+.hdr-btn svg{width:20px;height:20px}
+
+/* ===== layout ===== */
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 8px}
+.sec{margin-bottom:18px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.sec-title{font-size:14px;font-weight:700;color:var(--ink)}
+.sec-more{font-size:12.5px;color:var(--brand);font-weight:600;background:none;border:0;padding:4px;cursor:pointer}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.card + .card{margin-top:10px}
+.hr{height:1px;background:var(--line);border:0;margin:12px 0}
+
+/* ===== stats ===== */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 12px 10px;position:relative;overflow:hidden}
+.stat-l{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:5px}
+.stat-v{font-size:21px;font-weight:800;margin-top:4px;letter-spacing:-.4px}
+.stat-s{font-size:11px;color:var(--muted);margin-top:1px}
+.stat.alt{background:linear-gradient(140deg,#0e7490,#0d9488);color:#fff}
+.stat.alt .stat-l,.stat.alt .stat-s{color:rgba(255,255,255,.85)}
+
+/* ===== quick actions ===== */
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qa-btn{
+  background:var(--card);border:0;border-radius:14px;box-shadow:var(--shadow);
+  padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  cursor:pointer;font-size:11px;font-weight:600;color:var(--ink-2)
+}
+.qa-btn svg{width:22px;height:22px;color:var(--brand)}
+.qa-btn:active{transform:scale(.97)}
+
+/* ===== list rows ===== */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{
+  background:var(--card);border-radius:14px;box-shadow:var(--shadow);
+  padding:11px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;border:0;width:100%;text-align:right;
+}
+.item:active{background:#fafcfc}
+.av{
+  width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;
+  font-weight:700;font-size:15px;background:var(--info-bg);color:var(--brand)
+}
+.item-main{flex:1;min-width:0}
+.item-t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.item-s{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item-end{text-align:left;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+
+/* ===== chips ===== */
+.chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:999px;background:var(--info-bg);color:var(--brand);white-space:nowrap
+}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.bad{background:var(--danger-bg);color:var(--danger)}
+.chip.mute{background:#eef1f3;color:var(--muted)}
+.chip.time{background:#eef1f3;color:var(--ink-2);direction:ltr}
+
+/* ===== buttons ===== */
+.btn{
+  border:0;border-radius:12px;padding:11px 16px;font-weight:700;font-size:14px;
+  background:#eef1f3;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:7px;min-height:44px
+}
+.btn svg{width:18px;height:18px}
+.btn:active{transform:scale(.99)}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:active{background:#0b5f75}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink-2)}
+.btn-block{width:100%}
+.btn-sm{padding:7px 11px;min-height:34px;font-size:12.5px;border-radius:10px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ===== forms ===== */
+.field{margin-bottom:12px}
+.field > label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+.field .req{color:var(--danger)}
+.inp{
+  width:100%;background:#f7f9fa;border:1.5px solid var(--line);border-radius:12px;
+  padding:11px 12px;font-size:14.5px;outline:none;min-height:44px
+}
+.inp:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+textarea.inp{min-height:76px;resize:vertical;line-height:1.6}
+select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b8189' stroke-width='2.2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;background-size:16px;padding-left:34px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+.err{font-size:12.5px;color:var(--danger);font-weight:600;margin:6px 0 0;display:none}
+.err.on{display:block}
+.seg{display:flex;background:#eef1f3;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(16,36,43,.1)}
+
+/* ===== sheet ===== */
+.backdrop{
+  position:fixed;inset:0;background:rgba(8,28,34,.45);z-index:60;
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:fade .18s ease
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow-y:auto;
+  border-radius:20px 20px 0 0;padding:6px 0 calc(16px + env(safe-area-inset-bottom));
+  animation:up .22s cubic-bezier(.2,.8,.3,1)
+}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet-grip{width:40px;height:4px;border-radius:99px;background:#cfd8dc;margin:6px auto 10px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:0 16px 10px;gap:10px}
+.sheet-title{font-size:16px;font-weight:800}
+.sheet-x{background:#e8edef;border:0;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.sheet-body{padding:0 16px}
+.sheet-foot{display:flex;gap:8px;margin-top:14px}
+.sheet-foot .btn{flex:1}
+
+/* ===== toast ===== */
+#toast{position:fixed;bottom:calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;z-index:90;pointer-events:none;padding:0 16px}
+.toast{
+  background:#10242b;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);animation:up .2s ease;max-width:92%
+}
+.toast.ok{background:#15803d}
+.toast.bad{background:#b91c1c}
+
+/* ===== bottom nav ===== */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)
+}
+.nav-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--nav-h)}
+.nav-btn{
+  border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer;padding:0;position:relative
+}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.9}
+.nav-btn.on{color:var(--brand)}
+.nav-btn.on::before{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--brand)}
+
+/* ===== fab ===== */
+.fab{
+  position:fixed;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));left:16px;z-index:35;
+  width:54px;height:54px;border-radius:18px;border:0;background:var(--brand);color:#fff;
+  display:grid;place-items:center;box-shadow:0 8px 22px rgba(14,116,144,.36);cursor:pointer
+}
+.fab svg{width:26px;height:26px}
+
+/* ===== misc ===== */
+.empty{text-align:center;padding:34px 18px;color:var(--muted)}
+.empty svg{width:46px;height:46px;color:#b9c7cc;margin-bottom:8px}
+.empty-t{font-weight:700;color:var(--ink-2);font-size:14px;margin-bottom:3px}
+.empty-s{font-size:12.5px}
+.searchbar{position:relative;margin-bottom:12px}
+.searchbar svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.searchbar .inp{padding-right:38px;background:#fff;border-color:transparent;box-shadow:var(--shadow)}
+.datebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datebar .btn{flex:0 0 40px;padding:0;min-height:40px;background:#fff;box-shadow:var(--shadow)}
+.date-label{flex:1;text-align:center;font-weight:700;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:#fff;box-shadow:var(--shadow);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.tab.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(14,116,144,.28)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13.5px;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv-k{color:var(--muted);font-weight:600;flex:0 0 auto}
+.kv-v{text-align:left;font-weight:600}
+.money{font-weight:800;font-variant-numeric:tabular-nums}
+.money.pos{color:var(--danger)}
+.money.neg{color:var(--ok)}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}
+.bar-l{flex:0 0 98px;color:var(--ink-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-t{flex:1;height:9px;background:#eef1f3;border-radius:99px;overflow:hidden}
+.bar-f{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand-2))}
+.bar-v{flex:0 0 46px;text-align:left;font-weight:700;font-variant-numeric:tabular-nums}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.banner svg{width:18px;height:18px;flex:0 0 18px;margin-top:1px}
+.banner.info{background:var(--info-bg);color:var(--brand)}
+.pill-row{display:flex;gap:6px;flex-wrap:wrap}
+.sub-note{font-size:11.5px;color:var(--muted);margin-top:6px}
+.center{text-align:center}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.dim{color:var(--muted)}
+.sm{font-size:12.5px}
+.mono{direction:ltr;unicode-bidi:embed}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.chk input{width:20px;height:20px;accent-color:var(--brand)}
+@media(min-width:768px){
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .qa{grid-template-columns:repeat(4,1fr)}
+  body{font-size:15.5px}
+  .wrap{padding:18px 20px 8px}
+}
+@media print{.nav,.fab,.hdr-btn{display:none}body{padding:0}}
+
+
+/* icon sizing inside compact contexts */
+.stat-l svg{width:15px;height:15px;flex:0 0 15px}
+.item-end svg{width:18px;height:18px}
+.kv-v svg{width:16px;height:16px}
+.av svg{width:20px;height:20px}
+.sec-more svg{width:14px;height:14px}
+.tab svg{width:14px;height:14px}
+.hdr-brand .hdr-title{max-width:52vw}
+
+/* ===== print / report ===== */
+#printarea{display:none}
+.rep{color:#000;font-size:13px;line-height:1.7;direction:rtl}
+.rep-head{text-align:center;border-bottom:2.5px solid #0e7490;padding-bottom:8px;margin-bottom:12px}
+.rep-title{font-size:17px;font-weight:800;color:#0b3b47}
+.rep-sub{font-size:11px;color:#444;margin-top:2px}
+.rep h2{font-size:15px;text-align:center;color:#0e7490;margin:12px 0 8px}
+.rep h3{font-size:13px;color:#0e7490;margin:14px 0 5px;border-bottom:1px solid #cfd8dc;padding-bottom:3px}
+.rep table{width:100%;border-collapse:collapse;margin:6px 0}
+.rep th,.rep td{border:1px solid #90a4ae;padding:6px;font-size:11.5px;text-align:right;vertical-align:top}
+.rep-kv th{background:#eef4f6;width:18%;font-weight:700;white-space:nowrap}
+.rep-items th{background:#eef4f6;font-weight:700}
+.rep-result{background:#f4f9fa;border:1px solid #cfd8dc;padding:8px 10px;border-radius:6px}
+.rep-foot{margin-top:18px;font-size:10px;color:#555;text-align:center;border-top:1px dashed #90a4ae;padding-top:6px}
+@media print{
+  @page{size:A4;margin:14mm}
+  #app,.nav,.fab,#toast,#sheet-root{display:none!important}
+  #printarea{display:block!important}
+  body{background:#fff;padding:0;font-size:12.5px}
+  .rep{page-break-inside:auto}
+  .rep table{page-break-inside:auto}
+  .rep tr{page-break-inside:avoid}
+}
+
+/* ===== public / auth / plans ===== */
+.hdr-public{background:linear-gradient(135deg,#0e7490,#0d9488)}
+.hero{padding:18px 4px 6px}
+.hero-badge{display:inline-block;background:var(--info-bg);color:var(--brand);font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.hero h1{font-size:24px;line-height:1.3;font-weight:800;letter-spacing:-.5px}
+.hero p{color:var(--muted);font-size:13.5px;margin-top:8px}
+.hero-note{font-size:11.5px;color:var(--muted);margin-top:10px}
+.featgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feat{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:6px}
+.feat-t{font-size:12.5px;font-weight:700}
+.feat .chip{align-self:flex-start;width:auto}
+.feat-line{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.ok-dot{color:var(--ok);font-weight:800}
+.no-dot{color:#c2ccd1;font-weight:800}
+.plancard{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:14px;margin-bottom:10px;border:1.5px solid transparent}
+.plancard.featured{border-color:var(--brand-2)}
+.pc-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pc-name{font-size:15px;font-weight:800}
+.pc-tag{font-size:11.5px;color:var(--muted);margin-top:2px}
+.price{font-size:17px;font-weight:800;color:var(--brand);white-space:nowrap}
+.price small{font-size:11px;font-weight:600;color:var(--muted)}
+.price-none{font-size:11.5px;font-weight:700;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.pc-feats{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.pc-f{font-size:11px;background:#f1f5f6;color:var(--ink-2);padding:2px 8px;border-radius:999px}
+.authcard{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:18px;margin:14px 0}
+.auth-t{font-size:18px;font-weight:800;margin-bottom:4px}
+.auth-alt{text-align:center;font-size:12.5px;color:var(--muted);margin-top:12px}
+.pubfoot{text-align:center;font-size:11.5px;color:var(--muted);padding:22px 0 30px}
+.syncbadge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.18)}
+.syncbadge.bad{background:#b91c1c;color:#fff}
+.syncbadge.wait{background:rgba(255,255,255,.3)}
+.planstrip{max-width:760px;margin:10px auto 0;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:11.5px}
+.ps-t{color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-b{border:0;background:var(--brand);color:#fff;font-weight:700;font-size:11.5px;padding:5px 10px;border-radius:9px;cursor:pointer}
+.nav-btn.locked{opacity:.55}
+.lockdot{position:absolute;top:6px;left:50%;margin-left:8px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
+@media(min-width:768px){.featgrid{grid-template-columns:repeat(4,1fr)}.hero h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="printarea"></div>
+<div id="sheet-root"></div>
+<div id="toast"></div>
+<script>/* ===== 00-api.js ===== */
+/* ================= API layer ================= */
+'use strict';
+
+const API = {
+  async req(method, path, body) {
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        credentials: 'same-origin',
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch (e) {
+      const err = new Error('الشبكة مش متاحة');
+      err.offline = true;
+      throw err;
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || ('خطأ ' + res.status));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data || {};
+  },
+  get(p) { return this.req('GET', p); },
+  post(p, b) { return this.req('POST', p, b === undefined ? {} : b); },
+  put(p, b) { return this.req('PUT', p, b); },
+  patch(p, b) { return this.req('PATCH', p, b); }
+};
+
+
+/* ===== 01-core.js ===== */
+/* ================= core: storage, helpers, router, UI kit ================= */
+'use strict';
+
+const DB_KEY = 'qaderoon.db.v1';
+const APP_VERSION = '1.0.0';
+const CUR = 'ج.م';
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9));
+const nowISO = () => new Date().toISOString();
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr() { return ymd(new Date()); }
+function parseYmd(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); }
+function addDays(s, n) { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+function ymOf(s) { return String(s).slice(0, 7); }
+function thisMonth() { return todayStr().slice(0, 7); }
+function monthLabel(ym) {
+  const d = parseYmd(ym + '-01');
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = parseYmd(s);
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function fmtDateShort(s) {
+  if (!s) return '—';
+  return parseYmd(s).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function weekdayShort(s) { return parseYmd(s).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long' }); }
+function fmtTime(t) {
+  if (!t) return '—';
+  const [h, m] = String(t).split(':').map(Number);
+  const ap = h < 12 ? 'ص' : 'م';
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return hh + ':' + pad(m || 0) + ' ' + ap;
+}
+function toMin(t) { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+function fromMin(x) { x = Math.max(0, Math.min(1439, Math.round(x))); return pad(Math.floor(x / 60)) + ':' + pad(x % 60); }
+function ageFrom(birth) {
+  if (!birth) return null;
+  const b = parseYmd(birth), n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  const md = n.getMonth() - b.getMonth();
+  if (md < 0 || (md === 0 && n.getDate() < b.getDate())) a--;
+  return a >= 0 && a < 120 ? a : null;
+}
+
+/* ---------- numbers ---------- */
+function num(n) { const v = Number(n) || 0; return (Math.round(v * 100) / 100).toLocaleString('en-US'); }
+function money(n) { return num(n) + ' ' + CUR; }
+function toNum(v) { const x = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isNaN(x) ? 0 : x; }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  return (parts[0] || '؟').slice(0, 2);
+}
+
+/* ---------- session state ---------- */
+const state = {
+  user: null, center: null, features: [], plan: null, addons: [],
+  locked: false, currency: 'ج.م', admin: null, sync: 'saved'
+};
+const FEATURE_LABELS = {
+  patients: 'ملفات المرضى', booking: 'المواعيد والحجز', assessments: 'التقييم والمقاييس',
+  sessions: 'الجلسات والحضور', accounts: 'الحسابات والمدفوعات', staff: 'الموظفين',
+  reports: 'التقارير', exports: 'التصدير والنسخ الاحتياطي', messaging: 'الرسائل والتذكير', invoices: 'الفواتير'
+};
+const VIEW_FEATURE = {
+  patients: 'patients', patient: 'patients', appointments: 'booking', sessions: 'sessions',
+  accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
+  scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments'
+};
+const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
+const ROLE_VIEWS = {
+  owner: null,
+  manager: ['home', 'patients', 'patient', 'appointments', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'store', 'billing', 'settings'],
+  specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'settings'],
+  reception: ['home', 'patients', 'patient', 'appointments', 'sessions', 'accounts', 'settings']
+};
+function hasFeature(f) { return state.features.indexOf(f) > -1; }
+function viewFeature(name) { return VIEW_FEATURE[name] || null; }
+function viewLocked(name) { const f = viewFeature(name); return !!(f && !hasFeature(f)); }
+function roleAllowed(name) {
+  const role = (state.user && state.user.role) || 'owner';
+  if (role === 'owner') return true;
+  const list = ROLE_VIEWS[role];
+  if (!list) return true;
+  return list.indexOf(name) > -1;
+}
+function isOwner() { return !state.user || state.user.role === 'owner'; }
+function isManager() { return state.user && (state.user.role === 'owner' || state.user.role === 'manager'); }
+
+/* ---------- data + persistence (server-backed) ---------- */
+let pendingDeletes = {};
+let saveTimer = null, saving = false, saveAgain = false;
+
+function defaultDB() {
+  return {
+    settings: {
+      name: (state.center && state.center.name) || '', fullName: (state.center && state.center.name) || '',
+      address: (state.center && state.center.address) || '', phones: (state.center && state.center.phones) || '',
+      currency: state.currency || 'ج.م', defaultFee: 0, workStart: '10:00', workEnd: '20:00'
+    },
+    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [],
+    meta: { seeded: false, updatedAt: nowISO() }
+  };
+}
+let db = defaultDB();
+
+function markDeleted(kind, id) {
+  if (!pendingDeletes[kind]) pendingDeletes[kind] = [];
+  pendingDeletes[kind].push(String(id));
+}
+function deletePatientCascade(id) {
+  db.patients.filter(x => x.id === id).forEach(x => markDeleted('patients', x.id));
+  db.appointments.filter(x => x.patientId === id).forEach(x => markDeleted('appointments', x.id));
+  db.sessions.filter(x => x.patientId === id).forEach(x => markDeleted('sessions', x.id));
+  db.payments.filter(x => x.patientId === id).forEach(x => markDeleted('payments', x.id));
+  (db.evaluations || []).filter(x => x.patientId === id).forEach(x => markDeleted('evaluations', x.id));
+  db.patients = db.patients.filter(x => x.id !== id);
+  db.appointments = db.appointments.filter(x => x.patientId !== id);
+  db.sessions = db.sessions.filter(x => x.patientId !== id);
+  db.payments = db.payments.filter(x => x.patientId !== id);
+  db.evaluations = (db.evaluations || []).filter(x => x.patientId !== id);
+}
+
+function setSync(v) {
+  state.sync = v;
+  const el = document.getElementById('syncbadge');
+  if (!el) return;
+  el.textContent = v === 'saving' ? 'بيتحفظ…' : v === 'error' ? 'مش محفوظ' : 'محفوظ';
+  el.className = 'syncbadge ' + (v === 'error' ? 'bad' : v === 'saving' ? 'wait' : 'ok');
+}
+
+function saveDB(immediate) {
+  state.sync = 'saving';
+  clearTimeout(saveTimer);
+  if (immediate) { flushSave(); return; }
+  saveTimer = setTimeout(flushSave, 700);
+}
+
+async function flushSave() {
+  if (!state.user) return;
+  if (saving) { saveAgain = true; return; }
+  saving = true;
+  setSync('saving');
+  const deleted = pendingDeletes;
+  pendingDeletes = {};
+  const payload = {
+    settings: db.settings,
+    data: {
+      patients: db.patients, staff: db.staff, appointments: db.appointments, sessions: db.sessions,
+      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || []
+    },
+    deleted
+  };
+  try {
+    await API.put('/api/data', payload);
+    setSync('saved');
+  } catch (e) {
+    Object.keys(deleted).forEach(k => { pendingDeletes[k] = (pendingDeletes[k] || []).concat(deleted[k]); });
+    setSync('error');
+    toast(e.message || 'مش قادر أحفظ على السيرفر', 'bad');
+  } finally {
+    saving = false;
+    if (saveAgain) { saveAgain = false; saveDB(true); }
+  }
+}
+window.addEventListener('beforeunload', () => { if (state.sync === 'saving') { try { navigator.sendBeacon && 0; } catch (e) { } } });
+
+/* ---------- toast ---------- */
+function toast(msg, kind) {
+  const host = document.getElementById('toast');
+  host.innerHTML = '<div class="toast ' + (kind || '') + '">' + esc(msg) + '</div>';
+  clearTimeout(host._t);
+  host._t = setTimeout(() => { host.innerHTML = ''; }, 2600);
+}
+
+/* ---------- floating action buttons (per view) ---------- */
+const FAB = {};
+
+/* ---------- icons ---------- */
+const svg = (p, extra) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + p + '</svg>';
+const I = {
+  home: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),
+  users: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>'),
+  notes: svg('<path d="M8 3h8a2 2 0 0 1 2 2v16l-6-3-6 3V5a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h4"/>'),
+  cash: svg('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  back: svg('<path d="M9 6l6 6-6 6"/>'),
+  fwd: svg('<path d="M15 6l-6 6 6 6"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  phone: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 4Z"/>'),
+  edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4Z"/>'),
+  staff: svg('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+  download: svg('<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>'),
+  upload: svg('<path d="M12 21V9"/><path d="M7 13l5-5 5 5"/><path d="M4 4h16"/>'),
+  warn: svg('<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  sparkle: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+};
+
+/* ---------- routing ---------- */
+function parseHash() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  const [path, qs] = h.split('?');
+  const seg = path.split('/').filter(Boolean);
+  const params = {};
+  (qs || '').split('&').filter(Boolean).forEach(kv => {
+    const [k, v] = kv.split('=');
+    params[decodeURIComponent(k)] = decodeURIComponent(v || '');
+  });
+  return { name: seg[0] || 'home', id: seg[1] || '', params };
+}
+function go(hash) { location.hash = hash; }
+let route = parseHash();
+
+/* ---------- lookups ---------- */
+const byId = (arr, id) => arr.find(x => x.id === id);
+function patientOf(id) { return byId(db.patients, id); }
+function staffOf(id) { return byId(db.staff, id); }
+function staffName(id) { const s = staffOf(id); return s ? s.name : '—'; }
+function patientName(id) { const p = patientOf(id); return p ? p.name : 'مريض محذوف'; }
+function activeStaff() { return db.staff.filter(s => !s.archived); }
+
+/* ---------- ledger ---------- */
+function chargesOf(patientId) {
+  return db.sessions.filter(s => s.patientId === patientId && s.attendance === 'present')
+    .reduce((a, s) => a + (Number(s.fee) || 0), 0);
+}
+function paidOf(patientId) {
+  return db.payments.filter(p => p.patientId === patientId).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+}
+function balanceOf(patientId) { return chargesOf(patientId) - paidOf(patientId); }
+function lastVisitOf(patientId) {
+  const s = db.sessions.filter(x => x.patientId === patientId && x.attendance === 'present')
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return s.length ? s[s.length - 1].date : null;
+}
+function nextApptOf(patientId) {
+  const t = todayStr();
+  const a = db.appointments.filter(x => x.patientId === patientId && x.date >= t && x.status === 'booked')
+    .sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+  return a[0] || null;
+}
+
+/* ---------- UI kit: sheet ---------- */
+let sheetStack = 0;
+function openSheet(opts) {
+  const root = document.getElementById('sheet-root');
+  const bd = document.createElement('div');
+  bd.className = 'backdrop';
+  bd.innerHTML =
+    '<div class="sheet" role="dialog" aria-modal="true">' +
+      '<div class="sheet-grip"></div>' +
+      '<div class="sheet-head"><div class="sheet-title">' + esc(opts.title || '') + '</div>' +
+      '<button class="sheet-x" data-close="1" aria-label="إغلاق">' + I.close + '</button></div>' +
+      '<div class="sheet-body">' + (opts.body || '') + '</div>' +
+    '</div>';
+  root.appendChild(bd);
+  sheetStack++;
+  const close = () => {
+    if (!bd.parentNode) return;
+    bd.remove(); sheetStack--;
+    if (typeof opts.onClose === 'function') opts.onClose();
+  };
+  bd.addEventListener('click', e => {
+    if (e.target === bd) return close();
+    if (e.target.closest('[data-close]')) close();
+  });
+  return { el: bd, close };
+}
+
+/* form sheet: fields -> values */
+function openForm(cfg) {
+  const fields = cfg.fields || [];
+  const body =
+    (cfg.intro ? '<div class="banner info">' + I.info + '<div>' + cfg.intro + '</div></div>' : '') +
+    '<form id="qf" novalidate>' +
+      fields.map(f => fieldHTML(f)).join('') +
+      '<p class="err" id="qerr"></p>' +
+      '<div class="sheet-foot">' +
+        '<button type="button" class="btn btn-ghost" data-close="1">إلغاء</button>' +
+        '<button type="submit" class="btn btn-primary">' + esc(cfg.submitText || 'حفظ') + '</button>' +
+      '</div>' +
+    '</form>';
+  const sh = openSheet({ title: cfg.title, body, onClose: cfg.onClose });
+  const form = sh.el.querySelector('#qf');
+  const errEl = sh.el.querySelector('#qerr');
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const data = {};
+    fields.forEach(f => {
+      const el = form.elements[f.k];
+      if (!el) return;
+      if (f.type === 'check') data[f.k] = el.checked;
+      else if (f.type === 'number') data[f.k] = el.value === '' ? '' : toNum(el.value);
+      else data[f.k] = el.value.trim ? el.value.trim() : el.value;
+    });
+    const bad = fields.find(f => f.required && (data[f.k] === '' || data[f.k] == null || data[f.k] === false));
+    if (bad) {
+      errEl.textContent = 'مطلوب: ' + bad.label;
+      errEl.classList.add('on');
+      const el = form.elements[bad.k];
+      if (el && el.focus) el.focus();
+      return;
+    }
+    const msg = cfg.submit(data, sh);
+    if (typeof msg === 'string' && msg) {
+      errEl.textContent = msg; errEl.classList.add('on'); return;
+    }
+    sh.close();
+    if (cfg.after) cfg.after();
+  });
+  setTimeout(() => { const first = form.querySelector('input,select,textarea'); if (first && cfg.focus !== false) first.focus(); }, 120);
+  return sh;
+}
+function fieldHTML(f) {
+  if (f.type === 'static') return '<div class="field">' + (f.html || '') + '</div>';
+  const v = f.value == null ? '' : f.value;
+  const label = '<label for="f_' + f.k + '">' + esc(f.label) + (f.required ? ' <span class="req">*</span>' : '') + '</label>';
+  const hint = f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '';
+  let ctrl = '';
+  if (f.type === 'select') {
+    const opts = (f.options || []).map(o => {
+      const val = typeof o === 'string' ? o : o.v, txt = typeof o === 'string' ? o : o.t;
+      return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(txt) + '</option>';
+    }).join('');
+    ctrl = '<select class="inp" id="f_' + f.k + '" name="' + f.k + '">' + (f.placeholder ? '<option value="">' + esc(f.placeholder) + '</option>' : '') + opts + '</select>';
+  } else if (f.type === 'textarea') {
+    ctrl = '<textarea class="inp" id="f_' + f.k + '" name="' + f.k + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v) + '</textarea>';
+  } else if (f.type === 'check') {
+    return '<div class="field"><label class="chk"><input type="checkbox" name="' + f.k + '"' + (v ? ' checked' : '') + '>' + esc(f.label) + '</label>' + hint + '</div>';
+  } else {
+    ctrl = '<input class="inp" id="f_' + f.k + '" name="' + f.k + '" type="' + (f.type || 'text') + '" value="' + esc(v) + '" placeholder="' + esc(f.placeholder || '') + '"' +
+      (f.type === 'number' ? ' inputmode="decimal" step="' + (f.step || 'any') + '"' : '') +
+      (f.type === 'tel' ? ' inputmode="tel" dir="ltr" style="text-align:right"' : '') + '>';
+  }
+  return '<div class="field">' + label + ctrl + hint + '</div>';
+}
+function confirmSheet(cfg) {
+  const sh = openSheet({
+    title: cfg.title || 'تأكيد',
+    body: '<p class="sm" style="margin:2px 0 4px">' + (cfg.body || '') + '</p>' +
+      '<div class="sheet-foot"><button class="btn btn-ghost" data-close="1">إلغاء</button>' +
+      '<button class="btn ' + (cfg.danger ? 'btn-danger' : 'btn-primary') + '" id="qok">' + esc(cfg.okText || 'تأكيد') + '</button></div>'
+  });
+  sh.el.querySelector('#qok').addEventListener('click', () => { sh.close(); cfg.onOk && cfg.onOk(); });
+}
+
+/* ---------- app shell ---------- */
+const NAV = [
+  { k: 'home', t: 'الرئيسية', i: 'home', h: '#/home' },
+  { k: 'patients', t: 'المرضى', i: 'users', h: '#/patients', f: 'patients' },
+  { k: 'appointments', t: 'المواعيد', i: 'cal', h: '#/appointments', f: 'booking' },
+  { k: 'sessions', t: 'الجلسات', i: 'notes', h: '#/sessions', f: 'sessions' },
+  { k: 'accounts', t: 'الحسابات', i: 'cash', h: '#/accounts', f: 'accounts' }
+];
+
+function render() {
+  route = parseHash();
+  if (route.name === 'admin' || (typeof adminShell === 'function' && state.admin)) return adminShell();
+  if (!state.user) return authShell();
+
+  const name = VIEWS[route.name] ? route.name : 'home';
+  const v = VIEWS[name];
+  const navKey = name === 'patient' ? 'patients' : name;
+  const locked = state.locked || viewLocked(name) || !roleAllowed(name);
+
+  const body = locked
+    ? (state.locked ? lockedCenterHTML() : (viewLocked(name) ? upgradeHTML(name) : roleBlockedHTML(name)))
+    : v(route);
+
+  const app = document.getElementById('app');
+  app.innerHTML =
+    headerHTML() +
+    (state.locked ? '' : planStripHTML()) +
+    '<main class="wrap">' + body + '</main>' +
+    (!locked && FAB[name] ? FAB[name]() : '') +
+    navHTML(navKey);
+}
+
+function navHTML(navKey) {
+  return '<nav class="nav"><div class="nav-in">' +
+    NAV.map(n => {
+      const blocked = n.f && (!hasFeature(n.f) || !roleAllowed(n.k));
+      return '<button class="nav-btn' + (navKey === n.k ? ' on' : '') + (blocked ? ' locked' : '') +
+        '" data-act="' + (blocked ? 'lockedNav' : 'go') + '" data-h="' + n.h + '" data-f="' + (n.f || '') + '">' +
+        I[n.i] + '<span>' + n.t + '</span>' + (blocked ? '<i class="lockdot"></i>' : '') + '</button>';
+    }).join('') +
+  '</div></nav>';
+}
+
+function planStripHTML() {
+  const planName = state.plan ? state.plan.name : 'المجانية';
+  const items = [];
+  if (!hasFeature('sessions')) items.push('الجلسات');
+  if (!hasFeature('accounts')) items.push('الحسابات');
+  if (!hasFeature('reports')) items.push('التقارير');
+  if (!items.length) return '';
+  return '<div class="planstrip"><span class="chip warn">خطة ' + esc(planName) + '</span>' +
+    '<span class="ps-t">مقفول: ' + esc(items.join(' · ')) + '</span>' +
+    '<button class="ps-b" data-act="go" data-h="#/billing">ترقية</button></div>';
+}
+
+function lockedCenterHTML() {
+  return '<div class="card center" style="padding:26px 18px">' +
+    '<div style="font-size:40px">⛔</div>' +
+    '<div style="font-weight:800;font-size:17px;margin-top:8px">حساب المركز موقوف</div>' +
+    '<p class="sm dim mt8">تواصل مع إدارة المنصة لتفعيل الحساب. بياناتك محفوظة ومش هتتأثر.</p>' +
+    '<div class="mt16"><button class="btn btn-ghost btn-sm" data-act="logout">خروج</button></div></div>';
+}
+function roleBlockedHTML(name) {
+  return '<div class="card center" style="padding:26px 18px">' +
+    '<div style="font-size:34px">🔒</div>' +
+    '<div style="font-weight:800;font-size:16px;margin-top:8px">الشاشة دي مش متاحة لدورك</div>' +
+    '<p class="sm dim mt8">دورك الحالي: ' + esc(ROLE_LABELS[(state.user && state.user.role) || ''] || '') + '. اطلب من مسؤول المركز يوسّع صلاحيتك لو محتاجها.</p>' +
+    '<div class="mt16"><button class="btn btn-primary btn-sm" data-act="go" data-h="#/home">الرئيسية</button></div></div>';
+}
+function upgradeHTML(name) {
+  const feat = viewFeature(name);
+  const label = FEATURE_LABELS[feat] || 'الشاشة دي';
+  return '<div class="card center" style="padding:26px 18px">' +
+    '<div style="font-size:36px">⭐</div>' +
+    '<div style="font-weight:800;font-size:17px;margin-top:8px">' + esc(label) + ' ضمن الاشتراك الشهري</div>' +
+    '<p class="sm dim mt8">الخطة المجانية فيها ملفات المرضى والحجز والتقييم. الجلسات والحسابات والموظفين والتقارير بتيجي مع الاشتراك.</p>' +
+    '<div class="mt16 btn-row" style="justify-content:center">' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/billing">اعرف الاشتراك</button>' +
+      '<button class="btn btn-ghost btn-sm" data-act="go" data-h="#/home">رجوع</button></div></div>';
+}
+
+function headerHTML() {
+  const s = db.settings || {};
+  const titles = {
+    home: [(state.center && state.center.name) || s.name, fmtDate(todayStr())],
+    patients: ['ملفات المرضى', db.patients.filter(p => !p.archived).length + ' مريض نشط'],
+    patient: ['ملف المريض', ''],
+    appointments: ['المواعيد والحجز', fmtDate(route.params.d || todayStr())],
+    sessions: ['الجلسات والحضور', fmtDate(route.params.d || todayStr())],
+    accounts: ['الحسابات والمدفوعات', monthLabel(route.params.m || thisMonth())],
+    staff: ['الموظفين والأخصائيين', db.staff.filter(x => !x.archived).length + ' عضو'],
+    reports: ['التقارير', 'نظرة على أداء المركز'],
+    settings: ['الإعدادات', 'بيانات المركز والنسخ الاحتياطي'],
+    scales: ['المقاييس والتقييمات', (db.scales || []).length + ' مقياس متاح'],
+    billing: ['الاشتراك والفواتير', state.plan ? state.plan.name : 'الخطة المجانية'],
+    store: ['متجر البرامج', 'برامج إضافية للمركز'],
+    users: ['مستخدمو المركز', 'صلاحيات الدخول'],
+    admin: ['لوحة إدارة المنصة', '']
+  };
+  const t = titles[route.name] || [s.name || 'المركز', ''];
+  if (route.name === 'patient') {
+    const p = patientOf(route.id);
+    t[1] = p ? (p.code ? 'كود ' + p.code : '') : '';
+  }
+  return '<header class="hdr"><div class="hdr-in">' +
+    (route.name === 'home'
+      ? '<div class="hdr-logo">' + esc((((state.center && state.center.name) || 'ق').trim())[0] || 'ق') + '</div>'
+      : '<button class="hdr-btn" data-act="back" aria-label="رجوع">' + I.back + '</button>') +
+    '<div class="hdr-brand"><div style="min-width:0"><div class="hdr-title">' + esc(t[0]) + '</div>' +
+      '<div class="hdr-sub"><span id="syncbadge" class="syncbadge ' + (state.sync === 'error' ? 'bad' : state.sync === 'saving' ? 'wait' : 'ok') + '">' +
+      (state.sync === 'error' ? 'مش محفوظ' : state.sync === 'saving' ? 'بيتحفظ…' : 'محفوظ') + '</span> ' + esc(t[1]) + '</div></div></div>' +
+    '<button class="hdr-btn" data-act="menu" aria-label="القائمة">' + I.menu + '</button>' +
+  '</div></header>';
+}
+
+/* ---------- global actions ---------- */
+const ACT = {};
+function onAct(name, fn) { ACT[name] = fn; }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACT[el.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  fn(el, e);
+});
+
+/* ---------- select helpers ---------- */
+function patientOptions(selected, includeEmpty) {
+  const list = db.patients.filter(p => !p.archived).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const opts = list.map(p => ({ v: p.id, t: p.name + (p.code ? ' (' + p.code + ')' : '') }));
+  if (includeEmpty) opts.unshift({ v: '', t: '— اختر المريض —' });
+  if (selected && !list.some(p => p.id === selected)) {
+    const p = patientOf(selected);
+    if (p) opts.push({ v: p.id, t: p.name + ' (مؤرشف)' });
+  }
+  return opts;
+}
+function staffOptions(selected, includeEmpty) {
+  const opts = activeStaff().map(s => ({ v: s.id, t: s.name + (s.role ? ' — ' + s.role : '') }));
+  if (includeEmpty) opts.unshift({ v: '', t: '— بدون تحديد —' });
+  return opts;
+}
+const SESSION_TYPES = ['جلسة تخاطب', 'تعديل سلوك', 'تنمية مهارات', 'تقييم', 'متابعة', 'استشارة'];
+const PAY_METHODS = ['كاش', 'فودافون كاش', 'إنستاباي', 'تحويل بنكي', 'أخرى'];
+
+
+/* ===== 02-home-patients.js ===== */
+/* ================= views: home + patients ================= */
+'use strict';
+
+const VIEWS = {};
+
+/* ---------- shared bits ---------- */
+function emptyHTML(icon, title, sub, actHTML) {
+  return '<div class="empty">' + I[icon] + '<div class="empty-t">' + esc(title) + '</div>' +
+    '<div class="empty-s">' + esc(sub) + '</div>' + (actHTML ? '<div class="mt12">' + actHTML + '</div>' : '') + '</div>';
+}
+function apptChip(status) {
+  if (status === 'present') return '<span class="chip ok">حضر</span>';
+  if (status === 'absent') return '<span class="chip bad">غاب</span>';
+  if (status === 'canceled') return '<span class="chip mute">ملغي</span>';
+  return '<span class="chip">محجوز</span>';
+}
+function balanceChip(v) {
+  if (v > 0.5) return '<span class="chip warn">متأخر ' + money(v) + '</span>';
+  if (v < -0.5) return '<span class="chip ok">رصيد ' + money(-v) + '</span>';
+  return '<span class="chip ok">مسدد</span>';
+}
+function todayAppts() {
+  return db.appointments.filter(a => a.date === todayStr()).sort((a, b) => toMin(a.time) - toMin(b.time));
+}
+function monthPayments(ym) { return db.payments.filter(p => ymOf(p.date) === ym); }
+function monthSessions(ym) { return db.sessions.filter(s => ymOf(s.date) === ym); }
+function monthExpenses(ym) { return db.expenses.filter(x => ymOf(x.date) === ym); }
+
+/* ================= HOME ================= */
+VIEWS.home = function () {
+  const t = todayStr();
+  const appts = todayAppts();
+  const sess = db.sessions.filter(s => s.date === t);
+  const present = sess.filter(s => s.attendance === 'present').length;
+  const ym = thisMonth();
+  const income = monthPayments(ym).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const active = db.patients.filter(p => !p.archived);
+  const debts = active.map(p => ({ p, b: balanceOf(p.id) })).filter(x => x.b > 0.5).sort((a, b) => b.b - a.b);
+  const totalDebt = debts.reduce((a, x) => a + x.b, 0);
+  const pending = appts.filter(a => a.status === 'booked');
+
+  return '' +
+    (db.meta.seeded ? '<div class="banner info">' + I.info + '<div>دي <b>بيانات تجريبية</b> عشان تشوف البرنامج شغال. من الإعدادات تقدر تمسحها وتبدأ ببيانات المركز الحقيقية.</div></div>' : '') +
+    '<div class="stats">' +
+      '<div class="stat alt"><div class="stat-l">' + I.cash + ' تحصيل ' + monthLabel(ym).split(' ')[0] + '</div>' +
+        (hasFeature('accounts') ? '<div class="stat-v">' + num(income) + '</div><div class="stat-s">' + CUR + ' — ' + monthPayments(ym).length + ' دفعة</div>'
+          : '<div class="stat-v" style="opacity:.75">🔒</div><div class="stat-s">ضمن الاشتراك</div>') + '</div>' +
+      '<div class="stat"><div class="stat-l">' + I.cal + ' مواعيد اليوم</div><div class="stat-v">' + appts.length + '</div><div class="stat-s">' + pending.length + ' في انتظار الحضور</div></div>' +
+      '<div class="stat"><div class="stat-l">' + I.notes + ' جلسات اليوم</div>' +
+        (hasFeature('sessions') ? '<div class="stat-v">' + sess.length + '</div><div class="stat-s">' + present + ' حاضر</div>'
+          : '<div class="stat-v" style="opacity:.75">🔒</div><div class="stat-s">ضمن الاشتراك</div>') + '</div>' +
+      '<div class="stat"><div class="stat-l">' + I.warn + ' متأخرات</div>' +
+        (hasFeature('accounts') ? '<div class="stat-v">' + num(totalDebt) + '</div><div class="stat-s">' + debts.length + ' مريض عليهم مستحقات</div>'
+          : '<div class="stat-v" style="opacity:.75">🔒</div><div class="stat-s">ضمن الاشتراك</div>') + '</div>' +
+    '</div>' +
+
+    '<div class="sec mt12"><div class="qa">' +
+      '<button class="qa-btn" data-act="newPatient">' + I.plus + '<span>مريض جديد</span></button>' +
+      '<button class="qa-btn" data-act="newAppt">' + I.cal + '<span>حجز موعد</span></button>' +
+      '<button class="qa-btn" data-act="newSession">' + I.notes + '<span>تسجيل جلسة</span></button>' +
+      '<button class="qa-btn" data-act="newPayment">' + I.cash + '<span>تسجيل دفعة</span></button>' +
+    '</div></div>' +
+
+    '<div class="sec"><div class="sec-head"><div class="sec-title">مواعيد النهارده</div>' +
+      '<button class="sec-more" data-act="go" data-h="#/appointments">كل المواعيد ←</button></div>' +
+      (appts.length ? '<div class="list">' + appts.map(a => apptItem(a)).join('') + '</div>'
+        : emptyHTML('cal', 'مفيش مواعيد النهارده', 'احجز أول موعد من زر «حجز موعد»', '<button class="btn btn-primary btn-sm" data-act="newAppt">حجز موعد</button>')) +
+    '</div>' +
+
+    (debts.length ? '<div class="sec"><div class="sec-head"><div class="sec-title">مستحقات متأخرة</div>' +
+      '<button class="sec-more" data-act="go" data-h="#/accounts?tab=due">عرض الكل ←</button></div>' +
+      '<div class="list">' + debts.slice(0, 4).map(x =>
+        '<button class="item" data-act="go" data-h="#/patient/' + x.p.id + '">' +
+          '<div class="av">' + esc(initials(x.p.name)) + '</div>' +
+          '<div class="item-main"><div class="item-t">' + esc(x.p.name) + '</div>' +
+          '<div class="item-s"><span>' + esc(x.p.phone || 'بدون رقم') + '</span></div></div>' +
+          '<div class="item-end"><span class="money pos">' + money(x.b) + '</span></div>' +
+        '</button>').join('') + '</div></div>' : '') +
+
+    (active.length ? '' : '<div class="sec">' + emptyHTML('users', 'ابدأ بإضافة أول مريض', 'ملف المريض بيجمع بياناته ومواعيده وجلساته وحسابه في مكان واحد',
+      '<button class="btn btn-primary" data-act="newPatient">إضافة مريض</button>') + '</div>');
+};
+
+function apptItem(a) {
+  const p = patientOf(a.patientId);
+  return '<button class="item" data-act="go" data-h="#/patient/' + a.patientId + '">' +
+    '<div class="av" style="flex-direction:column;gap:0;font-size:11.5px;line-height:1.2">' +
+      '<span class="num" style="font-size:12px;font-weight:800">' + fmtTime(a.time).replace(' ', '<br>') + '</span></div>' +
+    '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'مريض محذوف') + '</div>' +
+      '<div class="item-s"><span>' + esc(a.type || 'جلسة') + '</span>' +
+      (a.staffId ? '<span>· ' + esc(staffName(a.staffId)) + '</span>' : '') + '</div></div>' +
+    '<div class="item-end">' + apptChip(a.status) + '</div>' +
+  '</button>';
+}
+
+/* ================= PATIENTS LIST ================= */
+let pFilter = 'active';
+let pQuery = '';
+
+VIEWS.patients = function () {
+  let list = db.patients.slice();
+  if (pFilter === 'active') list = list.filter(p => !p.archived);
+  if (pFilter === 'archived') list = list.filter(p => p.archived);
+  if (pQuery) {
+    const q = pQuery.toLowerCase();
+    list = list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.phone || '').includes(q) || (p.code || '').includes(q) || (p.guardian || '').toLowerCase().includes(q));
+  }
+  list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+  return '' +
+    '<div class="searchbar">' + I.search +
+      '<input class="inp" id="psearch" placeholder="ابحث بالاسم أو التليفون أو الكود" value="' + esc(pQuery) + '" data-search="patients">' +
+    '</div>' +
+    '<div class="tabs">' +
+      ['active|النشطين', 'all|الكل', 'archived|المؤرشفين'].map(x => {
+        const [k, t] = x.split('|');
+        return '<button class="tab' + (pFilter === k ? ' on' : '') + '" data-act="pfilter" data-v="' + k + '">' + t +
+          (k === 'active' ? ' (' + db.patients.filter(p => !p.archived).length + ')' : '') + '</button>';
+      }).join('') +
+    '</div>' +
+    (list.length ? '<div class="list">' + list.map(p => {
+      const b = balanceOf(p.id), na = nextApptOf(p.id);
+      return '<button class="item" data-act="go" data-h="#/patient/' + p.id + '">' +
+        '<div class="av">' + esc(initials(p.name)) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p.name) +
+          (p.archived ? ' <span class="chip mute">مؤرشف</span>' : '') + '</div>' +
+          '<div class="item-s">' +
+            (p.code ? '<span class="mono">#' + esc(p.code) + '</span>' : '') +
+            (p.phone ? '<span class="mono">' + esc(p.phone) + '</span>' : '') +
+            (na ? '<span>موعد: ' + fmtDateShort(na.date) + '</span>' : '') +
+          '</div></div>' +
+        '<div class="item-end">' + balanceChip(b) + '</div>' +
+      '</button>';
+    }).join('') + '</div>'
+      : emptyHTML('users', pQuery ? 'مفيش نتائج للبحث' : 'مفيش مرضى هنا',
+        pQuery ? 'جرّب اسم أو رقم تاني' : 'اضغط + لإضافة ملف مريض جديد',
+        '<button class="btn btn-primary" data-act="newPatient">إضافة مريض</button>'));
+};
+FAB.patients = () => '<button class="fab" data-act="newPatient" aria-label="مريض جديد">' + I.plus + '</button>';
+
+/* ================= PATIENT DETAIL ================= */
+let ptab = 'sessions';
+
+VIEWS.patient = function (r) {
+  const p = patientOf(r.id);
+  if (!p) return emptyHTML('users', 'الملف غير موجود', 'يمكن اتحذف أو الرابط غلط', '<button class="btn btn-primary" data-act="go" data-h="#/patients">رجوع للمرضى</button>');
+  const charges = chargesOf(p.id), paid = paidOf(p.id), bal = charges - paid;
+  const age = ageFrom(p.birth);
+  const sess = db.sessions.filter(s => s.patientId === p.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const appts = db.appointments.filter(a => a.patientId === p.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const pays = db.payments.filter(x => x.patientId === p.id).sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+  const upcoming = appts.filter(a => a.date >= todayStr() && a.status === 'booked').reverse();
+
+  return '' +
+    '<div class="card">' +
+      '<div style="display:flex;gap:12px;align-items:center">' +
+        '<div class="av" style="width:52px;height:52px;flex:0 0 52px;font-size:19px;border-radius:16px">' + esc(initials(p.name)) + '</div>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-size:17px;font-weight:800">' + esc(p.name) + (p.archived ? ' <span class="chip mute">مؤرشف</span>' : '') + '</div>' +
+          '<div class="item-s" style="margin-top:3px">' +
+            (p.code ? '<span class="mono">#' + esc(p.code) + '</span>' : '') +
+            (age != null ? '<span>' + age + ' سنة</span>' : '') +
+            (p.diagnosis ? '<span>' + esc(p.diagnosis) + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<button class="btn btn-sm btn-ghost" data-act="editPatient" data-id="' + p.id + '">' + I.edit + '</button>' +
+      '</div>' +
+      '<hr class="hr">' +
+      '<div class="kv"><div class="kv-k">ولي الأمر</div><div class="kv-v">' + esc(p.guardian || '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">التليفون</div><div class="kv-v">' +
+        (p.phone ? '<a href="tel:' + esc(p.phone) + '" class="mono">' + esc(p.phone) + '</a>' : '—') +
+        (p.altPhone ? ' / <a href="tel:' + esc(p.altPhone) + '" class="mono">' + esc(p.altPhone) + '</a>' : '') + '</div></div>' +
+      (p.address ? '<div class="kv"><div class="kv-k">العنوان</div><div class="kv-v">' + esc(p.address) + '</div></div>' : '') +
+      (p.staffId ? '<div class="kv"><div class="kv-k">الأخصائي</div><div class="kv-v">' + esc(staffName(p.staffId)) + '</div></div>' : '') +
+      (p.fee ? '<div class="kv"><div class="kv-k">سعر الجلسة</div><div class="kv-v">' + money(p.fee) + '</div></div>' : '') +
+      (p.notes ? '<div class="kv"><div class="kv-k">ملاحظات</div><div class="kv-v" style="max-width:60%">' + esc(p.notes) + '</div></div>' : '') +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="stats" style="grid-template-columns:1fr 1fr 1fr;gap:6px">' +
+        '<div><div class="stat-l">مستحق</div><div class="stat-v" style="font-size:16px">' + num(charges) + '</div></div>' +
+        '<div><div class="stat-l">مدفوع</div><div class="stat-v" style="font-size:16px;color:var(--ok)">' + num(paid) + '</div></div>' +
+        '<div><div class="stat-l">الرصيد</div><div class="stat-v" style="font-size:16px;color:' + (bal > 0.5 ? 'var(--danger)' : 'var(--ok)') + '">' + num(Math.abs(bal)) + '</div></div>' +
+      '</div>' +
+      '<div class="mt12 btn-row">' +
+        '<button class="btn btn-primary btn-sm" data-act="newAppt" data-patient="' + p.id + '">' + I.cal + 'حجز موعد</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="newSession" data-patient="' + p.id + '">' + I.notes + 'جلسة</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="newPayment" data-patient="' + p.id + '">' + I.cash + 'دفعة</button>' +
+      '</div>' +
+      (upcoming.length ? '<div class="mt12 sm">أقرب موعد: <b>' + fmtDateShort(upcoming[0].date) + '</b> — ' + fmtTime(upcoming[0].time) + '</div>' : '') +
+    '</div>' +
+
+    '<div class="tabs mt12">' +
+      [['sessions', 'الجلسات (' + sess.length + ')'], ['appts', 'المواعيد (' + appts.length + ')'], ['account', 'الحساب (' + pays.length + ')']]
+        .map(x => '<button class="tab' + (ptab === x[0] ? ' on' : '') + '" data-act="ptab" data-v="' + x[0] + '">' + x[1] + '</button>').join('') +
+    '</div>' +
+
+    (ptab === 'sessions' ? (sess.length ? '<div class="list">' + sess.map(s => sessionItem(s, true)).join('') + '</div>' : emptyHTML('notes', 'مفيش جلسات مسجلة', 'أول جلسة تتسجل من زر «جلسة»'))
+      : ptab === 'appts' ? (appts.length ? '<div class="list">' + appts.map(a => apptFullItem(a)).join('') + '</div>' : emptyHTML('cal', 'مفيش مواعيد', 'احجز موعد جديد من الزر فوق'))
+      : (pays.length ? '<div class="list">' + pays.map(x => paymentItem(x)).join('') + '</div>' : emptyHTML('cash', 'مفيش مدفوعات', 'سجّل أول دفعة من الزر فوق'))) +
+
+    '<div class="mt16 btn-row" style="justify-content:center">' +
+      '<button class="btn btn-sm btn-ghost" data-act="toggleArchive" data-id="' + p.id + '">' + (p.archived ? 'إرجاع للمرضى النشطين' : 'أرشفة الملف') + '</button>' +
+      '<button class="btn btn-sm btn-danger" data-act="deletePatient" data-id="' + p.id + '">حذف</button>' +
+    '</div>';
+};
+
+function apptFullItem(a) {
+  return '<button class="item" data-act="apptSheet" data-id="' + a.id + '">' +
+    '<div class="av" style="flex-direction:column;gap:0;font-size:11px;line-height:1.15">' +
+      '<span class="num" style="font-size:11.5px;font-weight:800">' + fmtDateShort(a.date).split(' ')[0] + ' ' + fmtDateShort(a.date).split(' ')[1] + '</span>' +
+      '<span class="num" style="font-size:10.5px;color:var(--muted)">' + fmtTime(a.time) + '</span></div>' +
+    '<div class="item-main"><div class="item-t">' + esc(patientName(a.patientId)) + '</div>' +
+      '<div class="item-s"><span>' + esc(a.type || 'جلسة') + '</span>' + (a.staffId ? '<span>· ' + esc(staffName(a.staffId)) + '</span>' : '') + '</div></div>' +
+    '<div class="item-end">' + apptChip(a.status) + '</div></button>';
+}
+
+/* patient tabs + search input handling */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.search === 'patients') {
+    pQuery = el.value;
+    const listHost = el.closest('.wrap');
+    if (listHost) {
+      const pos = el.selectionStart;
+      render();
+      const again = document.getElementById('psearch');
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) { } }
+    }
+  }
+});
+
+
+/* ===== 03-appointments-sessions.js ===== */
+/* ================= views: appointments + sessions ================= */
+'use strict';
+
+/* ---------- date bar ---------- */
+function dateBar(dateStr, actName) {
+  return '<div class="datebar">' +
+    '<button class="btn" data-act="' + actName + '" data-d="' + addDays(dateStr, -1) + '" aria-label="اليوم السابق">' + I.back + '</button>' +
+    '<div class="date-label">' + esc(fmtDate(dateStr)) + '</div>' +
+    '<button class="btn" data-act="' + actName + '" data-d="' + addDays(dateStr, 1) + '" aria-label="اليوم التالي">' + I.fwd + '</button>' +
+  '</div>';
+}
+
+/* ================= APPOINTMENTS ================= */
+VIEWS.appointments = function (r) {
+  const d = r.params.d || todayStr();
+  const list = db.appointments.filter(a => a.date === d).sort((a, b) => toMin(a.time) - toMin(b.time));
+  const pending = list.filter(a => a.status === 'booked').length;
+  return '' +
+    dateBar(d, 'setApptDate') +
+    '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newAppt" data-date="' + d + '">' + I.plus + 'حجز موعد</button>' +
+      (d !== todayStr() ? '<button class="btn btn-sm btn-ghost" data-act="setApptDate" data-d="' + todayStr() + '">النهارده</button>' : '') +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/sessions?d=' + d + '">جلسات اليوم</button>' +
+    '</div>' +
+    (list.length ?
+      '<div class="sm dim" style="margin:0 2px 8px">' + list.length + ' موعد · ' + pending + ' في انتظار الحضور</div>' +
+      '<div class="list">' + list.map(a => apptCard(a)).join('') + '</div>'
+      : emptyHTML('cal', 'مفيش مواعيد في اليوم ده', 'اختار يوم تاني أو احجز موعد جديد',
+        '<button class="btn btn-primary btn-sm" data-act="newAppt" data-date="' + d + '">حجز موعد</button>'));
+};
+FAB.appointments = () => '<button class="fab" data-act="newAppt" aria-label="حجز موعد">' + I.plus + '</button>';
+
+function apptCard(a) {
+  const p = patientOf(a.patientId);
+  const canAct = a.status === 'booked';
+  return '<div class="card" style="padding:12px">' +
+    '<div style="display:flex;gap:10px;align-items:center">' +
+      '<div class="av" style="background:#eef1f3;color:var(--ink-2);flex-direction:column;gap:0">' +
+        '<span class="num" style="font-size:11.5px;font-weight:800">' + fmtTime(a.time) + '</span>' +
+      '</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:700;font-size:14.5px">' + esc(p ? p.name : 'مريض محذوف') + '</div>' +
+        '<div class="item-s"><span>' + esc(a.type || 'جلسة') + '</span>' +
+          (a.staffId ? '<span>· ' + esc(staffName(a.staffId)) + '</span>' : '') +
+          (a.fee ? '<span>· ' + money(a.fee) + '</span>' : '') + '</div>' +
+      '</div>' +
+      '<div>' + apptChip(a.status) + '</div>' +
+    '</div>' +
+    (canAct ?
+      '<div class="btn-row mt8">' +
+        '<button class="btn btn-sm btn-ok" data-act="markPresent" data-id="' + a.id + '">' + I.check + 'حضر</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="markAbsent" data-id="' + a.id + '">غاب</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="editAppt" data-id="' + a.id + '">' + I.edit + 'تعديل</button>' +
+        '<button class="btn btn-sm btn-danger" data-act="cancelAppt" data-id="' + a.id + '">إلغاء</button>' +
+      '</div>'
+      : '<div class="btn-row mt8"><button class="btn btn-sm btn-ghost" data-act="apptSheet" data-id="' + a.id + '">تفاصيل</button>' +
+        (a.sessionId ? '<button class="btn btn-sm btn-ghost" data-act="editSession" data-id="' + a.sessionId + '">الجلسة</button>' : '') + '</div>') +
+  '</div>';
+}
+
+/* ================= SESSIONS ================= */
+VIEWS.sessions = function (r) {
+  const d = r.params.d || todayStr();
+  const list = db.sessions.filter(s => s.date === d).sort((a, b) => toMin(a.time) - toMin(b.time));
+  const present = list.filter(s => s.attendance === 'present');
+  const absent = list.filter(s => s.attendance === 'absent');
+  const val = present.reduce((a, s) => a + (Number(s.fee) || 0), 0);
+  return '' +
+    dateBar(d, 'setSessDate') +
+    '<div class="stats" style="grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">' +
+      '<div class="stat" style="padding:9px"><div class="stat-l">جلسات</div><div class="stat-v" style="font-size:17px">' + list.length + '</div></div>' +
+      '<div class="stat" style="padding:9px"><div class="stat-l">حضر</div><div class="stat-v" style="font-size:17px;color:var(--ok)">' + present.length + '</div></div>' +
+      '<div class="stat" style="padding:9px"><div class="stat-l">غاب</div><div class="stat-v" style="font-size:17px;color:var(--danger)">' + absent.length + '</div></div>' +
+      '<div class="stat" style="padding:9px"><div class="stat-l">قيمة</div><div class="stat-v" style="font-size:17px">' + num(val) + '</div></div>' +
+    '</div>' +
+    '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newSession" data-date="' + d + '">' + I.plus + 'تسجيل جلسة</button>' +
+      (d !== todayStr() ? '<button class="btn btn-sm btn-ghost" data-act="setSessDate" data-d="' + todayStr() + '">النهارده</button>' : '') +
+    '</div>' +
+    (list.length ? '<div class="list">' + list.map(s => sessionItem(s)).join('') + '</div>'
+      : emptyHTML('notes', 'مفيش جلسات مسجلة في اليوم ده', 'سجّل الجلسة بعد ما المريض يحضر، أو حوّل موعد لحضور من صفحة المواعيد',
+        '<button class="btn btn-primary btn-sm" data-act="newSession" data-date="' + d + '">تسجيل جلسة</button>'));
+};
+FAB.sessions = () => '<button class="fab" data-act="newSession" aria-label="تسجيل جلسة">' + I.plus + '</button>';
+
+function sessionItem(s, hidePatient) {
+  const p = patientOf(s.patientId);
+  const paid = db.payments.some(x => x.sessionId === s.id);
+  const present = s.attendance === 'present';
+  return '<div class="card" style="padding:11px 12px">' +
+    '<div style="display:flex;gap:10px;align-items:center">' +
+      '<div class="av" style="background:' + (present ? 'var(--ok-bg)' : 'var(--danger-bg)') + ';color:' + (present ? 'var(--ok)' : 'var(--danger)') + '">' +
+        (present ? I.check : I.x) + '</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:700;font-size:14px">' + (hidePatient ? esc(fmtDateShort(s.date)) : esc(p ? p.name : 'مريض محذوف')) +
+          ' <span class="chip time">' + fmtTime(s.time) + '</span></div>' +
+        '<div class="item-s"><span>' + esc(s.type || 'جلسة') + '</span>' +
+          (s.staffId ? '<span>· ' + esc(staffName(s.staffId)) + '</span>' : '') +
+          '<span>· ' + (present ? 'حضر' : 'غاب') + '</span>' +
+          (s.fee ? '<span>· ' + money(s.fee) + (paid ? ' (مدفوع)' : '') + '</span>' : '') + '</div>' +
+        (s.notes ? '<div class="sm dim" style="margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">' + esc(s.notes) + '</div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="btn-row mt8">' +
+      '<button class="btn btn-sm btn-ghost" data-act="editSession" data-id="' + s.id + '">' + I.edit + 'تعديل</button>' +
+      (present && s.fee > 0 && !paid ? '<button class="btn btn-sm btn-ok" data-act="paySession" data-id="' + s.id + '">تحصيل ' + num(s.fee) + '</button>' : '') +
+      (!hidePatient && p ? '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/patient/' + p.id + '">الملف</button>' : '') +
+    '</div>' +
+  '</div>';
+}
+
+/* ---------- forms ---------- */
+function newApptForm(pre) {
+  pre = pre || {};
+  const d = pre.date || todayStr();
+  openForm({
+    title: 'حجز موعد جديد',
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(pre.patientId), placeholder: '— اختر المريض —', value: pre.patientId || '' },
+      { k: 'staffId', label: 'الأخصائي', type: 'select', options: staffOptions(pre.staffId), placeholder: '— بدون تحديد —', value: pre.staffId || '' },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: d },
+      { k: 'time', label: 'الساعة', type: 'time', required: true, value: pre.time || '16:00' },
+      { k: 'duration', label: 'المدة (دقيقة)', type: 'number', value: 45 },
+      { k: 'type', label: 'نوع الجلسة', type: 'select', options: SESSION_TYPES, value: pre.type || SESSION_TYPES[0] },
+      { k: 'fee', label: 'قيمة الجلسة', type: 'number', value: pre.fee != null ? pre.fee : db.settings.defaultFee },
+      { k: 'notes', label: 'ملاحظات', type: 'textarea', placeholder: 'أي تفاصيل للحجز (اختياري)' }
+    ],
+    submitText: 'حجز',
+    submit: data => {
+      const clash = db.appointments.find(a => a.status === 'booked' && a.date === data.date && a.staffId && data.staffId && a.staffId === data.staffId &&
+        Math.abs(toMin(a.time) - toMin(data.time)) < Math.max(30, Number(data.duration) || 45));
+      if (clash) return 'الأخصائي عنده موعد تاني في نفس الوقت: ' + patientName(clash.patientId) + ' الساعة ' + fmtTime(clash.time);
+      const a = {
+        id: uid(), patientId: data.patientId, staffId: data.staffId || '', date: data.date, time: data.time,
+        duration: Number(data.duration) || 45, type: data.type, fee: Number(data.fee) || 0,
+        status: 'booked', notes: data.notes || '', createdAt: nowISO(), updatedAt: nowISO()
+      };
+      db.appointments.push(a);
+      if (data.staffId) {
+        const p = patientOf(data.patientId);
+        if (p && !p.staffId) p.staffId = data.staffId;
+      }
+      saveDB(true);
+      toast('تم حجز الموعد ' + fmtDateShort(a.date) + ' — ' + fmtTime(a.time), 'ok');
+      if (route.name === 'appointments') go('#/appointments?d=' + a.date); else render();
+    }
+  });
+}
+
+function editApptForm(a) {
+  openForm({
+    title: 'تعديل الموعد',
+    fields: [
+      { k: 'staffId', label: 'الأخصائي', type: 'select', options: staffOptions(a.staffId), placeholder: '— بدون تحديد —' },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: a.date },
+      { k: 'time', label: 'الساعة', type: 'time', required: true, value: a.time },
+      { k: 'type', label: 'نوع الجلسة', type: 'select', options: SESSION_TYPES, value: a.type },
+      { k: 'fee', label: 'قيمة الجلسة', type: 'number', value: a.fee },
+      { k: 'status', label: 'الحالة', type: 'select', value: a.status, options: [{ v: 'booked', t: 'محجوز' }, { v: 'canceled', t: 'ملغي' }, { v: 'absent', t: 'لم يحضر' }] },
+      { k: 'notes', label: 'ملاحظات', type: 'textarea', value: a.notes || '' }
+    ],
+    submitText: 'حفظ',
+    submit: data => {
+      Object.assign(a, {
+        staffId: data.staffId, date: data.date, time: data.time, type: data.type,
+        fee: Number(data.fee) || 0, status: data.status, notes: data.notes, updatedAt: nowISO()
+      });
+      saveDB(true); toast('تم تعديل الموعد', 'ok'); render();
+    }
+  });
+}
+
+function apptSheet(a) {
+  const p = patientOf(a.patientId);
+  openSheet({
+    title: 'تفاصيل الموعد',
+    body:
+      '<div class="card" style="box-shadow:none;background:#fff">' +
+        '<div class="kv"><div class="kv-k">المريض</div><div class="kv-v">' + esc(p ? p.name : '—') + '</div></div>' +
+        '<div class="kv"><div class="kv-k">التاريخ</div><div class="kv-v">' + fmtDate(a.date) + '</div></div>' +
+        '<div class="kv"><div class="kv-k">الساعة</div><div class="kv-v">' + fmtTime(a.time) + '</div></div>' +
+        '<div class="kv"><div class="kv-k">الأخصائي</div><div class="kv-v">' + esc(a.staffId ? staffName(a.staffId) : '—') + '</div></div>' +
+        '<div class="kv"><div class="kv-k">النوع</div><div class="kv-v">' + esc(a.type || '—') + '</div></div>' +
+        '<div class="kv"><div class="kv-k">القيمة</div><div class="kv-v">' + money(a.fee || 0) + '</div></div>' +
+        '<div class="kv"><div class="kv-k">الحالة</div><div class="kv-v">' + apptChip(a.status) + '</div></div>' +
+        (a.notes ? '<div class="kv"><div class="kv-k">ملاحظات</div><div class="kv-v">' + esc(a.notes) + '</div></div>' : '') +
+      '</div>' +
+      '<div class="sheet-foot">' +
+        (a.status === 'booked' ? '<button class="btn btn-ok" data-act="markPresent" data-id="' + a.id + '">حضر</button>' : '') +
+        '<button class="btn btn-ghost" data-act="editAppt" data-id="' + a.id + '">تعديل</button>' +
+        '<button class="btn btn-danger" data-act="deleteAppt" data-id="' + a.id + '">حذف</button>' +
+      '</div>'
+  });
+}
+
+function newSessionForm(pre) {
+  pre = pre || {};
+  openForm({
+    title: 'تسجيل جلسة',
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(pre.patientId), placeholder: '— اختر المريض —', value: pre.patientId || '' },
+      { k: 'staffId', label: 'الأخصائي', type: 'select', options: staffOptions(pre.staffId), placeholder: '— بدون تحديد —', value: pre.staffId || '' },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: pre.date || todayStr() },
+      { k: 'time', label: 'الساعة', type: 'time', required: true, value: pre.time || '16:00' },
+      { k: 'type', label: 'نوع الجلسة', type: 'select', options: SESSION_TYPES, value: pre.type || SESSION_TYPES[0] },
+      { k: 'attendance', label: 'الحضور', type: 'select', value: pre.attendance || 'present', options: [{ v: 'present', t: 'حضر' }, { v: 'absent', t: 'غاب' }] },
+      { k: 'fee', label: 'قيمة الجلسة', type: 'number', value: pre.fee != null ? pre.fee : db.settings.defaultFee, hint: 'لو الجلسة ضمن باكدج مدفوع، خليها صفر' },
+      { k: 'notes', label: 'ملاحظات الجلسة والأهداف', type: 'textarea', placeholder: 'اللي اشتغلتم عليه، تقدم المريض، واجب البيت...' }
+    ],
+    submitText: 'حفظ الجلسة',
+    submit: data => {
+      const s = {
+        id: uid(), patientId: data.patientId, staffId: data.staffId || '', date: data.date, time: data.time,
+        type: data.type, attendance: data.attendance, fee: Number(data.fee) || 0,
+        notes: data.notes || '', apptId: pre.apptId || '', createdAt: nowISO(), updatedAt: nowISO()
+      };
+      db.sessions.push(s);
+      saveDB(true);
+      toast('تم تسجيل الجلسة', 'ok');
+      if (route.name === 'sessions' || route.name === 'patient') render(); else render();
+    }
+  });
+}
+
+function editSessionForm(s) {
+  openForm({
+    title: 'تعديل الجلسة',
+    fields: [
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: s.date },
+      { k: 'time', label: 'الساعة', type: 'time', required: true, value: s.time },
+      { k: 'staffId', label: 'الأخصائي', type: 'select', options: staffOptions(s.staffId), placeholder: '— بدون تحديد —' },
+      { k: 'type', label: 'نوع الجلسة', type: 'select', options: SESSION_TYPES, value: s.type },
+      { k: 'attendance', label: 'الحضور', type: 'select', value: s.attendance, options: [{ v: 'present', t: 'حضر' }, { v: 'absent', t: 'غاب' }] },
+      { k: 'fee', label: 'قيمة الجلسة', type: 'number', value: s.fee },
+      { k: 'notes', label: 'ملاحظات الجلسة', type: 'textarea', value: s.notes || '' }
+    ],
+    submitText: 'حفظ',
+    submit: data => {
+      Object.assign(s, {
+        date: data.date, time: data.time, staffId: data.staffId, type: data.type,
+        attendance: data.attendance, fee: Number(data.fee) || 0, notes: data.notes, updatedAt: nowISO()
+      });
+      saveDB(true); toast('تم تعديل الجلسة', 'ok'); render();
+    }
+  });
+}
+
+/* ---------- appointment/session actions ---------- */
+onAct('setApptDate', el => go('#/appointments?d=' + el.dataset.d));
+onAct('setSessDate', el => go('#/sessions?d=' + el.dataset.d));
+onAct('newAppt', el => {
+  const patientId = el.dataset.patient || '';
+  const p = patientId ? patientOf(patientId) : null;
+  newApptForm({
+    patientId,
+    date: el.dataset.date || todayStr(),
+    staffId: p ? p.staffId : '',
+    fee: p && p.fee ? p.fee : db.settings.defaultFee
+  });
+});
+onAct('editAppt', el => { const a = byId(db.appointments, el.dataset.id); if (a) { document.querySelectorAll('.backdrop').forEach(b => b.remove()); editApptForm(a); } });
+onAct('apptSheet', el => { const a = byId(db.appointments, el.dataset.id); if (a) apptSheet(a); });
+onAct('markPresent', el => markAppt(el.dataset.id, 'present'));
+onAct('markAbsent', el => markAppt(el.dataset.id, 'absent'));
+onAct('cancelAppt', el => {
+  const a = byId(db.appointments, el.dataset.id);
+  if (!a) return;
+  confirmSheet({
+    title: 'إلغاء الموعد', body: 'هيتحول الموعد لحالة «ملغي». تقدر ترجّعه من التعديل.', okText: 'إلغاء الموعد', danger: true,
+    onOk: () => { a.status = 'canceled'; a.updatedAt = nowISO(); saveDB(true); toast('تم إلغاء الموعد'); render(); }
+  });
+});
+onAct('deleteAppt', el => {
+  const a = byId(db.appointments, el.dataset.id);
+  if (!a) return;
+  confirmSheet({
+    title: 'حذف الموعد', body: 'هيتشال من الجدول نهائيًا.', okText: 'حذف', danger: true,
+    onOk: () => { markDeleted('appointments', a.id); db.appointments = db.appointments.filter(x => x.id !== a.id); saveDB(true); toast('تم الحذف'); render(); }
+  });
+});
+onAct('newSession', el => {
+  const patientId = el.dataset.patient || '';
+  const p = patientId ? patientOf(patientId) : null;
+  newSessionForm({ patientId, date: el.dataset.date || todayStr(), staffId: p ? p.staffId : '', fee: p && p.fee ? p.fee : db.settings.defaultFee });
+});
+onAct('editSession', el => { const s = byId(db.sessions, el.dataset.id); if (s) { document.querySelectorAll('.backdrop').forEach(b => b.remove()); editSessionForm(s); } });
+onAct('paySession', el => {
+  const s = byId(db.sessions, el.dataset.id);
+  if (!s) return;
+  addPaymentForm({ patientId: s.patientId, amount: s.fee, sessionId: s.id, kind: s.type || 'جلسة' });
+});
+
+function markAppt(id, kind) {
+  const a = byId(db.appointments, id);
+  if (!a) return;
+  document.querySelectorAll('.backdrop').forEach(b => b.remove());
+  if (kind === 'absent') {
+    a.status = 'absent'; a.updatedAt = nowISO();
+    const s = { id: uid(), patientId: a.patientId, staffId: a.staffId || '', date: a.date, time: a.time, type: a.type, attendance: 'absent', fee: 0, notes: '', apptId: a.id, createdAt: nowISO(), updatedAt: nowISO() };
+    db.sessions.push(s); a.sessionId = s.id;
+    saveDB(true); toast('تم تسجيل الغياب'); render(); return;
+  }
+  a.status = 'present'; a.updatedAt = nowISO();
+  const s = { id: uid(), patientId: a.patientId, staffId: a.staffId || '', date: a.date, time: a.time, type: a.type, attendance: 'present', fee: Number(a.fee) || 0, notes: '', apptId: a.id, createdAt: nowISO(), updatedAt: nowISO() };
+  db.sessions.push(s); a.sessionId = s.id;
+  saveDB(true);
+  toast('تم تسجيل الحضور', 'ok');
+  render();
+  editSessionForm(s);
+}
+
+
+/* ===== 04-accounts-staff.js ===== */
+/* ================= views: accounts + staff ================= */
+'use strict';
+
+let atab = 'payments';
+let accMonth = null;
+
+VIEWS.accounts = function (r) {
+  const ym = r.params.m || accMonth || thisMonth();
+  accMonth = ym;
+  if (r.params.tab) atab = r.params.tab;
+  const pays = monthPayments(ym).slice().sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+  const exps = monthExpenses(ym).slice().sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+  const income = pays.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const out = exps.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const dues = db.patients.filter(p => !p.archived).map(p => ({ p, b: balanceOf(p.id) })).filter(x => x.b > 0.5).sort((a, b) => b.b - a.b);
+  const totalDue = dues.reduce((a, x) => a + x.b, 0);
+
+  return '' +
+    '<div class="datebar">' +
+      '<button class="btn" data-act="setMonth" data-m="' + prevMonth(ym) + '">' + I.back + '</button>' +
+      '<div class="date-label">' + monthLabel(ym) + '</div>' +
+      '<button class="btn" data-act="setMonth" data-m="' + nextMonth(ym) + '">' + I.fwd + '</button>' +
+    '</div>' +
+    '<div class="stats" style="margin-bottom:12px">' +
+      '<div class="stat alt"><div class="stat-l">' + I.cash + ' تحصيل الشهر</div><div class="stat-v">' + num(income) + '</div><div class="stat-s">' + CUR + '</div></div>' +
+      '<div class="stat"><div class="stat-l">مصروفات</div><div class="stat-v">' + num(out) + '</div><div class="stat-s">' + CUR + '</div></div>' +
+      '<div class="stat"><div class="stat-l">الصافي</div><div class="stat-v" style="color:' + (income - out >= 0 ? 'var(--ok)' : 'var(--danger)') + '">' + num(income - out) + '</div><div class="stat-s">' + CUR + '</div></div>' +
+      '<div class="stat"><div class="stat-l">متأخرات</div><div class="stat-v" style="color:var(--danger)">' + num(totalDue) + '</div><div class="stat-s">' + dues.length + ' مريض</div></div>' +
+    '</div>' +
+    '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newPayment">' + I.plus + 'تسجيل دفعة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="newExpense">' + I.plus + 'مصروف</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="exportCsv">' + I.download + 'CSV</button>' +
+    '</div>' +
+    '<div class="tabs">' +
+      [['payments', 'المدفوعات (' + pays.length + ')'], ['due', 'المتأخرات (' + dues.length + ')'], ['expenses', 'المصروفات (' + exps.length + ')']]
+        .map(x => '<button class="tab' + (atab === x[0] ? ' on' : '') + '" data-act="atab" data-v="' + x[0] + '">' + x[1] + '</button>').join('') +
+    '</div>' +
+    (atab === 'payments' ? (pays.length ? '<div class="list">' + pays.map(x => paymentItem(x)).join('') + '</div>' : emptyHTML('cash', 'مفيش مدفوعات الشهر ده', 'سجّل دفعة من الزر فوق'))
+      : atab === 'expenses' ? (exps.length ? '<div class="list">' + exps.map(x => expenseItem(x)).join('') + '</div>' : emptyHTML('cash', 'مفيش مصروفات مسجلة', 'سجّل الإيجار والمرتبات وأي مصروف من الزر فوق'))
+      : (dues.length ? '<div class="list">' + dues.map(x =>
+        '<button class="item" data-act="go" data-h="#/patient/' + x.p.id + '">' +
+          '<div class="av">' + esc(initials(x.p.name)) + '</div>' +
+          '<div class="item-main"><div class="item-t">' + esc(x.p.name) + '</div>' +
+            '<div class="item-s"><span class="mono">' + esc(x.p.phone || '') + '</span><span>آخر زيارة: ' + (lastVisitOf(x.p.id) ? fmtDateShort(lastVisitOf(x.p.id)) : '—') + '</span></div></div>' +
+          '<div class="item-end"><span class="money pos">' + money(x.b) + '</span>' +
+            '<button class="btn btn-sm btn-ok" data-act="payFor" data-id="' + x.p.id + '">تحصيل</button></div>' +
+        '</button>').join('') + '</div>' : emptyHTML('check', 'مفيش متأخرات', 'كل المرضى النشطين مسددين')));
+};
+FAB.accounts = () => '<button class="fab" data-act="newPayment" aria-label="تسجيل دفعة">' + I.plus + '</button>';
+
+function prevMonth(ym) { const d = parseYmd(ym + '-01'); d.setMonth(d.getMonth() - 1); return ymOf(ymd(d)); }
+function nextMonth(ym) { const d = parseYmd(ym + '-01'); d.setMonth(d.getMonth() + 1); return ymOf(ymd(d)); }
+
+function paymentItem(x) {
+  const p = patientOf(x.patientId);
+  return '<button class="item" data-act="paymentSheet" data-id="' + x.id + '">' +
+    '<div class="av" style="background:var(--ok-bg);color:var(--ok)">' + I.cash + '</div>' +
+    '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'مريض محذوف') + '</div>' +
+      '<div class="item-s"><span>' + fmtDateShort(x.date) + '</span><span>· ' + esc(x.method || 'كاش') + '</span>' +
+        (x.kind ? '<span>· ' + esc(x.kind) + '</span>' : '') + (x.note ? '<span>· ' + esc(x.note) + '</span>' : '') + '</div></div>' +
+    '<div class="item-end"><span class="money" style="color:var(--ok)">+' + num(x.amount) + '</span></div>' +
+  '</button>';
+}
+function expenseItem(x) {
+  return '<button class="item" data-act="expenseSheet" data-id="' + x.id + '">' +
+    '<div class="av" style="background:var(--danger-bg);color:var(--danger)">' + I.download + '</div>' +
+    '<div class="item-main"><div class="item-t">' + esc(x.category || 'مصروف') + '</div>' +
+      '<div class="item-s"><span>' + fmtDateShort(x.date) + '</span>' + (x.note ? '<span>· ' + esc(x.note) + '</span>' : '') + '</div></div>' +
+    '<div class="item-end"><span class="money" style="color:var(--danger)">-' + num(x.amount) + '</span></div>' +
+  '</button>';
+}
+
+function addPaymentForm(pre) {
+  pre = pre || {};
+  openForm({
+    title: 'تسجيل دفعة',
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(pre.patientId), placeholder: '— اختر المريض —', value: pre.patientId || '' },
+      { k: 'amount', label: 'المبلغ', type: 'number', required: true, value: pre.amount != null ? pre.amount : '' },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: todayStr() },
+      { k: 'method', label: 'طريقة الدفع', type: 'select', options: PAY_METHODS, value: 'كاش' },
+      { k: 'kind', label: 'البيان', type: 'select', value: pre.kind || 'جلسة', options: ['جلسة', 'باكدج جلسات', 'اشتراك شهري', 'تقييم', 'أخرى'] },
+      { k: 'note', label: 'ملاحظات', type: 'text', placeholder: 'اختياري' }
+    ],
+    submitText: 'تسجيل الدفعة',
+    intro: pre.patientId ? ('المتبقي على المريض قبل الدفعة: <b>' + money(Math.max(0, balanceOf(pre.patientId))) + '</b>') : '',
+    submit: data => {
+      const p = {
+        id: uid(), patientId: data.patientId, amount: Number(data.amount) || 0, date: data.date,
+        method: data.method, kind: data.kind, note: data.note || '', sessionId: pre.sessionId || '',
+        createdAt: nowISO(), updatedAt: nowISO()
+      };
+      db.payments.push(p);
+      saveDB(true);
+      toast('تم تسجيل دفعة ' + money(p.amount), 'ok');
+      render();
+    }
+  });
+}
+
+function addExpenseForm(pre) {
+  pre = pre || {};
+  openForm({
+    title: 'تسجيل مصروف',
+    fields: [
+      { k: 'category', label: 'البند', type: 'select', required: true, value: pre.category || 'إيجار', options: ['إيجار', 'مرتبات', 'كهرباء ومياه', 'مستلزمات وأدوات', 'صيانة', 'تسويق', 'أخرى'] },
+      { k: 'amount', label: 'المبلغ', type: 'number', required: true, value: '' },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: todayStr() },
+      { k: 'note', label: 'ملاحظات', type: 'text', placeholder: 'اختياري' }
+    ],
+    submitText: 'حفظ',
+    submit: data => {
+      db.expenses.push({ id: uid(), category: data.category, amount: Number(data.amount) || 0, date: data.date, note: data.note || '', createdAt: nowISO(), updatedAt: nowISO() });
+      saveDB(true); toast('تم تسجيل المصروف', 'ok'); render();
+    }
+  });
+}
+
+function paymentSheet(x) {
+  const p = patientOf(x.patientId);
+  openSheet({
+    title: 'تفاصيل الدفعة',
+    body: '<div class="card" style="box-shadow:none;background:#fff">' +
+      '<div class="kv"><div class="kv-k">المريض</div><div class="kv-v">' + esc(p ? p.name : '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">المبلغ</div><div class="kv-v money">' + money(x.amount) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">التاريخ</div><div class="kv-v">' + fmtDate(x.date) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">الطريقة</div><div class="kv-v">' + esc(x.method || '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">البيان</div><div class="kv-v">' + esc(x.kind || '—') + '</div></div>' +
+      (x.note ? '<div class="kv"><div class="kv-k">ملاحظات</div><div class="kv-v">' + esc(x.note) + '</div></div>' : '') +
+      '</div><div class="sheet-foot">' +
+      '<button class="btn btn-ghost" data-act="editPayment" data-id="' + x.id + '">تعديل</button>' +
+      '<button class="btn btn-danger" data-act="deletePayment" data-id="' + x.id + '">حذف</button></div>'
+  });
+}
+function expenseSheet(x) {
+  openSheet({
+    title: 'تفاصيل المصروف',
+    body: '<div class="card" style="box-shadow:none;background:#fff">' +
+      '<div class="kv"><div class="kv-k">البند</div><div class="kv-v">' + esc(x.category) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">المبلغ</div><div class="kv-v money">' + money(x.amount) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">التاريخ</div><div class="kv-v">' + fmtDate(x.date) + '</div></div>' +
+      (x.note ? '<div class="kv"><div class="kv-k">ملاحظات</div><div class="kv-v">' + esc(x.note) + '</div></div>' : '') +
+      '</div><div class="sheet-foot"><button class="btn btn-danger" data-act="deleteExpense" data-id="' + x.id + '">حذف</button></div>'
+  });
+}
+
+function editPaymentForm(x) {
+  openForm({
+    title: 'تعديل الدفعة',
+    fields: [
+      { k: 'amount', label: 'المبلغ', type: 'number', required: true, value: x.amount },
+      { k: 'date', label: 'التاريخ', type: 'date', required: true, value: x.date },
+      { k: 'method', label: 'طريقة الدفع', type: 'select', options: PAY_METHODS, value: x.method },
+      { k: 'kind', label: 'البيان', type: 'select', value: x.kind, options: ['جلسة', 'باكدج جلسات', 'اشتراك شهري', 'تقييم', 'أخرى'] },
+      { k: 'note', label: 'ملاحظات', type: 'text', value: x.note || '' }
+    ],
+    submitText: 'حفظ',
+    submit: data => { Object.assign(x, { amount: Number(data.amount) || 0, date: data.date, method: data.method, kind: data.kind, note: data.note, updatedAt: nowISO() }); saveDB(true); toast('تم التعديل', 'ok'); render(); }
+  });
+}
+
+onAct('setMonth', el => go('#/accounts?m=' + el.dataset.m));
+onAct('atab', el => { atab = el.dataset.v; render(); });
+onAct('newPayment', () => addPaymentForm({}));
+onAct('payFor', el => addPaymentForm({ patientId: el.dataset.id, amount: Math.max(0, balanceOf(el.dataset.id)) }));
+onAct('paymentSheet', el => { const x = byId(db.payments, el.dataset.id); if (x) paymentSheet(x); });
+onAct('editPayment', el => { const x = byId(db.payments, el.dataset.id); if (x) { document.querySelectorAll('.backdrop').forEach(b => b.remove()); editPaymentForm(x); } });
+onAct('deletePayment', el => {
+  const x = byId(db.payments, el.dataset.id);
+  if (!x) return;
+  confirmSheet({ title: 'حذف الدفعة', body: 'هتتشال من حساب المريض.', okText: 'حذف', danger: true, onOk: () => { markDeleted('payments', x.id); db.payments = db.payments.filter(y => y.id !== x.id); saveDB(true); toast('تم الحذف'); render(); } });
+});
+onAct('newExpense', () => addExpenseForm({}));
+onAct('expenseSheet', el => { const x = byId(db.expenses, el.dataset.id); if (x) expenseSheet(x); });
+onAct('deleteExpense', el => {
+  const x = byId(db.expenses, el.dataset.id);
+  if (!x) return;
+  confirmSheet({ title: 'حذف المصروف', okText: 'حذف', danger: true, onOk: () => { markDeleted('expenses', x.id); db.expenses = db.expenses.filter(y => y.id !== x.id); saveDB(true); toast('تم الحذف'); render(); } });
+});
+
+/* ---------- CSV ---------- */
+function download(name, content, mime) {
+  try {
+    const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch (e) { toast('التنزيل غير متاح في المتصفح ده', 'bad'); return false; }
+}
+function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+function toCSV(rows) { return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'); }
+
+onAct('exportCsv', () => {
+  const ym = accMonth || thisMonth();
+  const rows = [['التاريخ', 'المريض', 'المبلغ', 'طريقة الدفع', 'البيان', 'ملاحظات']];
+  monthPayments(ym).sort((a, b) => a.date.localeCompare(b.date)).forEach(p => {
+    rows.push([p.date, patientName(p.patientId), p.amount, p.method, p.kind, p.note]);
+  });
+  rows.push([]);
+  rows.push(['المصروفات', '', '', '', '', '']);
+  monthExpenses(ym).sort((a, b) => a.date.localeCompare(b.date)).forEach(x => rows.push([x.date, x.category, x.amount, '', x.note, '']));
+  download('حسابات-' + ym + '.csv', toCSV(rows), 'text/csv;charset=utf-8');
+  toast('تم تنزيل ملف الحسابات', 'ok');
+});
+
+/* ================= STAFF ================= */
+VIEWS.staff = function () {
+  const list = db.staff.slice().sort((a, b) => (a.archived ? 1 : 0) - (b.archived ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+  const ym = thisMonth();
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newStaff">' + I.plus + 'إضافة موظف</button>' +
+    '</div>' +
+    (list.length ? '<div class="list">' + list.map(s => {
+      const cnt = db.sessions.filter(x => x.staffId === s.id && ymOf(x.date) === ym && x.attendance === 'present').length;
+      const pats = db.patients.filter(p => p.staffId === s.id && !p.archived).length;
+      return '<button class="item" data-act="editStaff" data-id="' + s.id + '">' +
+        '<div class="av">' + esc(initials(s.name)) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(s.name) + (s.archived ? ' <span class="chip mute">موقوف</span>' : '') + '</div>' +
+          '<div class="item-s"><span>' + esc(s.role || '—') + '</span>' +
+            (s.phone ? '<span class="mono">' + esc(s.phone) + '</span>' : '') +
+            '<span>· ' + cnt + ' جلسة الشهر</span><span>· ' + pats + ' مريض</span></div></div>' +
+      '</button>';
+    }).join('') + '</div>'
+      : emptyHTML('staff', 'مفيش موظفين مسجلين', 'أضف الأخصائيين والإداريين عشان تربط الجلسات والمواعيد بيهم',
+        '<button class="btn btn-primary btn-sm" data-act="newStaff">إضافة موظف</button>'));
+};
+FAB.staff = () => '<button class="fab" data-act="newStaff" aria-label="إضافة موظف">' + I.plus + '</button>';
+
+const ROLES = ['أخصائي تخاطب', 'أخصائي تعديل سلوك', 'أخصائي تنمية مهارات', 'أخصائي نفسي', 'إداري', 'استقبال'];
+
+function staffForm(s) {
+  const isNew = !s;
+  s = s || {};
+  openForm({
+    title: isNew ? 'إضافة موظف' : 'بيانات الموظف',
+    fields: [
+      { k: 'name', label: 'الاسم', type: 'text', required: true, value: s.name || '' },
+      { k: 'role', label: 'الوظيفة', type: 'select', required: true, options: ROLES, value: s.role || ROLES[0] },
+      { k: 'phone', label: 'التليفون', type: 'tel', value: s.phone || '' },
+      { k: 'notes', label: 'ملاحظات', type: 'textarea', value: s.notes || '' },
+      isNew ? null : { k: 'archived', label: 'موقوف عن العمل', type: 'check', value: !!s.archived }
+    ].filter(Boolean),
+    submitText: isNew ? 'إضافة' : 'حفظ',
+    submit: data => {
+      if (isNew) db.staff.push({ id: uid(), name: data.name, role: data.role, phone: data.phone || '', notes: data.notes || '', createdAt: nowISO(), updatedAt: nowISO() });
+      else Object.assign(s, { name: data.name, role: data.role, phone: data.phone || '', notes: data.notes || '', archived: !!data.archived, updatedAt: nowISO() });
+      saveDB(true); toast(isNew ? 'تمت الإضافة' : 'تم الحفظ', 'ok'); render();
+    }
+  });
+}
+onAct('newStaff', () => staffForm(null));
+onAct('editStaff', el => staffForm(byId(db.staff, el.dataset.id)));
+
+
+/* ===== 05-scales.js ===== */
+/* ================= views: scales (مقاييس التقييم) ================= */
+'use strict';
+
+/* ---- built-in scales (data only, fully editable) ---- */
+function opt3() { return [{ l: 'طبيعي', s: 1 }, { l: 'متوسط', s: 3 }, { l: 'عالي', s: 5 }]; }
+function carsOpts() {
+  return [
+    { l: '1 طبيعي', s: 1 }, { l: '1.5 بسيط', s: 1.5 }, { l: '2 خفيف', s: 2 }, { l: '2.5 متوسط', s: 2.5 },
+    { l: '3 شديد', s: 3 }, { l: '3.5 شديد جدًا', s: 3.5 }, { l: '4 شديد للغاية', s: 4 }
+  ];
+}
+function seedScales() {
+  const neuroItems = [
+    'مواءمة العين (العضلات)', 'انحراف البصر الشبكي', 'السمع', 'توازن الجسم/الرقبة', 'التآزر الحركي (الرأس/الرقبة)',
+    'التوازن مع الحركة', 'توازن الجسم/الذراعين', 'التآزر الحركي (الذراعان)', 'الحركة الدقيقة للذراعين واليدين',
+    'الحركة الدقيقة للأصابع', 'التآزر بين اليد والعين', 'الحس العميق/الوضعي', 'الإحساس باللمس',
+    'التمييز بين اليمين واليسار', 'النطق السليم'
+  ];
+  const carsItems = [
+    'العلاقات الشخصية', 'التقليد', 'الاستجابة الانفعالية', 'استخدام الجسم', 'استخدام الأشياء',
+    'التكيّف مع التغيير', 'الاستجابة البصرية', 'الاستجابة السمعية', 'الذوق والشم واللمس',
+    'الخوف أو العصبية', 'التواصل اللفظي', 'التواصل غير اللفظي', 'مستوى النشاط',
+    'مستوى الوظيفة الفكرية', 'الانطباع العام'
+  ];
+  return [
+    {
+      id: 'scale-neuro-screen',
+      name: 'مقياس الفرز العصبي السريع',
+      nameEn: 'Neurological Screening Scale',
+      desc: 'مقياس فرز سريع من ١٥ بندًا يغطي العين والسمع والتوازن والتآزر الحركي والحس والنطق.',
+      items: neuroItems.map(t => ({ t, opts: opt3() })),
+      ranges: [
+        { min: 15, max: 25, label: 'طبيعي', tone: 'ok', note: 'المستوى داخل المدى الطبيعي — يُستكمل بالملاحظة الإكلينيكية.' },
+        { min: 26, max: 45, label: 'متوسط', tone: 'warn', note: 'يوجد تأثر في بعض البنود — يُفضل إعادة الفحص ومتابعة الخطة العلاجية.' },
+        { min: 46, max: 75, label: 'عالي', tone: 'bad', note: 'تأثر واضح في عدة بنود — يحتاج تقييمًا أعمق وخطة تدخل.' }
+      ],
+      builtin: true,
+      note: 'البنود والأوزان مأخوذة من شاشة البرنامج القديم؛ راجع الدرجات والتفسير مع جابر وعدّلها من «تعديل المقياس».'
+    },
+    {
+      id: 'scale-cars',
+      name: 'مقياس تقييم التوحد في الطفولة',
+      nameEn: 'C.A.R.S',
+      desc: '١٥ بندًا، كل بند من ١ إلى ٤ بخطوات نصف درجة. المجموع من ١٥ إلى ٦٠.',
+      items: carsItems.map(t => ({ t, opts: carsOpts() })),
+      ranges: [
+        { min: 15, max: 29.5, label: 'غير مصاب بالتوحد', tone: 'ok', note: 'الدرجة أقل من ٣٠ — لا يوجد ما يشير إلى اضطراب طيف التوحد.' },
+        { min: 30, max: 36.5, label: 'توحد خفيف إلى متوسط', tone: 'warn', note: 'الدرجة من ٣٠ إلى ٣٦٫٥ — يستدعي متابعة وبرنامج تدخل مبكر.' },
+        { min: 37, max: 60, label: 'توحد شديد', tone: 'bad', note: 'الدرجة ٣٧ أو أكثر — تدخل مكثف ومتابعة متخصصة.' }
+      ],
+      builtin: true
+    }
+  ];
+}
+function ensureSeeds() {
+  if (!db.scales) db.scales = [];
+  seedScales().forEach(s => { if (!db.scales.some(x => x.id === s.id)) db.scales.push(s); });
+  if (!db.evaluations) db.evaluations = [];
+}
+
+/* ---- scale helpers ---- */
+function scaleOf(id) { return (db.scales || []).find(s => s.id === id); }
+function scaleMax(s) { return s.items.reduce((a, it) => a + Math.max.apply(null, it.opts.map(o => o.s)), 0); }
+function scaleMin(s) { return s.items.reduce((a, it) => a + Math.min.apply(null, it.opts.map(o => o.s)), 0); }
+function interpret(scale, total) {
+  if (!scale || !scale.ranges) return null;
+  return scale.ranges.find(r => total >= r.min - 0.001 && total <= r.max + 0.001) || null;
+}
+function evalTotal(e) { return (e.scores || []).reduce((a, s) => a + (s == null ? 0 : Number(s)), 0); }
+function evalAnswered(e) { return (e.scores || []).filter(s => s != null && s !== '').length; }
+function toneColor(tone) { return tone === 'ok' ? 'var(--ok)' : tone === 'bad' ? 'var(--danger)' : tone === 'warn' ? 'var(--warn)' : 'var(--brand)'; }
+function toneChip(tone) { return tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' : tone === 'warn' ? 'warn' : ''; }
+
+/* ---- library ---- */
+VIEWS.scales = function () {
+  ensureSeeds();
+  const evals = db.evaluations.slice().sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newScale">' + I.plus + 'إضافة مقياس</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/reports">التقارير</button>' +
+    '</div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">المقاييس المتاحة (' + db.scales.length + ')</div>' +
+      '<div class="list">' + db.scales.map(s =>
+        '<button class="item" data-act="go" data-h="#/scale/' + s.id + '">' +
+          '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + I.chart + '</div>' +
+          '<div class="item-main"><div class="item-t">' + esc(s.name) + '</div>' +
+            '<div class="item-s"><span>' + s.items.length + ' بندًا</span><span>· المدى ' + num(scaleMin(s)) + '–' + num(scaleMax(s)) + '</span>' +
+              (s.nameEn ? '<span class="mono dim">' + esc(s.nameEn) + '</span>' : '') + '</div></div>' +
+          '<div class="item-end">' + I.fwd + '</div>' +
+        '</button>').join('') + '</div>' +
+    '</div>' +
+    '<div class="sec"><div class="sec-head"><div class="sec-title">آخر التقييمات</div></div>' +
+      (evals.length ? '<div class="list">' + evals.slice(0, 10).map(e => evalItem(e)).join('') + '</div>'
+        : emptyHTML('chart', 'مفيش تقييمات بعد', 'افتح مقياس وابدأ تقييم لمريض')) +
+    '</div>';
+};
+FAB.scales = () => '<button class="fab" data-act="newScale" aria-label="إضافة مقياس">' + I.plus + '</button>';
+
+function evalItem(e) {
+  const sc = scaleOf(e.scaleId);
+  const total = evalTotal(e);
+  const interp = interpret(sc, total);
+  return '<button class="item" data-act="go" data-h="#/eval/' + e.id + '">' +
+    '<div class="av" style="background:#eef1f3;color:var(--ink-2)">' + num(total) + '</div>' +
+    '<div class="item-main"><div class="item-t">' + esc(patientName(e.patientId)) + '</div>' +
+      '<div class="item-s"><span>' + esc(sc ? sc.name : 'مقياس محذوف') + '</span><span>· ' + fmtDateShort(e.testDate) + '</span></div></div>' +
+    '<div class="item-end">' + (interp ? '<span class="chip ' + toneChip(interp.tone) + '">' + esc(interp.label) + '</span>' : '') + '</div>' +
+  '</button>';
+}
+
+/* ---- scale detail ---- */
+VIEWS.scale = function (r) {
+  ensureSeeds();
+  const s = scaleOf(r.id);
+  if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
+  const used = db.evaluations.filter(e => e.scaleId === s.id);
+  return '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+        '<div><div style="font-size:16px;font-weight:800">' + esc(s.name) + '</div>' +
+        (s.nameEn ? '<div class="sm dim mono">' + esc(s.nameEn) + '</div>' : '') + '</div>' +
+        '<button class="btn btn-sm btn-ghost" data-act="editScale" data-id="' + s.id + '">' + I.edit + '</button>' +
+      '</div>' +
+      (s.desc ? '<div class="sm mt8">' + esc(s.desc) + '</div>' : '') +
+      '<div class="kv mt8"><div class="kv-k">عدد البنود</div><div class="kv-v">' + s.items.length + '</div></div>' +
+      '<div class="kv"><div class="kv-k">المدى الكلي</div><div class="kv-v">' + num(scaleMin(s)) + ' — ' + num(scaleMax(s)) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">عدد التقييمات</div><div class="kv-v">' + used.length + '</div></div>' +
+      (s.note ? '<div class="banner info mt12">' + I.info + '<div>' + esc(s.note) + '</div></div>' : '') +
+      '<div class="mt12"><button class="btn btn-primary btn-block" data-act="startEval" data-id="' + s.id + '">' + I.plus + 'تقييم جديد</button></div>' +
+    '</div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">التفسير حسب المدى</div>' +
+      s.ranges.map(rg => '<div class="kv"><div class="kv-k"><span class="chip ' + toneChip(rg.tone) + '">' + esc(rg.label) + '</span></div>' +
+        '<div class="kv-v">' + num(rg.min) + ' — ' + num(rg.max) + '</div></div>').join('') +
+    '</div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">البنود</div>' +
+      s.items.map((it, i) => '<div class="kv"><div class="kv-k" style="flex:1">' + (i + 1) + '. ' + esc(it.t) + '</div>' +
+        '<div class="kv-v sm dim">' + it.opts.map(o => o.l + ' = ' + num(o.s)).join(' · ') + '</div></div>').join('') +
+    '</div>';
+};
+
+/* ---- start evaluation ---- */
+onAct('startEval', el => {
+  const s = scaleOf(el.dataset.id);
+  if (!s) return;
+  openForm({
+    title: 'تقييم جديد — ' + s.name,
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(route.name === 'patient' ? route.id : ''), placeholder: '— اختر المريض —', value: route.name === 'patient' ? route.id : '' },
+      { k: 'testDate', label: 'تاريخ الفحص', type: 'date', required: true, value: todayStr() },
+      { k: 'examiner', label: 'اسم الممتحن', type: 'text', value: (db.staff[0] || {}).name || '' },
+      { k: 'companion', label: 'اسم المرافق', type: 'text', value: '' },
+      { k: 'reportDate', label: 'تاريخ التقرير', type: 'date', value: todayStr() }
+    ],
+    submitText: 'ابدأ التقييم',
+    submit: data => {
+      const p = patientOf(data.patientId);
+      const e = {
+        id: uid(), patientId: data.patientId, scaleId: s.id, testDate: data.testDate, reportDate: data.reportDate,
+        examiner: data.examiner, companion: data.companion || (p ? (p.guardian || '') : ''),
+        birthDate: p ? (p.birth || '') : '', notes: '',
+        scores: s.items.map(() => null), createdAt: nowISO(), updatedAt: nowISO()
+      };
+      db.evaluations.push(e);
+      saveDB(true);
+      go('#/evalform/' + e.id);
+    }
+  });
+});
+
+/* ---- evaluation form ---- */
+VIEWS.evalform = function (r) {
+  const e = byId(db.evaluations, r.id);
+  if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
+  const s = scaleOf(e.scaleId);
+  if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
+  const total = evalTotal(e), answered = evalAnswered(e);
+  const interp = answered === s.items.length ? interpret(s, total) : null;
+  return '<div class="card">' +
+      '<div style="font-weight:800;font-size:15px">' + esc(s.name) + '</div>' +
+      '<div class="sm dim">' + esc(patientName(e.patientId)) + ' · فحص ' + fmtDateShort(e.testDate) + '</div>' +
+      '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
+        '<div style="font-size:30px;font-weight:800;letter-spacing:-1px">' + num(total) + '</div>' +
+        '<div class="sm dim">من ' + num(scaleMax(s)) + ' · ' + answered + '/' + s.items.length + ' بند</div>' +
+        (interp ? '<span class="chip ' + toneChip(interp.tone) + '" style="margin-inline-start:auto">' + esc(interp.label) + '</span>' : '') +
+      '</div>' +
+      (interp ? '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
+    '</div>' +
+    '<div class="list mt12">' + s.items.map((it, i) => {
+      const cur = e.scores[i];
+      return '<div class="card" style="padding:11px 12px">' +
+        '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px"><span class="dim">' + (i + 1) + '.</span> ' + esc(it.t) + '</div>' +
+        '<div class="pill-row">' + it.opts.map(o =>
+          '<button class="tab' + (Number(cur) === Number(o.s) ? ' on' : '') + '" data-act="pickScore" data-e="' + e.id + '" data-i="' + i + '" data-s="' + o.s + '">' + esc(o.l) + '</button>').join('') +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>' +
+    '<div class="card mt12">' +
+      '<div class="field"><label>ملاحظات الممتحن</label>' +
+        '<textarea class="inp" id="evalnotes" placeholder="ملاحظات السلوك، تاريخ الجلسة، سبب الإحالة...">' + esc(e.notes || '') + '</textarea></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-primary" data-act="finishEval" data-id="' + e.id + '">حفظ وعرض النتيجة</button>' +
+        '<button class="btn btn-ghost" data-act="go" data-h="#/eval/' + e.id + '">عرض</button>' +
+      '</div>' +
+      '<div class="sub-note">الدرجات بتتحفظ تلقائيًا على الجهاز أول ما تختارها.</div>' +
+    '</div>';
+};
+
+onAct('pickScore', el => {
+  const e = byId(db.evaluations, el.dataset.e);
+  if (!e) return;
+  const i = Number(el.dataset.i);
+  e.scores[i] = Number(el.dataset.s);
+  e.updatedAt = nowISO();
+  saveDB();
+  const notesEl = document.getElementById('evalnotes');
+  const keep = notesEl ? notesEl.value : e.notes;
+  e.notes = keep;
+  render();
+  window.scrollTo(0, window.scrollY);
+});
+onAct('finishEval', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  const notesEl = document.getElementById('evalnotes');
+  if (notesEl) e.notes = notesEl.value;
+  const s = scaleOf(e.scaleId);
+  const missing = (e.scores || []).filter(x => x == null).length;
+  if (missing) { toast('فاضل ' + missing + ' بند من غير درجة', 'bad'); return; }
+  saveDB(true);
+  go('#/eval/' + e.id);
+});
+
+/* ---- evaluation result ---- */
+VIEWS.eval = function (r) {
+  const e = byId(db.evaluations, r.id);
+  if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
+  const s = scaleOf(e.scaleId);
+  const p = patientOf(e.patientId);
+  const total = evalTotal(e);
+  const interp = interpret(s, total);
+  const age = ageFrom(e.birthDate || (p && p.birth));
+  return '<div class="card">' +
+      '<div style="font-size:16px;font-weight:800">' + esc(s ? s.name : 'مقياس') + '</div>' +
+      (s && s.nameEn ? '<div class="sm dim mono">' + esc(s.nameEn) + '</div>' : '') +
+      '<hr class="hr">' +
+      '<div class="kv"><div class="kv-k">اسم المفحوص</div><div class="kv-v">' + esc(p ? p.name : '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">تاريخ الميلاد</div><div class="kv-v">' + (e.birthDate ? fmtDateShort(e.birthDate) : '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">العمر</div><div class="kv-v">' + (age != null ? age + ' سنة' : '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">تاريخ الفحص</div><div class="kv-v">' + fmtDateShort(e.testDate) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">اسم الممتحن</div><div class="kv-v">' + esc(e.examiner || '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">اسم المرافق</div><div class="kv-v">' + esc(e.companion || '—') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">تاريخ التقرير</div><div class="kv-v">' + fmtDateShort(e.reportDate || e.testDate) + '</div></div>' +
+    '</div>' +
+    '<div class="card" style="text-align:center">' +
+      '<div class="sm dim">الدرجة الكلية</div>' +
+      '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(total) + '</div>' +
+      '<div class="sm dim">من ' + num(scaleMax(s)) + '</div>' +
+      (interp ? '<div class="mt12"><span class="chip ' + toneChip(interp.tone) + '" style="font-size:13px;padding:5px 14px">' + esc(interp.label) + '</span></div>' +
+        '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:8px">جدول الدرجات</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+        '<thead><tr style="color:var(--muted);font-size:11.5px">' +
+          '<th style="text-align:right;padding:6px 4px;font-weight:600">البند</th>' +
+          '<th style="text-align:center;padding:6px 4px;font-weight:600;width:52px">الدرجة</th>' +
+          '<th style="text-align:right;padding:6px 4px;font-weight:600;width:90px">التصنيف</th></tr></thead><tbody>' +
+        s.items.map((it, i) => {
+          const sc = e.scores[i];
+          const o = it.opts.find(x => Number(x.s) === Number(sc));
+          return '<tr style="border-top:1px solid var(--line)">' +
+            '<td style="padding:7px 4px">' + (i + 1) + '. ' + esc(it.t) + '</td>' +
+            '<td style="padding:7px 4px;text-align:center;font-weight:800">' + (sc == null ? '—' : num(sc)) + '</td>' +
+            '<td style="padding:7px 4px;font-size:11.5px;color:var(--muted)">' + esc(o ? o.l : '—') + '</td></tr>';
+        }).join('') +
+      '</tbody></table>' +
+    '</div>' +
+    (e.notes ? '<div class="card"><div class="sec-title" style="margin-bottom:6px">ملاحظات الممتحن</div><div class="sm">' + esc(e.notes).replace(/\n/g, '<br>') + '</div></div>' : '') +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="printEval" data-id="' + e.id + '">' + I.notes + 'طباعة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="wordEval" data-id="' + e.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/evalform/' + e.id + '">تعديل الدرجات</button>' +
+      '<button class="btn btn-sm btn-danger" data-act="deleteEval" data-id="' + e.id + '">حذف</button>' +
+    '</div>';
+};
+
+/* ---- report builders ---- */
+function evalReportHTML(e) {
+  const s = scaleOf(e.scaleId), p = patientOf(e.patientId);
+  const total = evalTotal(e), interp = interpret(s, total), age = ageFrom(e.birthDate || (p && p.birth));
+  const st = db.settings;
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>' + esc(s.name) + (s.nameEn ? ' (' + esc(s.nameEn) + ')' : '') + '</h2>' +
+    '<table class="rep-kv">' +
+      '<tr><th>اسم المفحوص</th><td>' + esc(p ? p.name : '') + '</td><th>تاريخ الميلاد</th><td>' + (e.birthDate ? fmtDateShort(e.birthDate) : '—') + '</td></tr>' +
+      '<tr><th>العمر</th><td>' + (age != null ? age + ' سنة' : '—') + '</td><th>تاريخ الفحص</th><td>' + fmtDateShort(e.testDate) + '</td></tr>' +
+      '<tr><th>اسم الممتحن</th><td>' + esc(e.examiner || '—') + '</td><th>اسم المرافق</th><td>' + esc(e.companion || '—') + '</td></tr>' +
+      '<tr><th>تاريخ التقرير</th><td>' + fmtDateShort(e.reportDate || e.testDate) + '</td><th>الدرجة الكلية</th><td><b>' + num(total) + ' / ' + num(scaleMax(s)) + '</b></td></tr>' +
+    '</table>' +
+    '<h3>النتيجة والتفسير</h3>' +
+    '<p class="rep-result">الدرجة الكلية: <b>' + num(total) + '</b> — ' + (interp ? '<b>' + esc(interp.label) + '</b>. ' + esc(interp.note || '') : 'لم يُحدد التفسير.') + '</p>' +
+    '<h3>درجات البنود</h3>' +
+    '<table class="rep-items"><thead><tr><th>#</th><th>البند</th><th>الدرجة</th><th>التصنيف</th></tr></thead><tbody>' +
+      s.items.map((it, i) => {
+        const sc = e.scores[i], o = it.opts.find(x => Number(x.s) === Number(sc));
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.t) + '</td><td>' + (sc == null ? '—' : num(sc)) + '</td><td>' + esc(o ? o.l : '—') + '</td></tr>';
+      }).join('') +
+    '</tbody></table>' +
+    (e.notes ? '<h3>ملاحظات الممتحن</h3><p>' + esc(e.notes).replace(/\n/g, '<br>') + '</p>' : '') +
+    '<div class="rep-foot">تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+onAct('printEval', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = evalReportHTML(e);
+  window.print();
+});
+onAct('wordEval', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
+    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
+    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
+    '.rep-head{text-align:center;border-bottom:2px solid #0e7490;padding-bottom:6px;margin-bottom:10px}' +
+    '.rep-title{font-size:16px;font-weight:bold}.rep-sub{font-size:11px;color:#555}' +
+    'h2{font-size:15px;text-align:center;color:#0e7490}h3{font-size:13px;margin:10px 0 4px;color:#0e7490}' +
+    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
+    '</style></head><body>' + evalReportHTML(e) + '</body></html>';
+  const p = patientOf(e.patientId);
+  download('تقرير-' + (p ? p.name : '') + '-' + (e.testDate || '') + '.doc', html, 'application/msword');
+  toast('تم تنزيل التقرير كملف Word', 'ok');
+});
+onAct('deleteEval', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  confirmSheet({ title: 'حذف التقييم', okText: 'حذف', danger: true, onOk: () => { markDeleted('evaluations', e.id); db.evaluations = db.evaluations.filter(x => x.id !== e.id); saveDB(true); toast('تم الحذف'); go('#/scales'); } });
+});
+
+/* ---- add / edit scale (JSON data, no code) ---- */
+function scaleTemplate() {
+  return {
+    name: 'اسم المقياس',
+    nameEn: '',
+    desc: '',
+    items: [{ t: 'البند الأول', opts: [{ l: 'طبيعي', s: 1 }, { l: 'متوسط', s: 3 }, { l: 'عالي', s: 5 }] }],
+    ranges: [{ min: 1, max: 5, label: 'طبيعي', tone: 'ok', note: '' }]
+  };
+}
+function scaleJsonForm(s) {
+  const data = s || scaleTemplate();
+  const json = JSON.stringify({
+    name: data.name, nameEn: data.nameEn || '', desc: data.desc || '',
+    items: data.items, ranges: data.ranges
+  }, null, 2);
+  openForm({
+    title: s ? 'تعديل المقياس' : 'مقياس جديد',
+    intro: 'المقياس عبارة عن بيانات: بنود، ولكل بند اختيارات بدرجات، ومدى لكل تفسير. عدّل الـ JSON وأضف أي مقياس جديد من غير كود.',
+    fields: [{ k: 'json', label: 'بيانات المقياس (JSON)', type: 'textarea', value: json, required: true }],
+    submitText: s ? 'حفظ' : 'إضافة',
+    submit: d => {
+      let obj;
+      try { obj = JSON.parse(d.json); } catch (err) { return 'الـ JSON فيه خطأ: ' + err.message; }
+      if (!obj.name || !Array.isArray(obj.items) || !obj.items.length) return 'لازم اسم وبنود.';
+      for (const it of obj.items) {
+        if (!it.t || !Array.isArray(it.opts) || !it.opts.length) return 'كل بند لازم يكون فيه نص واختيارات.';
+        if (it.opts.some(o => typeof o.s !== 'number')) return 'كل اختيار لازم يكون فيه درجة رقمية (s).';
+      }
+      if (!Array.isArray(obj.ranges) || !obj.ranges.length) return 'لازم مدى تفسير واحد على الأقل.';
+      if (s) { Object.assign(s, { name: obj.name, nameEn: obj.nameEn || '', desc: obj.desc || '', items: obj.items, ranges: obj.ranges, updatedAt: nowISO() }); }
+      else {
+        db.scales.push({ id: uid(), name: obj.name, nameEn: obj.nameEn || '', desc: obj.desc || '', items: obj.items, ranges: obj.ranges, createdAt: nowISO(), updatedAt: nowISO() });
+      }
+      saveDB(true); toast(s ? 'تم تعديل المقياس' : 'تمت إضافة المقياس', 'ok'); render();
+    }
+  });
+}
+onAct('newScale', () => scaleJsonForm(null));
+onAct('editScale', el => scaleJsonForm(scaleOf(el.dataset.id)));
+
+
+/* ===== 06-reports-settings.js ===== */
+/* ================= views: reports + settings ================= */
+'use strict';
+
+VIEWS.reports = function (r) {
+  const ym = r.params.m || thisMonth();
+  const sess = monthSessions(ym);
+  const present = sess.filter(s => s.attendance === 'present');
+  const absent = sess.filter(s => s.attendance === 'absent');
+  const rate = present.length + absent.length ? Math.round(present.length / (present.length + absent.length) * 100) : 0;
+  const income = monthPayments(ym).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const out = monthExpenses(ym).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const newP = db.patients.filter(p => ymOf(p.createdAt || '') === ym).length;
+  const activeP = db.patients.filter(p => !p.archived).length;
+  const dues = db.patients.filter(p => !p.archived).map(p => ({ p, b: balanceOf(p.id) })).filter(x => x.b > 0.5).sort((a, b) => b.b - a.b);
+
+  // last 6 months income
+  const months = [];
+  let cur = ym;
+  for (let i = 0; i < 6; i++) { months.unshift(cur); cur = prevMonth(cur); }
+  const incomes = months.map(m => monthPayments(m).reduce((a, p) => a + (Number(p.amount) || 0), 0));
+  const maxInc = Math.max.apply(null, incomes.concat([1]));
+
+  // per specialist
+  const byStaff = {};
+  present.forEach(s => { const k = s.staffId || 'none'; byStaff[k] = (byStaff[k] || 0) + 1; });
+  const staffRows = Object.keys(byStaff).map(k => ({ name: k === 'none' ? 'بدون أخصائي' : staffName(k), n: byStaff[k] })).sort((a, b) => b.n - a.n);
+  const maxStaff = Math.max.apply(null, staffRows.map(x => x.n).concat([1]));
+
+  // top attendees
+  const byPatient = {};
+  present.forEach(s => { byPatient[s.patientId] = (byPatient[s.patientId] || 0) + 1; });
+  const topP = Object.keys(byPatient).map(k => ({ name: patientName(k), n: byPatient[k], id: k })).sort((a, b) => b.n - a.n).slice(0, 5);
+  const maxP = Math.max.apply(null, topP.map(x => x.n).concat([1]));
+
+  return '<div class="datebar">' +
+      '<button class="btn" data-act="go" data-h="#/reports?m=' + prevMonth(ym) + '">' + I.back + '</button>' +
+      '<div class="date-label">' + monthLabel(ym) + '</div>' +
+      '<button class="btn" data-act="go" data-h="#/reports?m=' + nextMonth(ym) + '">' + I.fwd + '</button>' +
+    '</div>' +
+    '<div class="stats" style="margin-bottom:12px">' +
+      '<div class="stat"><div class="stat-l">جلسات</div><div class="stat-v">' + sess.length + '</div><div class="stat-s">' + present.length + ' حاضر · ' + absent.length + ' غياب</div></div>' +
+      '<div class="stat"><div class="stat-l">نسبة الحضور</div><div class="stat-v">' + rate + '%</div><div class="stat-s">من الجلسات المسجلة</div></div>' +
+      '<div class="stat alt"><div class="stat-l">تحصيل</div><div class="stat-v">' + num(income) + '</div><div class="stat-s">صافي بعد المصروفات: ' + num(income - out) + '</div></div>' +
+      '<div class="stat"><div class="stat-l">مرضى</div><div class="stat-v">' + activeP + '</div><div class="stat-s">+' + newP + ' جديد الشهر ده</div></div>' +
+    '</div>' +
+
+    '<div class="card"><div class="sec-title" style="margin-bottom:10px">التحصيل في آخر ٦ شهور</div>' +
+      months.map((m, i) => '<div class="bar-row"><div class="bar-l">' + monthLabel(m).split(' ')[0] + '</div>' +
+        '<div class="bar-t"><div class="bar-f" style="width:' + Math.round(incomes[i] / maxInc * 100) + '%"></div></div>' +
+        '<div class="bar-v">' + num(incomes[i]) + '</div></div>').join('') +
+    '</div>' +
+
+    '<div class="card"><div class="sec-title" style="margin-bottom:10px">الجلسات حسب الأخصائي</div>' +
+      (staffRows.length ? staffRows.map(x => '<div class="bar-row"><div class="bar-l">' + esc(x.name) + '</div>' +
+        '<div class="bar-t"><div class="bar-f" style="width:' + Math.round(x.n / maxStaff * 100) + '%"></div></div>' +
+        '<div class="bar-v">' + x.n + '</div></div>').join('')
+        : '<div class="sm dim">مفيش جلسات مسجلة الشهر ده</div>') +
+    '</div>' +
+
+    '<div class="card"><div class="sec-title" style="margin-bottom:10px">أكثر المرضى حضورًا</div>' +
+      (topP.length ? topP.map(x => '<div class="bar-row"><div class="bar-l">' + esc(x.name) + '</div>' +
+        '<div class="bar-t"><div class="bar-f" style="width:' + Math.round(x.n / maxP * 100) + '%"></div></div>' +
+        '<div class="bar-v">' + x.n + '</div></div>').join('')
+        : '<div class="sm dim">—</div>') +
+    '</div>' +
+
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">أعلى المتأخرات</div>' +
+      (dues.length ? dues.slice(0, 6).map(x =>
+        '<div class="kv"><div class="kv-k" style="flex:1">' + esc(x.p.name) + '</div>' +
+        '<div class="kv-v money pos">' + money(x.b) + '</div></div>').join('')
+        : '<div class="sm dim">مفيش متأخرات</div>') +
+      '<div class="mt12"><button class="btn btn-sm btn-ghost btn-block" data-act="printReport" data-m="' + ym + '">طباعة ملخص الشهر</button></div>' +
+    '</div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">أدوات</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/scales">' + I.chart + 'المقاييس</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/staff">' + I.staff + 'الموظفين</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/settings">' + I.gear + 'الإعدادات</button>' +
+      '</div></div>';
+};
+
+onAct('printReport', el => {
+  const ym = el.dataset.m;
+  const sess = monthSessions(ym), present = sess.filter(s => s.attendance === 'present');
+  const income = monthPayments(ym).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const out = monthExpenses(ym).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  const dues = db.patients.filter(p => !p.archived).map(p => ({ p, b: balanceOf(p.id) })).filter(x => x.b > 0.5);
+  const st = db.settings;
+  document.getElementById('printarea').innerHTML =
+    '<div class="rep"><div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>ملخص شهر ' + monthLabel(ym) + '</h2>' +
+    '<table class="rep-kv">' +
+      '<tr><th>عدد الجلسات</th><td>' + sess.length + '</td><th>جلسات حضرت</th><td>' + present.length + '</td></tr>' +
+      '<tr><th>إجمالي التحصيل</th><td>' + money(income) + '</td><th>المصروفات</th><td>' + money(out) + '</td></tr>' +
+      '<tr><th>الصافي</th><td>' + money(income - out) + '</td><th>عدد المرضى النشطين</th><td>' + db.patients.filter(p => !p.archived).length + '</td></tr>' +
+    '</table>' +
+    '<h3>المتأخرات</h3><table class="rep-items"><thead><tr><th>#</th><th>المريض</th><th>المتأخر</th></tr></thead><tbody>' +
+      (dues.length ? dues.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.p.name) + '</td><td>' + money(x.b) + '</td></tr>').join('') : '<tr><td colspan="3">لا يوجد</td></tr>') +
+    '</tbody></table>' +
+    '<div class="rep-foot">تم استخراج التقرير — ' + fmtDate(todayStr()) + '</div></div>';
+  window.print();
+});
+
+/* ================= SETTINGS ================= */
+VIEWS.settings = function () {
+  const s = db.settings;
+  const counts = {
+    patients: db.patients.length, staff: db.staff.length, appts: db.appointments.length,
+    sessions: db.sessions.length, payments: db.payments.length, evals: db.evaluations.length
+  };
+  return '' +
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:10px">بيانات المركز</div>' +
+      '<div class="kv"><div class="kv-k">الاسم</div><div class="kv-v">' + esc(s.fullName || s.name) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">العنوان</div><div class="kv-v">' + esc(s.address) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">التليفونات</div><div class="kv-v mono">' + esc(s.phones) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">سعر الجلسة الافتراضي</div><div class="kv-v">' + money(s.defaultFee) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">مواعيد العمل</div><div class="kv-v">' + fmtTime(s.workStart) + ' — ' + fmtTime(s.workEnd) + '</div></div>' +
+      '<div class="mt12"><button class="btn btn-primary btn-sm btn-block" data-act="editSettings">تعديل بيانات المركز</button></div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:10px">النسخ الاحتياطي والمزامنة</div>' +
+      '<div class="sm dim" style="margin-bottom:10px">البيانات متخزنة على الجهاز ده. خُد نسخة احتياطية كل فترة، أو انقلها لجهاز تاني بنفس الملف.</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-sm btn-primary" data-act="exportBackup">' + I.download + 'تنزيل نسخة</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="importBackup">' + I.upload + 'استيراد نسخة</button>' +
+      '</div>' +
+      '<div class="sub-note">الاستيراد بيقدر يدمج النسخة مع اللي موجود (بدون ما يمسح حاجة) أو يستبدل كل البيانات.</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:10px">تثبيت التطبيق على الموبايل</div>' +
+      '<div class="sm dim" style="margin-bottom:10px">افتح البرنامج من الرابط على الموبايل، وبعدين: قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية» (أو زر التثبيت تحت).</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-sm btn-primary" data-act="install">' + I.download + 'تثبيت</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/scales">' + I.chart + 'المقاييس</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/staff">' + I.staff + 'الموظفين</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:10px">البيانات</div>' +
+      '<div class="kv"><div class="kv-k">المرضى</div><div class="kv-v">' + counts.patients + '</div></div>' +
+      '<div class="kv"><div class="kv-k">الموظفين</div><div class="kv-v">' + counts.staff + '</div></div>' +
+      '<div class="kv"><div class="kv-k">المواعيد</div><div class="kv-v">' + counts.appts + '</div></div>' +
+      '<div class="kv"><div class="kv-k">الجلسات</div><div class="kv-v">' + counts.sessions + '</div></div>' +
+      '<div class="kv"><div class="kv-k">المدفوعات</div><div class="kv-v">' + counts.payments + '</div></div>' +
+      '<div class="kv"><div class="kv-k">تقييمات المقاييس</div><div class="kv-v">' + counts.evals + '</div></div>' +
+      '<div class="btn-row mt12">' +
+        '<button class="btn btn-sm btn-ghost" data-act="loadDemo">تحميل بيانات تجريبية</button>' +
+        '<button class="btn btn-sm btn-danger" data-act="wipe">مسح كل البيانات</button>' +
+      '</div>' +
+      '<div class="sub-note">الحفظ على السيرفر: ' + (state.sync === 'error' ? 'متعطل ✗' : 'شغال ✓') + ' · إصدار ' + APP_VERSION + ' · المركز: ' + esc((state.center && state.center.name) || '') + '</div>' +
+    '</div>';
+};
+
+function settingsForm() {
+  const s = db.settings;
+  openForm({
+    title: 'بيانات المركز',
+    fields: [
+      { k: 'name', label: 'الاسم المختصر', type: 'text', required: true, value: s.name },
+      { k: 'fullName', label: 'الاسم الكامل', type: 'text', value: s.fullName },
+      { k: 'address', label: 'العنوان', type: 'text', value: s.address },
+      { k: 'phones', label: 'التليفونات', type: 'text', value: s.phones },
+      { k: 'defaultFee', label: 'سعر الجلسة الافتراضي', type: 'number', value: s.defaultFee },
+      { k: 'workStart', label: 'بداية العمل', type: 'time', value: s.workStart },
+      { k: 'workEnd', label: 'نهاية العمل', type: 'time', value: s.workEnd }
+    ],
+    submitText: 'حفظ',
+    submit: d => {
+      Object.assign(db.settings, { name: d.name, fullName: d.fullName, address: d.address, phones: d.phones, defaultFee: Number(d.defaultFee) || 0, workStart: d.workStart, workEnd: d.workEnd });
+      saveDB(true); toast('تم حفظ بيانات المركز', 'ok'); render();
+    }
+  });
+}
+onAct('editSettings', settingsForm);
+
+onAct('exportBackup', () => {
+  const payload = { app: 'qaderoon', version: 1, exportedAt: nowISO(), data: db };
+  download('نسخة-قادرون-' + todayStr() + '.json', JSON.stringify(payload, null, 1), 'application/json');
+  toast('تم تنزيل النسخة الاحتياطية', 'ok');
+});
+
+onAct('importBackup', () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let obj;
+      try { obj = JSON.parse(String(rd.result)); } catch (e) { toast('الملف مش نسخة صالحة', 'bad'); return; }
+      const incoming = obj && obj.data ? obj.data : obj;
+      if (!incoming || !Array.isArray(incoming.patients)) { toast('الملف مش نسخة صالحة', 'bad'); return; }
+      openSheet({
+        title: 'استيراد نسخة',
+        body: '<p class="sm">النسخة فيها ' + incoming.patients.length + ' مريض و' + (incoming.sessions || []).length + ' جلسة.</p>' +
+          '<div class="sheet-foot" style="flex-direction:column">' +
+          '<button class="btn btn-primary btn-block" id="impMerge">دمج مع البيانات الحالية</button>' +
+          '<button class="btn btn-ghost btn-block" id="impReplace">استبدال كل البيانات</button>' +
+          '<button class="btn btn-ghost btn-block" data-close="1">إلغاء</button></div>'
+      });
+      const sh = document.querySelector('.backdrop:last-child');
+      sh.querySelector('#impMerge').addEventListener('click', () => { mergeData(incoming); sh.remove(); toast('تم الدمج', 'ok'); render(); });
+      sh.querySelector('#impReplace').addEventListener('click', () => {
+        confirmSheet({ title: 'استبدال البيانات', body: 'هتتمسح كل البيانات الحالية وتتحل النسخة المستوردة مكانها.', okText: 'استبدال', danger: true, onOk: () => {
+          db = Object.assign(defaultDB(), incoming);
+          saveDB(true); sh.remove(); toast('تم الاستيراد', 'ok'); render();
+        } });
+      });
+    };
+    rd.readAsText(f);
+  });
+  input.click();
+});
+
+function mergeData(incoming) {
+  ['patients', 'staff', 'appointments', 'sessions', 'payments', 'expenses', 'scales', 'evaluations'].forEach(key => {
+    if (!Array.isArray(incoming[key])) return;
+    if (!Array.isArray(db[key])) db[key] = [];
+    incoming[key].forEach(item => {
+      const cur = db[key].find(x => x.id === item.id);
+      if (!cur) db[key].push(item);
+      else if ((item.updatedAt || '') > (cur.updatedAt || '')) Object.assign(cur, item);
+    });
+  });
+  if (incoming.settings) db.settings = Object.assign(db.settings, incoming.settings);
+  saveDB(true);
+}
+
+onAct('loadDemo', () => {
+  confirmSheet({
+    title: 'تحميل بيانات تجريبية', body: 'هيتضاف ٦ مرضى وموظفين ومواعيد وجلسات ومدفوعات لتجربة البرنامج. تقدر تمسحها بعدين.', okText: 'تحميل',
+    onOk: () => { seedDemo(); toast('تم تحميل البيانات التجريبية', 'ok'); go('#/home'); }
+  });
+});
+onAct('wipe', () => {
+  confirmSheet({
+    title: 'مسح كل البيانات', body: 'هيتشال كل حاجة: المرضى والمواعيد والجلسات والحسابات والمقاييس. مفيش رجوع بعد التأكيد.', okText: 'مسح الكل', danger: true,
+    onOk: () => {
+      ['patients','staff','appointments','sessions','payments','expenses','evaluations'].forEach(k => (db[k] || []).forEach(x => markDeleted(k, x.id)));
+      (db.scales || []).filter(sc => !sc.builtin).forEach(sc => markDeleted('scales', sc.id));
+      const keepScales = (db.scales || []).filter(sc => sc.builtin);
+      db.patients = []; db.staff = []; db.appointments = []; db.sessions = []; db.payments = []; db.expenses = []; db.evaluations = []; db.scales = keepScales;
+      saveDB(true); toast('تم مسح البيانات'); go('#/home');
+    }
+  });
+});
+
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+onAct('install', () => {
+  if (installEvent) { installEvent.prompt(); installEvent = null; return; }
+  toast('من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»');
+});
+
+/* ---------- demo data ---------- */
+function seedDemo() {
+  ensureSeeds();
+  if (!db.staff.length) {
+    db.staff.push(
+      { id: 'st-1', name: 'د. هدى السيد', role: 'أخصائي تخاطب', phone: '01001234567', createdAt: nowISO(), updatedAt: nowISO() },
+      { id: 'st-2', name: 'أ. محمد عبد الله', role: 'أخصائي تعديل سلوك', phone: '01112345678', createdAt: nowISO(), updatedAt: nowISO() },
+      { id: 'st-3', name: 'أ. سارة إبراهيم', role: 'أخصائي تنمية مهارات', phone: '01223456789', createdAt: nowISO(), updatedAt: nowISO() }
+    );
+  }
+  const demo = [
+    { name: 'يوسف أحمد', birth: '2019-04-12', guardian: 'أحمد سعيد', phone: '01011194564', diagnosis: 'تأخر لغوي', staffId: 'st-1', fee: 150 },
+    { name: 'ملك محمد', birth: '2017-09-03', guardian: 'منى حسن', phone: '01555654916', diagnosis: 'اضطراب طيف التوحد', staffId: 'st-2', fee: 200 },
+    { name: 'عمر خالد', birth: '2020-01-22', guardian: 'خالد فتحي', phone: '01098765432', diagnosis: 'تأخر نمو', staffId: 'st-1', fee: 150 },
+    { name: 'حبيبة سامي', birth: '2018-06-30', guardian: 'سامي رزق', phone: '01144556677', diagnosis: 'صعوبات نطق', staffId: 'st-3', fee: 175 },
+    { name: 'آدم مصطفى', birth: '2021-03-08', guardian: 'مصطفى كمال', phone: '01233445566', diagnosis: 'فرط حركة', staffId: 'st-2', fee: 200 },
+    { name: 'نور الدين', birth: '2016-11-15', guardian: 'إيمان علي', phone: '01066554433', diagnosis: 'تأخر لغوي', staffId: 'st-1', fee: 150 }
+  ];
+  const t = todayStr();
+  demo.forEach((d, i) => {
+    const id = 'pt-demo-' + i;
+    if (db.patients.some(p => p.id === id)) return;
+    db.patients.push({
+      id, code: String(1001 + i), name: d.name, birth: d.birth, guardian: d.guardian, phone: d.phone,
+      diagnosis: d.diagnosis, staffId: d.staffId, fee: d.fee, notes: '', createdAt: nowISO(), updatedAt: nowISO()
+    });
+    // past sessions + payments
+    for (let w = 1; w <= 3; w++) {
+      const day = addDays(t, -w * 7);
+      const sid = 'ss-demo-' + i + '-' + w;
+      db.sessions.push({ id: sid, patientId: id, staffId: d.staffId, date: day, time: '16:00', type: 'جلسة تخاطب', attendance: w === 2 ? 'absent' : 'present', fee: w === 2 ? 0 : d.fee, notes: '', createdAt: nowISO(), updatedAt: nowISO() });
+      if (w !== 2) db.payments.push({ id: 'pm-demo-' + i + '-' + w, patientId: id, amount: d.fee, date: day, method: 'كاش', kind: 'جلسة', sessionId: sid, note: '', createdAt: nowISO(), updatedAt: nowISO() });
+    }
+    // upcoming appointment
+    const apDay = addDays(t, i % 3);
+    db.appointments.push({ id: 'ap-demo-' + i, patientId: id, staffId: d.staffId, date: apDay, time: fromMin(600 + i * 60), duration: 45, type: 'جلسة تخاطب', fee: d.fee, status: 'booked', notes: '', createdAt: nowISO(), updatedAt: nowISO() });
+  });
+  // one demo evaluation
+  if (!db.evaluations.some(e => e.id === 'ev-demo-1') && db.patients.some(p => p.id === 'pt-demo-0')) {
+    const sc = scaleOf('scale-neuro-screen');
+    db.evaluations.push({
+      id: 'ev-demo-1', patientId: 'pt-demo-0', scaleId: sc.id, testDate: addDays(t, -5), reportDate: t,
+      examiner: 'د. هدى السيد', companion: 'أحمد سعيد', birthDate: '2019-04-12', notes: 'المفحوص متعاون، يحتاج متابعة في بنود التوازن.',
+      scores: sc.items.map((it, i) => it.opts[i % 3].s), createdAt: nowISO(), updatedAt: nowISO()
+    });
+  }
+  db.meta.seeded = true;
+  saveDB(true);
+}
+
+
+/* ===== 07-boot.js ===== */
+/* ================= boot: menu, patient actions, init (SaaS) ================= */
+'use strict';
+
+/* ---------- menu ---------- */
+onAct('menu', () => {
+  const items = [
+    { h: '#/home', t: 'الرئيسية', i: 'home', v: 'home' },
+    { h: '#/patients', t: 'ملفات المرضى', i: 'users', v: 'patients' },
+    { h: '#/appointments', t: 'المواعيد والحجز', i: 'cal', v: 'appointments' },
+    { h: '#/sessions', t: 'الجلسات والحضور', i: 'notes', v: 'sessions' },
+    { h: '#/accounts', t: 'الحسابات والمدفوعات', i: 'cash', v: 'accounts' },
+    { h: '#/scales', t: 'المقاييس والتقييمات', i: 'chart', v: 'scales' },
+    { h: '#/staff', t: 'الموظفين والأخصائيين', i: 'staff', v: 'staff' },
+    { h: '#/reports', t: 'التقارير', i: 'chart', v: 'reports' },
+    { h: '#/store', t: 'متجر البرامج', i: 'sparkle', v: 'store' },
+    { h: '#/billing', t: 'الاشتراك والفواتير', i: 'cash', v: 'billing', owner: true },
+    { h: '#/users', t: 'مستخدمو المركز', i: 'staff', v: 'users', owner: true },
+    { h: '#/settings', t: 'الإعدادات', i: 'gear', v: 'settings' }
+  ];
+  const rows = items.filter(x => {
+    if (x.owner && !isOwner()) return false;
+    if (x.v === 'store' || x.v === 'billing') return true;
+    return roleAllowed(x.v);
+  }).map(x => {
+    const locked = (VIEW_FEATURE[x.v] && !hasFeature(VIEW_FEATURE[x.v])) || !roleAllowed(x.v);
+    return '<button class="item" data-act="go" data-h="' + x.h + '" data-close="1">' +
+      '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + I[x.i] + '</div>' +
+      '<div class="item-main"><div class="item-t">' + x.t + (locked ? ' <span class="chip warn">مقفول</span>' : '') + '</div></div>' +
+      '<div class="item-end">' + I.fwd + '</div></button>';
+  }).join('');
+
+  openSheet({
+    title: 'القائمة',
+    body: '<div class="card" style="box-shadow:none;margin-bottom:10px;display:flex;gap:10px;align-items:center">' +
+        '<div class="av">' + esc(initials((state.user && state.user.name) || '')) + '</div>' +
+        '<div style="flex:1;min-width:0"><div style="font-weight:700">' + esc((state.user && state.user.name) || '') + '</div>' +
+        '<div class="sm dim">' + esc(ROLE_LABELS[(state.user && state.user.role) || ''] || '') + ' · ' + esc((state.center && state.center.name) || '') + '</div></div>' +
+        '<span class="chip">' + esc(state.plan ? state.plan.name : 'المجانية') + '</span>' +
+      '</div>' +
+      '<div class="list">' + rows + '</div>' +
+      '<div class="sheet-foot"><button class="btn btn-ghost btn-block" data-act="logout">' + I.close + 'خروج من الحساب</button></div>'
+  });
+});
+
+onAct('back', () => { if (history.length > 1) history.back(); else go('#/home'); });
+onAct('go', el => {
+  const h = el.dataset.h;
+  const bd = el.closest('.backdrop');
+  if (bd) bd.remove();
+  if (h) go(h);
+});
+onAct('lockedNav', el => {
+  const f = el.dataset.f;
+  toast(f && !hasFeature(f) ? 'الشاشة دي في الاشتراك الشهري' : 'مش متاحة لدورك', 'bad');
+  go('#/billing');
+});
+
+/* ---------- patient actions ---------- */
+function patientForm(p) {
+  const isNew = !p;
+  p = p || {};
+  const nextCode = String(1001 + db.patients.length);
+  openForm({
+    title: isNew ? 'ملف مريض جديد' : 'تعديل ملف المريض',
+    fields: [
+      { k: 'name', label: 'اسم المريض', type: 'text', required: true, value: p.name || '' },
+      { k: 'code', label: 'كود الملف', type: 'text', value: p.code || nextCode, hint: 'بيتولد تلقائيًا، وتقدر تغيّره' },
+      { k: 'birth', label: 'تاريخ الميلاد', type: 'date', value: p.birth || '' },
+      { k: 'guardian', label: 'ولي الأمر', type: 'text', value: p.guardian || '' },
+      { k: 'phone', label: 'تليفون التواصل', type: 'tel', value: p.phone || '' },
+      { k: 'altPhone', label: 'تليفون بديل', type: 'tel', value: p.altPhone || '' },
+      { k: 'address', label: 'العنوان', type: 'text', value: p.address || '' },
+      { k: 'staffId', label: 'الأخصائي المسؤول', type: 'select', options: staffOptions(p.staffId), placeholder: '— بدون تحديد —', value: p.staffId || '' },
+      { k: 'fee', label: 'سعر الجلسة', type: 'number', value: p.fee != null ? p.fee : db.settings.defaultFee },
+      { k: 'diagnosis', label: 'التشخيص / سبب الزيارة', type: 'text', value: p.diagnosis || '' },
+      { k: 'notes', label: 'ملاحظات', type: 'textarea', value: p.notes || '' }
+    ],
+    submitText: isNew ? 'إنشاء الملف' : 'حفظ',
+    submit: d => {
+      if (isNew) {
+        const id = uid();
+        db.patients.push({
+          id, code: d.code, name: d.name, birth: d.birth, guardian: d.guardian, phone: d.phone, altPhone: d.altPhone,
+          address: d.address, staffId: d.staffId, fee: Number(d.fee) || 0, diagnosis: d.diagnosis, notes: d.notes,
+          createdAt: nowISO(), updatedAt: nowISO()
+        });
+        saveDB(true);
+        toast('تم إنشاء ملف ' + d.name, 'ok');
+        go('#/patient/' + id);
+      } else {
+        Object.assign(p, {
+          code: d.code, name: d.name, birth: d.birth, guardian: d.guardian, phone: d.phone, altPhone: d.altPhone,
+          address: d.address, staffId: d.staffId, fee: Number(d.fee) || 0, diagnosis: d.diagnosis, notes: d.notes, updatedAt: nowISO()
+        });
+        saveDB(true); toast('تم الحفظ', 'ok'); render();
+      }
+    }
+  });
+}
+onAct('newPatient', () => patientForm(null));
+onAct('editPatient', el => patientForm(patientOf(el.dataset.id)));
+onAct('ptab', el => { ptab = el.dataset.v; render(); });
+onAct('pfilter', el => { pFilter = el.dataset.v; render(); });
+onAct('toggleArchive', el => {
+  const p = patientOf(el.dataset.id);
+  if (!p) return;
+  p.archived = !p.archived; p.updatedAt = nowISO();
+  saveDB(true); toast(p.archived ? 'تم أرشفة الملف' : 'رجع للمرضى النشطين', 'ok'); render();
+});
+onAct('deletePatient', el => {
+  const p = patientOf(el.dataset.id);
+  if (!p) return;
+  confirmSheet({
+    title: 'حذف ملف المريض',
+    body: 'هيتشال الملف وكل مواعيده وجلساته ومدفوعاته. الأفضل «أرشفة» لو ممكن يرجع تاني.',
+    okText: 'حذف نهائي', danger: true,
+    onOk: () => { deletePatientCascade(p.id); saveDB(true); toast('تم حذف الملف'); go('#/patients'); }
+  });
+});
+
+/* ---------- patient scales tab hook ---------- */
+const _patientView = VIEWS.patient;
+VIEWS.patient = function (r) {
+  let html = _patientView(r);
+  const p = patientOf(r.id);
+  if (!p) return html;
+  const evals = (db.evaluations || []).filter(e => e.patientId === p.id).sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
+  const block = '<div class="card"><div class="sec-head" style="margin:0 0 8px"><div class="sec-title">تقييمات المقاييس (' + evals.length + ')</div>' +
+    '<button class="sec-more" data-act="startEvalFor" data-id="' + p.id + '">+ تقييم جديد</button></div>' +
+    (evals.length ? evals.map(e => {
+      const sc = scaleOf(e.scaleId), total = evalTotal(e), interp = interpret(sc, total);
+      return '<button class="item" style="box-shadow:none;background:#f7f9fa;margin-bottom:6px" data-act="go" data-h="#/eval/' + e.id + '">' +
+        '<div class="av" style="background:#fff;color:var(--brand)">' + num(total) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(sc ? sc.name : 'مقياس') + '</div>' +
+        '<div class="item-s"><span>' + fmtDateShort(e.testDate) + '</span>' + (e.examiner ? '<span>· ' + esc(e.examiner) + '</span>' : '') + '</div></div>' +
+        '<div class="item-end">' + (interp ? '<span class="chip ' + toneChip(interp.tone) + '">' + esc(interp.label) + '</span>' : '') + '</div></button>';
+    }).join('') : '<div class="sm dim">مفيش تقييمات — ابدأ تقييم من المقاييس.</div>') + '</div>';
+  return html.replace('<div class="mt16 btn-row" style="justify-content:center">', block + '<div class="mt16 btn-row" style="justify-content:center">');
+};
+onAct('startEvalFor', el => {
+  const pid = el.dataset.id;
+  const scales = (db.scales || []).map(s => ({ v: s.id, t: s.name }));
+  if (!scales.length) { toast('مفيش مقاييس متاحة', 'bad'); return; }
+  openForm({
+    title: 'تقييم جديد',
+    fields: [
+      { k: 'scaleId', label: 'المقياس', type: 'select', required: true, options: scales },
+      { k: 'testDate', label: 'تاريخ الفحص', type: 'date', required: true, value: todayStr() },
+      { k: 'examiner', label: 'اسم الممتحن', type: 'text', value: (db.staff[0] || {}).name || (state.user && state.user.name) || '' },
+      { k: 'companion', label: 'اسم المرافق', type: 'text', value: (patientOf(pid) || {}).guardian || '' }
+    ],
+    submitText: 'ابدأ',
+    submit: d => {
+      const s = scaleOf(d.scaleId);
+      const p = patientOf(pid);
+      const e = {
+        id: uid(), patientId: pid, scaleId: s.id, testDate: d.testDate, reportDate: todayStr(),
+        examiner: d.examiner, companion: d.companion, birthDate: p ? (p.birth || '') : '', notes: '',
+        scores: s.items.map(() => null), createdAt: nowISO(), updatedAt: nowISO()
+      };
+      db.evaluations.push(e); saveDB(true); go('#/evalform/' + e.id);
+    }
+  });
+});
+
+/* ---------- boot ---------- */
+async function loadSession() {
+  try {
+    const me = await API.get('/api/auth/me');
+    if (!me || !me.user) { state.user = null; return false; }
+    state.user = me.user;
+    state.center = me.center;
+    state.features = me.features || [];
+    const boot = await API.get('/api/bootstrap');
+    applyBootstrap(boot);
+    return true;
+  } catch (e) {
+    state.user = null;
+    return false;
+  }
+}
+function applyBootstrap(boot) {
+  state.user = boot.user || state.user;
+  state.center = boot.center || state.center;
+  state.features = boot.features || [];
+  state.plan = boot.plan || null;
+  state.addons = boot.addons || [];
+  state.locked = !!boot.locked;
+  state.currency = boot.currency || 'ج.م';
+  db = Object.assign(defaultDB(), boot.data || {});
+  db.settings = Object.assign(defaultDB().settings, (boot.data && boot.data.settings) || {});
+  (['patients', 'staff', 'appointments', 'sessions', 'payments', 'expenses', 'scales', 'evaluations']).forEach(k => {
+    if (!Array.isArray(db[k])) db[k] = [];
+  });
+  if (db.settings.currency) db.settings.currency = state.currency === 'EGP' ? 'ج.م' : db.settings.currency;
+  pendingDeletes = {};
+}
+
+let lastBootLoad = 0;
+async function refreshSession() {
+  if (!state.user) return;
+  if (state.sync === 'saving' || Object.keys(pendingDeletes).length) return;
+  if (document.querySelector('.backdrop')) return;
+  try {
+    const boot = await API.get('/api/bootstrap');
+    applyBootstrap(boot);
+    render();
+    lastBootLoad = Date.now();
+  } catch (e) { }
+}
+
+async function boot() {
+  await loadSession();
+  lastBootLoad = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastBootLoad > 60000) refreshSession();
+  });
+  if (!location.hash) go(state.user ? '#/home' : '#/landing');
+  render();
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && state.user) {
+    navigator.serviceWorker.register('/sw.js').catch(() => { });
+  }
+  document.title = state.user && state.center ? state.center.name + ' — إدارة المركز' : 'منصة مراكز التأهيل';
+}
+
+/* test/debug hook */
+window.__qds = {
+  get state() { return state; }, get db() { return db; }, set db(v) { db = v; },
+  save: saveDB, render, VIEWS, API, applyBootstrap, loadSession, hasFeature, viewLocked
+};
+
+boot();
+
+
+/* ===== 08-auth.js ===== */
+/* ================= public: landing / auth, and center billing, store, users ================= */
+'use strict';
+
+const CACHE = { public: null, billing: null, users: null };
+
+function ensureCache(key, fetcher) {
+  if (CACHE[key]) return CACHE[key];
+  if (!CACHE['_loading_' + key]) {
+    CACHE['_loading_' + key] = true;
+    fetcher().then(v => { CACHE[key] = v; CACHE['_loading_' + key] = false; render(); })
+      .catch(e => { CACHE[key] = { error: e.message }; CACHE['_loading_' + key] = false; render(); });
+  }
+  return null;
+}
+function clearCache(keys) { keys.forEach(k => { CACHE[k] = null; }); }
+
+/* ---------------- public shell ---------------- */
+function authShell() {
+  const name = ['landing', 'login', 'register'].indexOf(route.name) > -1 ? route.name : 'landing';
+  const app = document.getElementById('app');
+  app.innerHTML =
+    '<header class="hdr hdr-public"><div class="hdr-in">' +
+      '<div class="hdr-brand"><div class="hdr-logo">ق</div><div><div class="hdr-title">منصة مراكز التأهيل</div>' +
+      '<div class="hdr-sub">إدارة المرضى · الحجز · التقييم · الحسابات</div></div></div>' +
+      '<button class="hdr-btn" data-act="go" data-h="#/login" aria-label="دخول">' + I.staff + '</button>' +
+    '</div></header>' +
+    '<main class="wrap">' + (name === 'login' ? loginView() : name === 'register' ? registerView() : landingView()) + '</main>' +
+    '<div class="pubfoot">منصة مراكز التأهيل · <a href="#/admin">دخول إدارة المنصة</a></div>';
+  if (name === 'landing') {
+    const data = ensureCache('public', () => API.get('/api/public/plans'));
+    if (!data) return;
+  }
+}
+
+function priceLabel(p) {
+  if (p.price == null) return '<span class="price-none">السعر يُحدد قريبًا</span>';
+  if (Number(p.price) === 0) return '<span class="price">مجانًا</span>';
+  return '<span class="price">' + num(p.price) + ' <small>' + (p.currency === 'EGP' ? 'ج.م' : p.currency) + ' / شهر</small></span>';
+}
+
+function landingView() {
+  const d = CACHE.public || { plans: [], addons: [] };
+  const feats = d.features || [];
+  return '' +
+    '<section class="hero">' +
+      '<div class="hero-badge">منصة سحابية للمراكز</div>' +
+      '<h1>كل شغل المركز في مكان واحد</h1>' +
+      '<p>ملفات المرضى، الحجز، الجلسات، الحسابات، والتقييم بالمقاييس — من الموبايل، عربي، ويشتغل على أي متصفح.</p>' +
+      '<div class="btn-row mt16">' +
+        '<button class="btn btn-primary" data-act="go" data-h="#/register">سجّل مركزك</button>' +
+        '<button class="btn btn-ghost" data-act="go" data-h="#/login">دخول</button>' +
+      '</div>' +
+      '<div class="hero-note">الخطة المجانية تشمل ملفات المرضى والحجز والتقييم — بدون بطاقة.</div>' +
+    '</section>' +
+
+    '<section class="sec"><div class="sec-title" style="margin:0 2px 8px">إيه اللي في المنصة</div>' +
+      '<div class="featgrid">' + feats.map(f => {
+        const free = ['patients', 'booking', 'assessments'].indexOf(f.k) > -1;
+        const addonOnly = ['messaging', 'invoices'].indexOf(f.k) > -1;
+        return '<div class="feat"><div class="feat-t">' + esc(f.t) + '</div>' +
+          '<span class="chip ' + (free ? 'ok' : 'mute') + '">' + (free ? 'مجانًا' : addonOnly ? 'ببرنامج منفصل' : 'بالاشتراك') + '</span></div>';
+      }).join('') + '</div>' +
+    '</section>' +
+
+    '<section class="sec"><div class="sec-title" style="margin:0 2px 8px">الخطط</div>' +
+      (d.plans || []).map(p =>
+        '<div class="plancard' + (p.code === 'pro' ? ' featured' : '') + '">' +
+          '<div class="pc-head"><div><div class="pc-name">' + esc(p.name) + '</div>' +
+          '<div class="pc-tag">' + esc(p.tagline || '') + '</div></div>' + priceLabel(p) + '</div>' +
+          '<div class="pc-feats">' + (p.features || []).map(f => {
+            const lab = (feats.find(x => x.k === f) || {}).t || f;
+            return '<span class="pc-f">✓ ' + esc(lab) + '</span>';
+          }).join('') + '</div>' +
+          '<button class="btn ' + (p.code === 'free' ? 'btn-ghost' : 'btn-primary') + ' btn-sm btn-block mt12" data-act="go" data-h="#/register">' +
+          (p.code === 'free' ? 'ابدأ مجانًا' : 'سجّل واطلب الاشتراك') + '</button>' +
+        '</div>').join('') +
+      ((d.addons || []).length ? '<div class="card mt12"><div class="sec-title" style="margin-bottom:6px">برامج إضافية تُشترى منفصلة</div>' +
+        (d.addons || []).map(a => '<div class="kv"><div class="kv-k" style="flex:1">' + esc(a.name) + '</div><div class="kv-v">' + priceLabel(a) + '</div></div>').join('') +
+        '</div>' : '') +
+    '</section>' +
+
+    '<section class="sec"><div class="card">' +
+      '<div class="sec-title" style="margin-bottom:8px">أسئلة سريعة</div>' +
+      '<div class="kv"><div class="kv-k">بيانات كل مركز</div><div class="kv-v">معزولة تمامًا</div></div>' +
+      '<div class="kv"><div class="kv-k">الدخول</div><div class="kv-v">لكل موظف حساب بدوره</div></div>' +
+      '<div class="kv"><div class="kv-k">الموبايل</div><div class="kv-v">يتثبّت على الشاشة الرئيسية</div></div>' +
+      '<div class="kv"><div class="kv-k">التقييم</div><div class="kv-v">مقاييس جاهزة + إضافة أي مقياس</div></div>' +
+    '</div></section>';
+}
+
+function loginView() {
+  return '<div class="authcard">' +
+    '<div class="auth-t">دخول المركز</div>' +
+    '<p class="sm dim" style="margin-bottom:12px">بإيميل وكلمة السر اللي سجّلت بيهم.</p>' +
+    '<form id="loginForm">' +
+      '<div class="field"><label>الإيميل</label><input class="inp" name="email" type="email" dir="ltr" autocomplete="username" required></div>' +
+      '<div class="field"><label>كلمة السر</label><input class="inp" name="password" type="password" dir="ltr" autocomplete="current-password" required></div>' +
+      '<p class="err" id="authErr"></p>' +
+      '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
+    '</form>' +
+    '<div class="auth-alt">معندكش حساب؟ <a href="#/register">سجّل مركزك</a></div>' +
+  '</div>';
+}
+
+function registerView() {
+  return '<div class="authcard">' +
+    '<div class="auth-t">تسجيل مركز جديد</div>' +
+    '<p class="sm dim" style="margin-bottom:12px">الخطة المجانية بتتفعّل فورًا: ملفات المرضى والحجز والتقييم.</p>' +
+    '<form id="registerForm">' +
+      '<div class="field"><label>اسم المركز <span class="req">*</span></label><input class="inp" name="center_name" required placeholder="مثال: مركز قادرون باختلاف"></div>' +
+      '<div class="field"><label>اسم المسؤول <span class="req">*</span></label><input class="inp" name="name" required></div>' +
+      '<div class="field"><label>إيميل الدخول <span class="req">*</span></label><input class="inp" name="email" type="email" dir="ltr" required></div>' +
+      '<div class="field"><label>تليفون المركز</label><input class="inp" name="phones" type="tel" dir="ltr"></div>' +
+      '<div class="field"><label>عنوان المركز</label><input class="inp" name="address"></div>' +
+      '<div class="field"><label>كلمة السر <span class="req">*</span></label><input class="inp" name="password" type="password" dir="ltr" minlength="6" required>' +
+      '<div class="hint">٦ حروف على الأقل.</div></div>' +
+      '<p class="err" id="authErr"></p>' +
+      '<button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>' +
+    '</form>' +
+    '<div class="auth-alt">عندك حساب؟ <a href="#/login">دخول</a></div>' +
+  '</div>';
+}
+
+/* ---------------- auth actions ---------------- */
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (f.id !== 'loginForm' && f.id !== 'registerForm') return;
+  e.preventDefault();
+  const errEl = document.getElementById('authErr');
+  const btn = f.querySelector('button[type=submit]');
+  const vals = {};
+  Array.from(f.elements).forEach(el => { if (el.name) vals[el.name] = el.value; });
+  if (btn) { btn.disabled = true; btn.textContent = 'لحظة…'; }
+  try {
+    if (f.id === 'loginForm') await API.post('/api/auth/login', { email: vals.email, password: vals.password });
+    else await API.post('/api/auth/register', vals);
+    const ok = await loadSession();
+    if (!ok) throw new Error('تعذّر تحميل بيانات المركز');
+    clearCache(['billing', 'users']);
+    go('#/home');
+    render();
+    toast(f.id === 'loginForm' ? 'أهلًا بيك' : 'تم إنشاء المركز — أهلاً بيك', 'ok');
+  } catch (err) {
+    if (errEl) { errEl.textContent = err.message; errEl.classList.add('on'); }
+    if (btn) { btn.disabled = false; btn.textContent = f.id === 'loginForm' ? 'دخول' : 'إنشاء الحساب'; }
+  }
+});
+
+onAct('logout', async () => {
+  try { await API.post('/api/auth/logout'); } catch (e) { }
+  state.user = null; state.center = null; state.features = []; state.plan = null; state.locked = false;
+  db = defaultDB(); clearCache(['billing', 'users']);
+  document.querySelectorAll('.backdrop').forEach(b => b.remove());
+  go('#/landing'); render();
+});
+
+/* ---------------- billing (center) ---------------- */
+VIEWS.billing = function () {
+  const data = ensureCache('billing', () => API.get('/api/billing'));
+  const pub = ensureCache('public', () => API.get('/api/public/plans'));
+  if (!data || !pub) return '<div class="card center dim">بيتحمّل…</div>';
+  if (data.error) return '<div class="card">' + esc(data.error) + '</div>';
+  const feats = pub.features || [];
+  const planName = data.plan ? data.plan.name : 'المجانية';
+  return '' +
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+        '<div><div class="sm dim">خطتك الحالية</div><div style="font-size:18px;font-weight:800">' + esc(planName) + '</div>' +
+        (data.plan && data.plan.ends ? '<div class="sm dim">تتجدد في ' + fmtDateShort(String(data.plan.ends).slice(0, 10)) + '</div>' : '') + '</div>' +
+        '<span class="chip ' + (data.plan && data.plan.code !== 'free' ? 'ok' : 'warn') + '">' + (data.plan && data.plan.code !== 'free' ? 'مفعّل' : 'مجانية') + '</span>' +
+      '</div>' +
+      '<hr class="hr">' +
+      '<div class="featgrid sm">' + feats.map(f => '<div class="feat-line">' +
+        (data.features.indexOf(f.k) > -1 ? '<span class="ok-dot">✓</span>' : '<span class="no-dot">✕</span>') + esc(f.t) + '</div>').join('') + '</div>' +
+    '</div>' +
+
+    '<div class="sec mt12"><div class="sec-title" style="margin:0 2px 8px">الاشتراك الشهري</div>' +
+      (pub.plans || []).filter(p => p.code !== 'free').map(p =>
+        '<div class="plancard featured">' +
+          '<div class="pc-head"><div><div class="pc-name">' + esc(p.name) + '</div><div class="pc-tag">' + esc(p.tagline || '') + '</div></div>' + priceLabel(p) + '</div>' +
+          '<div class="pc-feats">' + (p.features || []).map(f => '<span class="pc-f">✓ ' + esc((feats.find(x => x.k === f) || {}).t || f) + '</span>').join('') + '</div>' +
+          '<button class="btn btn-primary btn-sm btn-block mt12" data-act="requestOrder" data-kind="plan" data-ref="' + p.id + '">' +
+          (p.price == null ? 'اطلب الاشتراك (السعر يُحدد)' : 'اطلب الاشتراك — ' + num(p.price) + ' ج.م/شهر') + '</button>' +
+        '</div>').join('') +
+      '<div class="sub-note">الدفع الإلكتروني لسه مش متوصل' + (data.payment_provider ? ' (' + esc(data.payment_provider) + ')' : '') + '. الطلب بيتبعت لإدارة المنصة وهي اللي بتفعّل الاشتراك.</div>' +
+    '</div>' +
+
+    '<div class="card mt12"><div class="sec-title" style="margin-bottom:8px">طلباتي</div>' +
+      ((data.orders || []).length ? (data.orders || []).map(o =>
+        '<div class="kv"><div class="kv-k" style="flex:1">' + esc(o.label || o.kind) + ' <span class="sm dim">' + fmtDateShort(String(o.created_at).slice(0, 10)) + '</span></div>' +
+        '<div class="kv-v"><span class="chip ' + (o.status === 'paid' ? 'ok' : o.status === 'pending' ? 'warn' : 'mute') + '">' +
+        (o.status === 'paid' ? 'مدفوع' : o.status === 'pending' ? 'في الانتظار' : 'ملغي') + '</span></div></div>').join('')
+        : '<div class="sm dim">مفيش طلبات بعد.</div>') +
+    '</div>' +
+
+    '<div class="card mt12"><div class="sec-title" style="margin-bottom:8px">برامج إضافية</div>' +
+      ((data.addons || []).length ? data.addons.map(a => '<div class="kv"><div class="kv-k" style="flex:1">' + esc(a.name) + '</div><div class="kv-v"><span class="chip ok">مفعّل</span></div></div>').join('') : '<div class="sm dim">مفيش برامج مفعّلة.</div>') +
+      '<button class="btn btn-ghost btn-sm btn-block mt12" data-act="go" data-h="#/store">افتح متجر البرامج</button>' +
+    '</div>';
+};
+
+VIEWS.store = function () {
+  const pub = ensureCache('public', () => API.get('/api/public/plans'));
+  if (!pub) return '<div class="card center dim">بيتحمّل…</div>';
+  return '<div class="card"><div class="sec-title" style="margin-bottom:6px">برامج تُشترى منفصلة</div>' +
+    '<div class="sm dim">كل برنامج بيفتح وظايف إضافية في المنصة.</div></div>' +
+    (pub.addons || []).map(a =>
+      '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px">' +
+          '<div style="flex:1"><div style="font-weight:800">' + esc(a.name) + '</div>' +
+          '<div class="sm dim">' + esc(a.description || '') + '</div></div>' +
+          '<div>' + priceLabel(a) + '</div>' +
+        '</div>' +
+        '<button class="btn btn-primary btn-sm btn-block mt12" data-act="requestOrder" data-kind="addon" data-ref="' + a.id + '">اطلب البرنامج</button>' +
+      '</div>').join('') +
+    '<div class="sub-note">الطلبات بتوصل لإدارة المنصة، وهي اللي بتفعّل البرنامج بعد الدفع.</div>';
+};
+
+onAct('requestOrder', async el => {
+  const kind = el.dataset.kind, ref = el.dataset.ref;
+  try {
+    const r = await API.post('/api/orders', { kind, ref_id: ref });
+    clearCache(['billing']);
+    toast('تم إرسال الطلب — إدارة المنصة هتأكده', 'ok');
+    if (!r.payment_provider) toast('الدفع الإلكتروني لسه مش متوصل', 'bad');
+    render();
+  } catch (e) { toast(e.message, 'bad'); }
+});
+
+/* ---------------- center users ---------------- */
+VIEWS.users = function () {
+  const data = ensureCache('users', () => API.get('/api/users'));
+  if (!data) return '<div class="card center dim">بيتحمّل…</div>';
+  const list = data.users || [];
+  return '<div class="card"><div class="sec-title" style="margin-bottom:6px">مستخدمو المركز (' + list.length + ')</div>' +
+    '<div class="sm dim">كل موظف بحساب خاص ودور. المسؤول بس اللي يضيف ويعدّل.</div></div>' +
+    list.map(u => '<div class="card" style="padding:11px 12px">' +
+      '<div style="display:flex;gap:10px;align-items:center">' +
+        '<div class="av">' + esc(initials(u.name)) + '</div>' +
+        '<div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(u.name) + (u.active ? '' : ' <span class="chip mute">موقوف</span>') + '</div>' +
+        '<div class="sm dim mono">' + esc(u.email) + '</div></div>' +
+        '<span class="chip">' + esc(ROLE_LABELS[u.role] || u.role) + '</span>' +
+      '</div>' +
+      '<div class="btn-row mt8">' +
+        '<button class="btn btn-sm btn-ghost" data-act="editUser" data-id="' + u.id + '">تعديل</button>' +
+        (u.id === (state.user && state.user.id) ? '' : '<button class="btn btn-sm ' + (u.active ? 'btn-danger' : 'btn-ok') + '" data-act="toggleUser" data-id="' + u.id + '" data-active="' + (u.active ? 1 : 0) + '">' + (u.active ? 'إيقاف' : 'تفعيل') + '</button>') +
+      '</div></div>').join('') +
+    '<button class="btn btn-primary btn-block mt12" data-act="addUser">+ إضافة مستخدم</button>';
+};
+
+onAct('addUser', () => {
+  openForm({
+    title: 'إضافة مستخدم',
+    fields: [
+      { k: 'name', label: 'الاسم', type: 'text', required: true },
+      { k: 'email', label: 'الإيميل', type: 'text', required: true },
+      { k: 'password', label: 'كلمة السر', type: 'text', required: true, hint: '٦ حروف على الأقل — بلّغها للموظف' },
+      { k: 'role', label: 'الدور', type: 'select', value: 'specialist', options: [
+        { v: 'manager', t: 'مدير' }, { v: 'specialist', t: 'أخصائي' }, { v: 'reception', t: 'استقبال' }
+      ] },
+      { k: 'phone', label: 'التليفون', type: 'tel' }
+    ],
+    submitText: 'إضافة',
+    submit: async d => {
+      try { await API.post('/api/users', d); clearCache(['users']); toast('تمت إضافة المستخدم', 'ok'); render(); }
+      catch (e) { return e.message; }
+    }
+  });
+});
+onAct('editUser', el => {
+  const data = CACHE.users || { users: [] };
+  const u = (data.users || []).find(x => x.id === el.dataset.id);
+  if (!u) return;
+  openForm({
+    title: 'تعديل ' + u.name,
+    fields: [
+      { k: 'name', label: 'الاسم', type: 'text', required: true, value: u.name },
+      { k: 'phone', label: 'التليفون', type: 'tel', value: u.phone || '' },
+      { k: 'role', label: 'الدور', type: 'select', value: u.role, options: [
+        { v: 'owner', t: 'مسؤول المركز' }, { v: 'manager', t: 'مدير' }, { v: 'specialist', t: 'أخصائي' }, { v: 'reception', t: 'استقبال' }
+      ] },
+      { k: 'password', label: 'كلمة سر جديدة (اختياري)', type: 'text', value: '' }
+    ],
+    submitText: 'حفظ',
+    submit: async d => {
+      try {
+        const body = { name: d.name, phone: d.phone, role: d.role };
+        if (d.password) body.password = d.password;
+        await API.patch('/api/users/' + u.id, body);
+        clearCache(['users']); toast('تم الحفظ', 'ok'); render();
+      } catch (e) { return e.message; }
+    }
+  });
+});
+onAct('toggleUser', async el => {
+  const active = el.dataset.active === '1';
+  try {
+    await API.patch('/api/users/' + el.dataset.id, { active: !active });
+    clearCache(['users']); toast(active ? 'تم إيقاف المستخدم' : 'تم التفعيل', 'ok'); render();
+  } catch (e) { toast(e.message, 'bad'); }
+});
+
+
+/* ===== 09-admin.js ===== */
+/* ================= platform admin console ================= */
+'use strict';
+
+const ADMIN = { data: null, loading: false };
+
+function adminHeader() {
+  return '<header class="hdr" style="background:linear-gradient(135deg,#1f2937,#0f172a)"><div class="hdr-in">' +
+    '<div class="hdr-brand"><div class="hdr-logo">م</div><div><div class="hdr-title">إدارة المنصة</div>' +
+    '<div class="hdr-sub">' + (state.admin ? esc(state.admin.email) : 'دخول المدير') + '</div></div></div>' +
+    (state.admin ? '<button class="hdr-btn" data-act="adminLogout" aria-label="خروج">' + I.close + '</button>' : '') +
+  '</div></header>';
+}
+
+function adminTabs(active) {
+  const tabs = [
+    ['centers', 'المراكز'], ['orders', 'الطلبات'], ['plans', 'الخطط والأسعار'], ['addons', 'البرامج'], ['settings', 'الإعدادات']
+  ];
+  return '<div class="tabs" style="padding:0 0 2px">' + tabs.map(t =>
+    '<button class="tab' + (active === t[0] ? ' on' : '') + '" data-act="go" data-h="#/admin/' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+}
+
+function adminShell() {
+  const app = document.getElementById('app');
+  if (!state.admin) {
+    if (!ADMIN.probing) {
+      ADMIN.probing = true;
+      API.get('/api/admin/me')
+        .then(d => { ADMIN.probing = false; if (d && d.admin) { state.admin = d.admin; ADMIN.data = null; render(); } })
+        .catch(() => { ADMIN.probing = false; });
+    }
+    app.innerHTML = adminHeader() + '<main class="wrap">' + adminLoginView() + '</main>';
+    return;
+  }
+  if (!ADMIN.data) {
+    if (!ADMIN.loading) {
+      ADMIN.loading = true;
+      API.get('/api/admin/overview')
+        .then(d => { ADMIN.data = d; ADMIN.loading = false; render(); })
+        .catch(e => { ADMIN.data = { error: e.message }; ADMIN.loading = false; render(); });
+    }
+    app.innerHTML = adminHeader() + '<main class="wrap"><div class="card center dim">بيتحمّل…</div></main>';
+    return;
+  }
+  if (ADMIN.data.error) {
+    app.innerHTML = adminHeader() + '<main class="wrap"><div class="card">' + esc(ADMIN.data.error) + '</div></main>';
+    return;
+  }
+  const tab = route.name === 'admin' && route.id ? route.id : 'centers';
+  app.innerHTML = adminHeader() + '<main class="wrap">' + adminTabs(tab) + adminBody(tab) + '</main>';
+}
+
+function adminLoginView() {
+  return '<div class="authcard">' +
+    '<div class="auth-t">دخول إدارة المنصة</div>' +
+    '<p class="sm dim" style="margin-bottom:12px">ده الحساب اللي بيدير المراكز والخطط والطلبات.</p>' +
+    '<form id="adminLoginForm">' +
+      '<div class="field"><label>الإيميل</label><input class="inp" name="email" type="email" dir="ltr" required></div>' +
+      '<div class="field"><label>كلمة السر</label><input class="inp" name="password" type="password" dir="ltr" required></div>' +
+      '<p class="err" id="authErr"></p>' +
+      '<button class="btn btn-primary btn-block" type="submit">دخول</button>' +
+    '</form>' +
+    '<div class="auth-alt"><a href="#/landing">رجوع للمنصة</a></div>' +
+  '</div>';
+}
+
+function adminBody(tab) {
+  const d = ADMIN.data;
+  if (tab === 'orders') return adminOrders(d);
+  if (tab === 'plans') return adminPlans(d);
+  if (tab === 'addons') return adminAddons(d);
+  if (tab === 'settings') return adminSettings(d);
+  return adminCenters(d);
+}
+
+function adminCenters(d) {
+  return '<div class="stats" style="margin-bottom:12px">' +
+      '<div class="stat"><div class="stat-l">مراكز</div><div class="stat-v">' + d.stats.centers + '</div></div>' +
+      '<div class="stat"><div class="stat-l">نشطة</div><div class="stat-v" style="color:var(--ok)">' + d.stats.active + '</div></div>' +
+      '<div class="stat"><div class="stat-l">موقوفة</div><div class="stat-v" style="color:var(--danger)">' + d.stats.suspended + '</div></div>' +
+      '<div class="stat"><div class="stat-l">طلبات معلّقة</div><div class="stat-v">' + d.stats.pending_orders + '</div></div>' +
+    '</div>' +
+    (d.centers.length ? d.centers.map(c =>
+      '<div class="card" style="padding:12px">' +
+        '<div style="display:flex;gap:10px;align-items:center">' +
+          '<div class="av">' + esc(initials(c.name)) + '</div>' +
+          '<div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(c.name) + '</div>' +
+            '<div class="sm dim">' + c.patients + ' مريض · ' + c.users + ' مستخدم · انضم ' + fmtDateShort(String(c.created_at).slice(0, 10)) + '</div></div>' +
+          '<span class="chip ' + (c.status === 'active' ? 'ok' : 'bad') + '">' + (c.status === 'active' ? 'نشط' : 'موقوف') + '</span>' +
+        '</div>' +
+        '<div class="sm" style="margin-top:8px">الخطة: <b>' + esc(c.plan) + '</b>' + (c.addons.length ? ' · برامج: ' + esc(c.addons.join('، ')) : '') + '</div>' +
+        '<div class="btn-row mt8">' +
+          '<button class="btn btn-sm btn-ghost" data-act="adminPlan" data-id="' + c.id + '">تغيير الخطة</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="adminAddons" data-id="' + c.id + '">البرامج</button>' +
+          '<button class="btn btn-sm ' + (c.status === 'active' ? 'btn-danger' : 'btn-ok') + '" data-act="adminStatus" data-id="' + c.id + '" data-status="' + c.status + '">' +
+            (c.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
+        '</div>' +
+      '</div>').join('')
+      : '<div class="card center dim">مفيش مراكز مسجلة بعد.</div>');
+}
+
+function adminOrders(d) {
+  if (!d.orders.length) return '<div class="card center dim">مفيش طلبات.</div>';
+  return d.orders.map(o =>
+    '<div class="card" style="padding:12px">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px">' +
+        '<div><div style="font-weight:700">' + esc(o.center_name) + '</div>' +
+        '<div class="sm dim">' + esc(o.label) + ' · ' + fmtDateShort(String(o.created_at).slice(0, 10)) + '</div></div>' +
+        '<div style="text-align:left"><div class="money">' + (o.amount == null ? '—' : num(o.amount) + ' ' + esc(o.currency)) + '</div>' +
+        '<span class="chip ' + (o.status === 'paid' ? 'ok' : o.status === 'pending' ? 'warn' : 'mute') + '">' +
+        (o.status === 'paid' ? 'مدفوع' : o.status === 'pending' ? 'في الانتظار' : 'ملغي') + '</span></div>' +
+      '</div>' +
+      (o.status === 'pending' ? '<div class="btn-row mt8">' +
+        '<button class="btn btn-sm btn-ok" data-act="adminOrderPaid" data-id="' + o.id + '">تأكيد الدفع والتفعيل</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="adminOrderCancel" data-id="' + o.id + '">إلغاء</button></div>' : '') +
+    '</div>').join('');
+}
+
+function adminPlans(d) {
+  return d.plans.map(p =>
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px">' +
+        '<div><div style="font-weight:800">' + esc(p.name) + '</div><div class="sm dim mono">' + esc(p.code) + '</div></div>' +
+        '<div>' + (p.price == null ? '<span class="chip warn">السعر غير محدد</span>' : '<span class="money">' + num(p.price) + ' ' + esc(p.currency) + '</span>') + '</div>' +
+      '</div>' +
+      '<div class="sm dim mt8">' + esc(p.tagline || '') + '</div>' +
+      '<div class="pill-row mt8">' + (p.features || []).map(f => '<span class="chip">' + esc((d.features.find(x => x.k === f) || {}).t || f) + '</span>').join('') + '</div>' +
+      '<button class="btn btn-sm btn-ghost btn-block mt12" data-act="adminEditPlan" data-id="' + p.id + '">تعديل السعر والاسم والمميزات</button>' +
+    '</div>').join('') +
+    '<div class="sub-note">الأسعار هنا هي اللي بتظهر للمراكز، وبتتغير من غير كود. سيب السعر فاضي لو لسه محددتوش.</div>';
+}
+
+function adminAddons(d) {
+  return d.addons.map(a =>
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px">' +
+        '<div><div style="font-weight:800">' + esc(a.name) + '</div><div class="sm dim">' + esc(a.description || '') + '</div></div>' +
+        '<div>' + (a.price == null ? '<span class="chip warn">السعر غير محدد</span>' : '<span class="money">' + num(a.price) + ' ' + esc(a.currency) + '</span>') + '</div>' +
+      '</div>' +
+      '<div class="pill-row mt8">' + (a.features || []).map(f => '<span class="chip">' + esc((d.features.find(x => x.k === f) || {}).t || f) + '</span>').join('') + '</div>' +
+      '<button class="btn btn-sm btn-ghost btn-block mt12" data-act="adminEditAddon" data-id="' + a.id + '">تعديل</button>' +
+    '</div>').join('');
+}
+
+function adminSettings(d) {
+  return '<div class="card">' +
+    '<div class="sec-title" style="margin-bottom:10px">إعدادات المنصة</div>' +
+    '<div class="kv"><div class="kv-k">العملة</div><div class="kv-v">' + esc(d.settings.currency) + '</div></div>' +
+    '<div class="kv"><div class="kv-k">أيام تجربة مجانية</div><div class="kv-v">' + d.settings.trial_days + '</div></div>' +
+    '<div class="kv"><div class="kv-k">بوابة الدفع</div><div class="kv-v">' + esc(d.settings.payment_provider || 'مش متوصلة') + '</div></div>' +
+    '<button class="btn btn-primary btn-sm btn-block mt12" data-act="adminEditSettings">تعديل</button>' +
+  '</div>' +
+  '<div class="card"><div class="sec-title" style="margin-bottom:6px">ملاحظات تشغيل</div>' +
+    '<div class="sm dim">• تفعيل اشتراك بيبدأ من تأكيد الدفع في تاب «الطلبات».</div>' +
+    '<div class="sm dim">• أي مركز جديد بيبدأ بالخطة المجانية تلقائيًا.</div>' +
+    '<div class="sm dim">• إيقاف مركز بيمنعه من الدخول للبيانات، وبياناته بتفضل محفوظة.</div>' +
+  '</div>';
+}
+
+/* ---------------- admin actions ---------------- */
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'adminLoginForm') return;
+  e.preventDefault();
+  const f = e.target;
+  const errEl = document.getElementById('authErr');
+  try {
+    const r = await API.post('/api/admin/login', { email: f.elements.email.value, password: f.elements.password.value });
+    const me = await API.get('/api/admin/me');
+    state.admin = me.admin;
+    ADMIN.data = null;
+    go('#/admin'); render();
+  } catch (err) {
+    if (errEl) { errEl.textContent = err.message; errEl.classList.add('on'); }
+  }
+});
+
+onAct('adminLogout', async () => {
+  try { await API.post('/api/admin/logout'); } catch (e) { }
+  state.admin = null; ADMIN.data = null;
+  go('#/admin'); render();
+});
+
+function reloadAdmin() { ADMIN.data = null; render(); }
+
+onAct('adminStatus', async el => {
+  const next = el.dataset.status === 'active' ? 'suspended' : 'active';
+  try { await API.post('/api/admin/centers/' + el.dataset.id + '/status', { status: next }); toast('تم التحديث', 'ok'); reloadAdmin(); }
+  catch (e) { toast(e.message, 'bad'); }
+});
+
+onAct('adminPlan', el => {
+  const d = ADMIN.data;
+  openForm({
+    title: 'تغيير الخطة',
+    fields: [{ k: 'plan_id', label: 'الخطة', type: 'select', required: true, options: d.plans.map(p => ({ v: p.id, t: p.name + (p.price ? ' — ' + num(p.price) : '') })) }],
+    submitText: 'تفعيل',
+    submit: async v => {
+      try { await API.post('/api/admin/centers/' + el.dataset.id + '/plan', { plan_id: v.plan_id }); toast('تم تغيير الخطة', 'ok'); reloadAdmin(); }
+      catch (e) { return e.message; }
+    }
+  });
+});
+
+onAct('adminAddons', el => {
+  const d = ADMIN.data;
+  const center = d.centers.find(c => c.id === el.dataset.id);
+  const active = (center && center.addons) || [];
+  openSheet({
+    title: 'برامج ' + (center ? center.name : ''),
+    body: '<div class="list">' + d.addons.map(a => {
+      const on = active.indexOf(a.name) > -1;
+      return '<div class="item" style="cursor:default">' +
+        '<div class="item-main"><div class="item-t">' + esc(a.name) + '</div><div class="sm dim">' + (a.price == null ? 'السعر غير محدد' : num(a.price) + ' ' + a.currency) + '</div></div>' +
+        '<button class="btn btn-sm ' + (on ? 'btn-danger' : 'btn-ok') + '" data-act="adminToggleAddon" data-center="' + el.dataset.id + '" data-addon="' + a.id + '" data-on="' + (on ? 1 : 0) + '">' + (on ? 'إيقاف' : 'تفعيل') + '</button>' +
+      '</div>';
+    }).join('') + '</div>'
+  });
+});
+
+onAct('adminToggleAddon', async el => {
+  const on = el.dataset.on === '1';
+  try {
+    await API.post('/api/admin/centers/' + el.dataset.center + '/addon', { addon_id: el.dataset.addon, active: !on });
+    toast(on ? 'تم إيقاف البرنامج' : 'تم تفعيل البرنامج', 'ok');
+    document.querySelectorAll('.backdrop').forEach(b => b.remove());
+    reloadAdmin();
+  } catch (e) { toast(e.message, 'bad'); }
+});
+
+onAct('adminOrderPaid', async el => {
+  try { await API.post('/api/admin/orders/' + el.dataset.id + '/paid'); toast('تم التفعيل', 'ok'); reloadAdmin(); }
+  catch (e) { toast(e.message, 'bad'); }
+});
+onAct('adminOrderCancel', async el => {
+  try { await API.post('/api/admin/orders/' + el.dataset.id + '/cancel'); toast('تم الإلغاء'); reloadAdmin(); }
+  catch (e) { toast(e.message, 'bad'); }
+});
+
+function featureChecks(features, selected) {
+  return '<div class="field"><label>المميزات اللي بيفتحها</label><div class="featgrid">' + features.map(f =>
+    '<label class="chk" style="font-size:12.5px"><input type="checkbox" name="feat" value="' + f.k + '"' +
+    (selected.indexOf(f.k) > -1 ? ' checked' : '') + '>' + esc(f.t) + '</label>').join('') + '</div></div>';
+}
+
+onAct('adminEditPlan', el => {
+  const d = ADMIN.data;
+  const p = d.plans.find(x => x.id === el.dataset.id);
+  if (!p) return;
+  const sh = openSheet({
+    title: 'تعديل ' + p.name,
+    body: '<form id="planForm">' +
+      '<div class="field"><label>الاسم</label><input class="inp" name="name" value="' + esc(p.name) + '"></div>' +
+      '<div class="field"><label>الوصف القصير</label><input class="inp" name="tagline" value="' + esc(p.tagline || '') + '"></div>' +
+      '<div class="field"><label>السعر الشهري (سيب فاضي لو غير محدد)</label><input class="inp" name="price" type="number" step="any" value="' + (p.price == null ? '' : p.price) + '"></div>' +
+      featureChecks(d.features, p.features || []) +
+      '<div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close="1">إلغاء</button>' +
+      '<button type="submit" class="btn btn-primary">حفظ</button></div></form>'
+  });
+  sh.el.querySelector('#planForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const features = Array.from(f.querySelectorAll('input[name=feat]:checked')).map(x => x.value);
+    try {
+      await API.post('/api/admin/plans/' + p.id, { name: f.elements.name.value, tagline: f.elements.tagline.value, price: f.elements.price.value === '' ? null : Number(f.elements.price.value), features });
+      sh.close(); toast('تم الحفظ', 'ok'); reloadAdmin();
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+});
+
+onAct('adminEditAddon', el => {
+  const d = ADMIN.data;
+  const a = d.addons.find(x => x.id === el.dataset.id);
+  if (!a) return;
+  const sh = openSheet({
+    title: 'تعديل ' + a.name,
+    body: '<form id="addonForm">' +
+      '<div class="field"><label>الاسم</label><input class="inp" name="name" value="' + esc(a.name) + '"></div>' +
+      '<div class="field"><label>الوصف</label><input class="inp" name="description" value="' + esc(a.description || '') + '"></div>' +
+      '<div class="field"><label>السعر (سيب فاضي لو غير محدد)</label><input class="inp" name="price" type="number" step="any" value="' + (a.price == null ? '' : a.price) + '"></div>' +
+      featureChecks(d.features, a.features || []) +
+      '<div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close="1">إلغاء</button>' +
+      '<button type="submit" class="btn btn-primary">حفظ</button></div></form>'
+  });
+  sh.el.querySelector('#addonForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const features = Array.from(f.querySelectorAll('input[name=feat]:checked')).map(x => x.value);
+    try {
+      await API.post('/api/admin/addons/' + a.id, { name: f.elements.name.value, description: f.elements.description.value, price: f.elements.price.value === '' ? null : Number(f.elements.price.value), features });
+      sh.close(); toast('تم الحفظ', 'ok'); reloadAdmin();
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+});
+
+onAct('adminEditSettings', () => {
+  const s = ADMIN.data.settings;
+  openForm({
+    title: 'إعدادات المنصة',
+    fields: [
+      { k: 'currency', label: 'العملة', type: 'text', value: s.currency },
+      { k: 'trial_days', label: 'أيام تجربة مجانية (٠ = بدون)', type: 'number', value: s.trial_days },
+      { k: 'payment_provider', label: 'بوابة الدفع (اسمها لما تتوصل)', type: 'text', value: s.payment_provider, hint: 'سيبها فاضية لحد ما نربط بوابة دفع' }
+    ],
+    submitText: 'حفظ',
+    submit: async v => {
+      try { await API.post('/api/admin/settings', v); toast('تم الحفظ', 'ok'); reloadAdmin(); }
+      catch (e) { return e.message; }
+    }
+  });
+});
+</script>
+</body>
+</html>

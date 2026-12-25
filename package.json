@@ -1,0 +1,9 @@
+{
+  "name": "qaderoon-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant SaaS platform for rehab centers (Arabic RTL)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22" }
+}

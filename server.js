@@ -1,0 +1,728 @@
+'use strict';
+/**
+ * منصة مراكز التأهيل — خادم متعدد المراكز (multi-tenant)
+ * Node.js + SQLite (node:sqlite) — بدون أي حزم خارجية.
+ *
+ * التشغيل:  node server.js            (PORT=8080 افتراضيًا)
+ * أول تشغيل: ينشئ قاعدة البيانات + خطط وأسعار افتراضية + مدير منصة
+ *            (ADMIN_EMAIL / ADMIN_PASSWORD من البيئة، أو كلمة سر تُطبع مرة واحدة).
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const PORT = Number(process.env.PORT || 8080);
+const ROOT = __dirname;
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
+const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'platform.db');
+const PUBLIC = path.join(ROOT, 'public');
+const SESSION_DAYS = 30;
+const MAX_BODY = 12 * 1024 * 1024;
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(DB_FILE);
+db.exec('PRAGMA journal_mode = WAL');
+db.exec('PRAGMA foreign_keys = ON');
+
+/* ------------------------------------------------------------------ schema */
+db.exec(`
+CREATE TABLE IF NOT EXISTS centers(
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE, address TEXT DEFAULT '',
+  phones TEXT DEFAULT '', status TEXT DEFAULT 'active', rev INTEGER DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS users(
+  id TEXT PRIMARY KEY, center_id TEXT NOT NULL, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+  phone TEXT DEFAULT '', role TEXT NOT NULL DEFAULT 'owner', pass_hash TEXT NOT NULL,
+  pass_salt TEXT NOT NULL, active INTEGER DEFAULT 1, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions(
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plans(
+  id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, tagline TEXT DEFAULT '',
+  price REAL, currency TEXT DEFAULT 'EGP', features TEXT DEFAULT '[]', active INTEGER DEFAULT 1,
+  sort INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS addons(
+  id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, description TEXT DEFAULT '',
+  price REAL, currency TEXT DEFAULT 'EGP', features TEXT DEFAULT '[]', active INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS subscriptions(
+  id TEXT PRIMARY KEY, center_id TEXT NOT NULL, plan_id TEXT NOT NULL, status TEXT DEFAULT 'active',
+  started_at TEXT NOT NULL, current_period_end TEXT, note TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS center_addons(
+  id TEXT PRIMARY KEY, center_id TEXT NOT NULL, addon_id TEXT NOT NULL, status TEXT DEFAULT 'active',
+  purchased_at TEXT NOT NULL, expires_at TEXT
+);
+CREATE TABLE IF NOT EXISTS orders(
+  id TEXT PRIMARY KEY, center_id TEXT NOT NULL, kind TEXT NOT NULL, ref_id TEXT, label TEXT DEFAULT '',
+  amount REAL, currency TEXT DEFAULT 'EGP', status TEXT DEFAULT 'pending', note TEXT DEFAULT '',
+  created_at TEXT NOT NULL, paid_at TEXT
+);
+CREATE TABLE IF NOT EXISTS tenant_data(
+  center_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
+  updated_at TEXT, PRIMARY KEY(center_id, kind, id)
+);
+CREATE TABLE IF NOT EXISTS tenant_deleted(
+  center_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, deleted_at TEXT,
+  PRIMARY KEY(center_id, kind, id)
+);
+CREATE TABLE IF NOT EXISTS platform_admins(
+  id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+  pass_hash TEXT NOT NULL, pass_salt TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_sessions(
+  id TEXT PRIMARY KEY, admin_id TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS platform_settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE INDEX IF NOT EXISTS idx_data_center ON tenant_data(center_id, kind);
+CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);
+`);
+
+/* ------------------------------------------------------------------ helpers */
+const nowISO = () => new Date().toISOString();
+const uid = (p = '') => p + crypto.randomUUID();
+const json = (v) => JSON.stringify(v === undefined ? null : v);
+const parseJSON = (s, fb) => { try { return JSON.parse(s); } catch (e) { return fb; } };
+
+function hashPassword(password, salt) {
+  salt = salt || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return { salt, hash };
+}
+function checkPassword(password, salt, hash) {
+  const h = crypto.scryptSync(String(password), salt, 64);
+  const b = Buffer.from(hash, 'hex');
+  return h.length === b.length && crypto.timingSafeEqual(h, b);
+}
+
+function getSetting(key, fallback) {
+  const row = db.prepare('SELECT value FROM platform_settings WHERE key = ?').get(key);
+  return row ? parseJSON(row.value, row.value) : fallback;
+}
+function setSetting(key, value) {
+  db.prepare('INSERT INTO platform_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+    .run(key, json(value));
+}
+
+/* ------------------------------------------------------------------ seed */
+const FEATURES = [
+  { k: 'patients', t: 'ملفات المرضى' },
+  { k: 'booking', t: 'المواعيد والحجز' },
+  { k: 'assessments', t: 'التقييم والمقاييس' },
+  { k: 'sessions', t: 'الجلسات والحضور' },
+  { k: 'accounts', t: 'الحسابات والمدفوعات' },
+  { k: 'staff', t: 'الموظفين والأخصائيين' },
+  { k: 'reports', t: 'التقارير' },
+  { k: 'exports', t: 'التصدير والنسخ الاحتياطي' },
+  { k: 'messaging', t: 'الرسائل والتذكير' },
+  { k: 'invoices', t: 'الفواتير والطباعة' }
+];
+
+function seedScales() {
+  const opt3 = [{ l: 'طبيعي', s: 1 }, { l: 'متوسط', s: 3 }, { l: 'عالي', s: 5 }];
+  const carsOpts = [
+    { l: '1 طبيعي', s: 1 }, { l: '1.5 بسيط', s: 1.5 }, { l: '2 خفيف', s: 2 }, { l: '2.5 متوسط', s: 2.5 },
+    { l: '3 شديد', s: 3 }, { l: '3.5 شديد جدًا', s: 3.5 }, { l: '4 شديد للغاية', s: 4 }
+  ];
+  const neuro = ['مواءمة العين (العضلات)', 'انحراف البصر الشبكي', 'السمع', 'توازن الجسم/الرقبة', 'التآزر الحركي (الرأس/الرقبة)',
+    'التوازن مع الحركة', 'توازن الجسم/الذراعين', 'التآزر الحركي (الذراعان)', 'الحركة الدقيقة للذراعين واليدين',
+    'الحركة الدقيقة للأصابع', 'التآزر بين اليد والعين', 'الحس العميق/الوضعي', 'الإحساس باللمس',
+    'التمييز بين اليمين واليسار', 'النطق السليم'];
+  const cars = ['العلاقات الشخصية', 'التقليد', 'الاستجابة الانفعالية', 'استخدام الجسم', 'استخدام الأشياء',
+    'التكيّف مع التغيير', 'الاستجابة البصرية', 'الاستجابة السمعية', 'الذوق والشم واللمس', 'الخوف أو العصبية',
+    'التواصل اللفظي', 'التواصل غير اللفظي', 'مستوى النشاط', 'مستوى الوظيفة الفكرية', 'الانطباع العام'];
+  return [
+    {
+      id: 'scale-neuro-screen', name: 'مقياس الفرز العصبي السريع', nameEn: 'Neurological Screening Scale',
+      desc: 'مقياس فرز سريع من ١٥ بندًا يغطي العين والسمع والتوازن والتآزر الحركي والحس والنطق.',
+      items: neuro.map(t => ({ t, opts: opt3 })),
+      ranges: [
+        { min: 15, max: 25, label: 'طبيعي', tone: 'ok', note: 'المستوى داخل المدى الطبيعي.' },
+        { min: 26, max: 45, label: 'متوسط', tone: 'warn', note: 'يوجد تأثر في بعض البنود — يُفضل إعادة الفحص.' },
+        { min: 46, max: 75, label: 'عالي', tone: 'bad', note: 'تأثر واضح في عدة بنود — يحتاج تقييمًا أعمق.' }
+      ],
+      builtin: true, createdAt: nowISO(), updatedAt: nowISO()
+    },
+    {
+      id: 'scale-cars', name: 'مقياس تقييم التوحد في الطفولة', nameEn: 'C.A.R.S',
+      desc: '١٥ بندًا، كل بند من ١ إلى ٤ بخطوات نصف درجة. المجموع من ١٥ إلى ٦٠.',
+      items: cars.map(t => ({ t, opts: carsOpts })),
+      ranges: [
+        { min: 15, max: 29.5, label: 'غير مصاب بالتوحد', tone: 'ok', note: 'الدرجة أقل من ٣٠.' },
+        { min: 30, max: 36.5, label: 'توحد خفيف إلى متوسط', tone: 'warn', note: 'من ٣٠ إلى ٣٦٫٥ — متابعة وبرنامج تدخل مبكر.' },
+        { min: 37, max: 60, label: 'توحد شديد', tone: 'bad', note: '٣٧ أو أكثر — تدخل مكثف.' }
+      ],
+      builtin: true, createdAt: nowISO(), updatedAt: nowISO()
+    }
+  ];
+}
+
+function seedPlatform() {
+  const count = db.prepare('SELECT COUNT(*) AS n FROM plans').get().n;
+  if (!count) {
+    const ins = db.prepare('INSERT INTO plans(id,code,name,tagline,price,currency,features,active,sort) VALUES(?,?,?,?,?,?,?,?,?)');
+    ins.run('plan-free', 'free', 'المجانية', 'ملفات المرضى والحجز والتقييم — مجانًا دايمًا', 0, 'EGP',
+      json(['patients', 'booking', 'assessments']), 1, 1);
+    ins.run('plan-pro', 'pro', 'الاشتراك الشهري', 'المنصة كاملة: الجلسات والحسابات والموظفين والتقارير', null, 'EGP',
+      json(['patients', 'booking', 'assessments', 'sessions', 'accounts', 'staff', 'reports', 'exports']), 1, 2);
+  }
+  const addonCount = db.prepare('SELECT COUNT(*) AS n FROM addons').get().n;
+  if (!addonCount) {
+    const ins = db.prepare('INSERT INTO addons(id,code,name,description,price,currency,features,active) VALUES(?,?,?,?,?,?,?,?)');
+    ins.run('addon-scales', 'scales_pro', 'وحدة المقاييس المتقدمة', 'مكتبة مقاييس إضافية وتقارير تقييم مفصلة.', null, 'EGP', json(['assessments']), 1);
+    ins.run('addon-msg', 'messaging', 'وحدة الرسائل والتذكير', 'تذكير المرضى بالمواعيد والمدفوعات.', null, 'EGP', json(['messaging']), 1);
+    ins.run('addon-inv', 'invoices', 'وحدة الفواتير والطباعة', 'فواتير وإيصالات مطبوعة للمرضى.', null, 'EGP', json(['invoices']), 1);
+  }
+  if (getSetting('currency', null) === null) setSetting('currency', 'EGP');
+  if (getSetting('trial_days', null) === null) setSetting('trial_days', 0);
+  if (getSetting('payment_provider', null) === null) setSetting('payment_provider', '');
+
+  const admins = db.prepare('SELECT COUNT(*) AS n FROM platform_admins').get().n;
+  if (!admins) {
+    const email = process.env.ADMIN_EMAIL || 'admin@platform.local';
+    let pass = process.env.ADMIN_PASSWORD;
+    let generated = false;
+    if (!pass) { pass = crypto.randomBytes(9).toString('base64url'); generated = true; }
+    const { salt, hash } = hashPassword(pass);
+    db.prepare('INSERT INTO platform_admins(id,email,name,pass_hash,pass_salt,created_at) VALUES(?,?,?,?,?,?)')
+      .run(uid('adm-'), email.toLowerCase(), 'مدير المنصة', hash, salt, nowISO());
+    if (generated) {
+      console.log('\n=== مدير المنصة (أول تشغيل) ===');
+      console.log('الإيميل: ' + email);
+      console.log('كلمة السر: ' + pass);
+      console.log('(تُطبع مرة واحدة — غيّرها من متغيرات البيئة أو من شاشة المدير)\n');
+    }
+  }
+}
+seedPlatform();
+
+/* ------------------------------------------------------------------ plans / features */
+function planById(id) { return db.prepare('SELECT * FROM plans WHERE id = ?').get(id); }
+function activeSubscription(centerId) {
+  return db.prepare(`SELECT s.*, p.code AS plan_code, p.name AS plan_name, p.features AS plan_features, p.price AS plan_price
+                     FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+                     WHERE s.center_id = ? AND s.status = 'active' ORDER BY s.started_at DESC LIMIT 1`).get(centerId);
+}
+function centerAddons(centerId) {
+  return db.prepare(`SELECT ca.*, a.code, a.name, a.features, a.price, a.description
+                     FROM center_addons ca JOIN addons a ON a.id = ca.addon_id
+                     WHERE ca.center_id = ? AND ca.status = 'active'`).all(centerId);
+}
+function centerFeatures(center) {
+  if (!center || center.status !== 'active') return [];
+  const sub = activeSubscription(center.id);
+  const feats = new Set(sub ? parseJSON(sub.plan_features, []) : ['patients', 'booking', 'assessments']);
+  centerAddons(center.id).forEach(a => parseJSON(a.features, []).forEach(f => feats.add(f)));
+  return [...feats];
+}
+
+/* ------------------------------------------------------------------ http utils */
+function send(res, code, obj, headers) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, Object.assign({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  }, headers || {}));
+  res.end(body);
+}
+function fail(res, code, message) { send(res, code, { error: message }); }
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error('too_large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch (e) { reject(new Error('bad_json')); }
+    });
+    req.on('error', reject);
+  });
+}
+function cookies(req) {
+  const out = {};
+  (req.headers.cookie || '').split(';').forEach(part => {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  });
+  return out;
+}
+function setCookie(res, name, value, maxAgeSec) {
+  const c = `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}`;
+  res.setHeader('Set-Cookie', c);
+}
+
+/* ------------------------------------------------------------------ sessions */
+function createSession(table, col, ownerId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const exp = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
+  db.prepare(`INSERT INTO ${table}(id,${col},expires_at,created_at) VALUES(?,?,?,?)`).run(token, ownerId, exp, nowISO());
+  return { token, exp };
+}
+function currentUser(req) {
+  const t = cookies(req).sid;
+  if (!t) return null;
+  const s = db.prepare('SELECT * FROM sessions WHERE id = ?').get(t);
+  if (!s) return null;
+  if (new Date(s.expires_at) < new Date()) { db.prepare('DELETE FROM sessions WHERE id = ?').run(t); return null; }
+  const u = db.prepare('SELECT * FROM users WHERE id = ?').get(s.user_id);
+  if (!u || !u.active) return null;
+  const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(u.center_id);
+  return { user: u, center };
+}
+function currentAdmin(req) {
+  const t = cookies(req).asid;
+  if (!t) return null;
+  const s = db.prepare('SELECT * FROM admin_sessions WHERE id = ?').get(t);
+  if (!s) return null;
+  if (new Date(s.expires_at) < new Date()) { db.prepare('DELETE FROM admin_sessions WHERE id = ?').run(t); return null; }
+  return db.prepare('SELECT * FROM platform_admins WHERE id = ?').get(s.admin_id) || null;
+}
+
+/* ------------------------------------------------------------------ tenant data */
+const KINDS = ['patients', 'staff', 'appointments', 'sessions', 'payments', 'expenses', 'scales', 'evaluations'];
+const KIND_FEATURE = {
+  patients: 'patients', appointments: 'booking', scales: 'assessments', evaluations: 'assessments',
+  sessions: 'sessions', payments: 'accounts', expenses: 'accounts', staff: 'staff'
+};
+
+function loadTenantData(centerId) {
+  const rows = db.prepare('SELECT kind,id,payload FROM tenant_data WHERE center_id = ?').all(centerId);
+  const out = {};
+  KINDS.forEach(k => { out[k] = []; });
+  rows.forEach(r => {
+    if (!out[r.kind]) out[r.kind] = [];
+    out[r.kind].push(parseJSON(r.payload, null));
+  });
+  KINDS.forEach(k => { out[k] = out[k].filter(Boolean); });
+  return out;
+}
+function saveTenantData(centerId, data, deleted) {
+  const up = db.prepare(`INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)
+                         ON CONFLICT(center_id,kind,id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at`);
+  let written = 0;
+  for (const kind of KINDS) {
+    const list = Array.isArray(data[kind]) ? data[kind] : [];
+    for (const row of list) {
+      if (!row || !row.id) continue;
+      up.run(centerId, kind, String(row.id), JSON.stringify(row), row.updatedAt || nowISO());
+      written++;
+    }
+  }
+  if (deleted && typeof deleted === 'object') {
+    const del = db.prepare('DELETE FROM tenant_data WHERE center_id = ? AND kind = ? AND id = ?');
+    const tomb = db.prepare('INSERT OR REPLACE INTO tenant_deleted(center_id,kind,id,deleted_at) VALUES(?,?,?,?)');
+    for (const kind of Object.keys(deleted)) {
+      if (!KINDS.includes(kind) || !Array.isArray(deleted[kind])) continue;
+      for (const id of deleted[kind]) { del.run(centerId, kind, String(id)); tomb.run(centerId, kind, String(id), nowISO()); }
+    }
+  }
+  return written;
+}
+
+function defaultSettings(center) {
+  return {
+    name: center.name,
+    fullName: center.name,
+    address: center.address || '',
+    phones: center.phones || '',
+    currency: 'ج.م',
+    defaultFee: 0,
+    workStart: '10:00',
+    workEnd: '20:00'
+  };
+}
+
+/* ------------------------------------------------------------------ routing */
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+  const p = url.pathname;
+
+  try {
+    if (p.startsWith('/api/')) return await api(req, res, url);
+
+    /* static */
+    let file = p === '/' ? '/index.html' : p;
+    const full = path.join(PUBLIC, path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
+    if (!full.startsWith(PUBLIC) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      const index = path.join(PUBLIC, 'index.html');
+      if (fs.existsSync(index)) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(fs.readFileSync(index));
+      }
+      return fail(res, 404, 'not_found');
+    }
+    const ext = path.extname(full).toLowerCase();
+    const types = {
+      '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+      '.webmanifest': 'application/manifest+json; charset=utf-8',
+      '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
+    };
+    res.writeHead(200, {
+      'Content-Type': types[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600'
+    });
+    return res.end(fs.readFileSync(full));
+  } catch (err) {
+    console.error(err);
+    return fail(res, 500, 'server_error');
+  }
+});
+
+/* ------------------------------------------------------------------ api */
+async function api(req, res, url) {
+  const p = url.pathname;
+  const method = req.method;
+
+  /* ---------- public ---------- */
+  if (p === '/api/health') return send(res, 200, { ok: true, version: '2.0.0' });
+
+  if (p === '/api/public/plans' && method === 'GET') {
+    const plans = db.prepare('SELECT * FROM plans WHERE active = 1 ORDER BY sort').all()
+      .map(x => ({ id: x.id, code: x.code, name: x.name, tagline: x.tagline, price: x.price, currency: x.currency, features: parseJSON(x.features, []) }));
+    const addons = db.prepare('SELECT * FROM addons WHERE active = 1').all()
+      .map(x => ({ id: x.id, code: x.code, name: x.name, description: x.description, price: x.price, currency: x.currency }));
+    return send(res, 200, { plans, addons, features: FEATURES, currency: getSetting('currency', 'EGP') });
+  }
+
+  if (p === '/api/auth/register' && method === 'POST') {
+    const b = await readBody(req);
+    const name = String(b.center_name || '').trim();
+    const person = String(b.name || '').trim();
+    const email = String(b.email || '').trim().toLowerCase();
+    const password = String(b.password || '');
+    if (name.length < 2) return fail(res, 400, 'اسم المركز مطلوب');
+    if (person.length < 2) return fail(res, 400, 'اسم المسؤول مطلوب');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(res, 400, 'الإيميل غير صحيح');
+    if (password.length < 6) return fail(res, 400, 'كلمة السر ٦ حروف على الأقل');
+    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return fail(res, 409, 'الإيميل مستخدم بالفعل');
+
+    const centerId = uid('ctr-');
+    const userId = uid('usr-');
+    const createdAt = nowISO();
+    db.prepare('INSERT INTO centers(id,name,slug,address,phones,status,created_at) VALUES(?,?,?,?,?,?,?)')
+      .run(centerId, name, centerId.slice(-8), String(b.address || ''), String(b.phones || ''), 'active', createdAt);
+    const { salt, hash } = hashPassword(password);
+    db.prepare('INSERT INTO users(id,center_id,name,email,phone,role,pass_hash,pass_salt,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(userId, centerId, person, email, String(b.phone || ''), 'owner', hash, salt, 1, createdAt);
+    const free = db.prepare("SELECT id FROM plans WHERE code = 'free'").get() || db.prepare('SELECT id FROM plans ORDER BY price LIMIT 1').get();
+    db.prepare('INSERT INTO subscriptions(id,center_id,plan_id,status,started_at,current_period_end,note) VALUES(?,?,?,?,?,?,?)')
+      .run(uid('sub-'), centerId, free.id, 'active', createdAt, null, 'خطة مجانية');
+
+    // seed tenant data
+    const seed = { scales: seedScales() };
+    saveTenantData(centerId, seed, null);
+    const settingsRow = db.prepare("SELECT 1 FROM tenant_data WHERE center_id = ? AND kind = 'settings'").get(centerId);
+    if (!settingsRow) {
+      db.prepare('INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)')
+        .run(centerId, 'settings', 'settings', JSON.stringify(defaultSettings({ name, address: b.address, phones: b.phones })), createdAt);
+    }
+    const { token } = createSession('sessions', 'user_id', userId);
+    setCookie(res, 'sid', token, SESSION_DAYS * 86400);
+    return send(res, 201, { ok: true, center_id: centerId });
+  }
+
+  if (p === '/api/auth/login' && method === 'POST') {
+    const b = await readBody(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    if (!u || !u.active || !checkPassword(String(b.password || ''), u.pass_salt, u.pass_hash))
+      return fail(res, 401, 'الإيميل أو كلمة السر غير صحيحة');
+    const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(u.center_id);
+    if (!center) return fail(res, 403, 'المركز غير موجود');
+    const { token } = createSession('sessions', 'user_id', u.id);
+    setCookie(res, 'sid', token, SESSION_DAYS * 86400);
+    return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/auth/logout' && method === 'POST') {
+    const t = cookies(req).sid;
+    if (t) db.prepare('DELETE FROM sessions WHERE id = ?').run(t);
+    setCookie(res, 'sid', '', 0);
+    return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/auth/me' && method === 'GET') {
+    const ctx = currentUser(req);
+    if (!ctx) return send(res, 200, { user: null });
+    return send(res, 200, { user: publicUser(ctx.user), center: publicCenter(ctx.center), features: centerFeatures(ctx.center) });
+  }
+
+  /* ---------- admin auth ---------- */
+  if (p === '/api/admin/login' && method === 'POST') {
+    const b = await readBody(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    const a = db.prepare('SELECT * FROM platform_admins WHERE email = ?').get(email);
+    if (!a || !checkPassword(String(b.password || ''), a.pass_salt, a.pass_hash)) return fail(res, 401, 'بيانات غير صحيحة');
+    const { token } = createSession('admin_sessions', 'admin_id', a.id);
+    setCookie(res, 'asid', token, SESSION_DAYS * 86400);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/logout' && method === 'POST') {
+    const t = cookies(req).asid;
+    if (t) db.prepare('DELETE FROM admin_sessions WHERE id = ?').run(t);
+    setCookie(res, 'asid', '', 0);
+    return send(res, 200, { ok: true });
+  }
+
+  /* ---------- admin api ---------- */
+  if (p.startsWith('/api/admin/')) {
+    const admin = currentAdmin(req);
+    if (!admin) return fail(res, 401, 'محتاج دخول المدير');
+    return adminApi(req, res, url, admin);
+  }
+
+  /* ---------- center api ---------- */
+  const ctx = currentUser(req);
+  if (!ctx) return fail(res, 401, 'محتاج تسجيل الدخول');
+  const { user, center } = ctx;
+
+  if (p === '/api/bootstrap' && method === 'GET') {
+    const features = centerFeatures(center);
+    const sub = activeSubscription(center.id);
+    const all = loadTenantData(center.id);
+    const data = { settings: null };
+    const settingsRow = db.prepare("SELECT payload FROM tenant_data WHERE center_id = ? AND kind = 'settings' AND id = 'settings'").get(center.id);
+    data.settings = settingsRow ? parseJSON(settingsRow.payload, defaultSettings(center)) : defaultSettings(center);
+    KINDS.forEach(kind => {
+      const feat = KIND_FEATURE[kind];
+      data[kind] = (!feat || features.includes(feat)) ? all[kind] : [];
+    });
+    const locked = center.status !== 'active';
+    return send(res, 200, {
+      user: publicUser(user), center: publicCenter(center), features, locked,
+      plan: sub ? { id: sub.plan_id, code: sub.plan_code, name: sub.plan_name, price: sub.plan_price, status: sub.status, ends: sub.current_period_end } : null,
+      addons: centerAddons(center.id).map(a => ({ id: a.addon_id, name: a.name, code: a.code })),
+      data, rev: center.rev, currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0)
+    });
+  }
+
+  if (p === '/api/data' && method === 'PUT') {
+    if (center.status !== 'active') return fail(res, 403, 'المركز موقوف — تواصل مع إدارة المنصة');
+    const b = await readBody(req);
+    if (b.settings) {
+      db.prepare('INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(center_id,kind,id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at')
+        .run(center.id, 'settings', 'settings', JSON.stringify(b.settings), nowISO());
+    }
+    const written = saveTenantData(center.id, b.data || {}, b.deleted || {});
+    db.prepare('UPDATE centers SET rev = rev + 1 WHERE id = ?').run(center.id);
+    return send(res, 200, { ok: true, written, rev: center.rev + 1 });
+  }
+
+  if (p === '/api/users' && method === 'GET') {
+    const rows = db.prepare('SELECT id,name,email,phone,role,active,created_at FROM users WHERE center_id = ? ORDER BY created_at').all(center.id);
+    return send(res, 200, { users: rows });
+  }
+  if (p === '/api/users' && method === 'POST') {
+    if (user.role !== 'owner') return fail(res, 403, 'إضافة المستخدمين للمسؤول فقط');
+    if (!centerFeatures(center).includes('accounts')) return fail(res, 403, 'إدارة الحسابات ضمن الاشتراك الشهري');
+    const b = await readBody(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(res, 400, 'الإيميل غير صحيح');
+    if (String(b.password || '').length < 6) return fail(res, 400, 'كلمة السر ٦ حروف على الأقل');
+    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return fail(res, 409, 'الإيميل مستخدم');
+    const role = ['owner', 'manager', 'specialist', 'reception'].includes(b.role) ? b.role : 'specialist';
+    const { salt, hash } = hashPassword(String(b.password));
+    const id = uid('usr-');
+    db.prepare('INSERT INTO users(id,center_id,name,email,phone,role,pass_hash,pass_salt,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(id, center.id, String(b.name || '').trim() || email, email, String(b.phone || ''), role, hash, salt, 1, nowISO());
+    return send(res, 201, { ok: true, id });
+  }
+  const userMatch = p.match(/^\/api\/users\/([\w-]+)$/);
+  if (userMatch && method === 'PATCH') {
+    if (user.role !== 'owner') return fail(res, 403, 'التعديل للمسؤول فقط');
+    if (!centerFeatures(center).includes('accounts')) return fail(res, 403, 'إدارة الحسابات ضمن الاشتراك الشهري');
+    const target = db.prepare('SELECT * FROM users WHERE id = ? AND center_id = ?').get(userMatch[1], center.id);
+    if (!target) return fail(res, 404, 'المستخدم غير موجود');
+    const b = await readBody(req);
+    if (b.name !== undefined) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(String(b.name), target.id);
+    if (b.phone !== undefined) db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(String(b.phone), target.id);
+    if (b.role && ['owner', 'manager', 'specialist', 'reception'].includes(b.role) && target.id !== user.id)
+      db.prepare('UPDATE users SET role = ? WHERE id = ?').run(b.role, target.id);
+    if (b.active !== undefined && target.id !== user.id)
+      db.prepare('UPDATE users SET active = ? WHERE id = ?').run(b.active ? 1 : 0, target.id);
+    if (b.password && String(b.password).length >= 6) {
+      const { salt, hash } = hashPassword(String(b.password));
+      db.prepare('UPDATE users SET pass_hash = ?, pass_salt = ? WHERE id = ?').run(hash, salt, target.id);
+    }
+    return send(res, 200, { ok: true });
+  }
+
+  /* billing for the center */
+  if (p === '/api/billing' && method === 'GET') {
+    const sub = activeSubscription(center.id);
+    const orders = db.prepare('SELECT * FROM orders WHERE center_id = ? ORDER BY created_at DESC LIMIT 50').all(center.id);
+    return send(res, 200, {
+      plan: sub ? { id: sub.plan_id, name: sub.plan_name, code: sub.plan_code, price: sub.plan_price, ends: sub.current_period_end } : null,
+      addons: centerAddons(center.id).map(a => ({ id: a.addon_id, name: a.name, code: a.code, ends: a.expires_at })),
+      orders, features: centerFeatures(center), status: center.status,
+      payment_provider: getSetting('payment_provider', '')
+    });
+  }
+  if (p === '/api/orders' && method === 'POST') {
+    if (user.role !== 'owner' && user.role !== 'manager') return fail(res, 403, 'الطلب للمسؤول فقط');
+    const b = await readBody(req);
+    const kind = b.kind === 'addon' ? 'addon' : 'plan';
+    const refId = String(b.ref_id || '');
+    let label = '', amount = null, currency = getSetting('currency', 'EGP');
+    if (kind === 'plan') {
+      const plan = planById(refId);
+      if (!plan) return fail(res, 404, 'الخطة غير موجودة');
+      if (plan.code === 'free') return fail(res, 400, 'الخطة المجانية مفعّلة بالفعل');
+      label = plan.name; amount = plan.price; currency = plan.currency || currency;
+    } else {
+      const addon = db.prepare('SELECT * FROM addons WHERE id = ?').get(refId);
+      if (!addon) return fail(res, 404, 'البرنامج غير موجود');
+      label = addon.name; amount = addon.price; currency = addon.currency || currency;
+    }
+    if (amount == null) return fail(res, 400, 'السعر لسه ما اتحددش — إدارة المنصة هتحدده');
+    const id = uid('ord-');
+    db.prepare('INSERT INTO orders(id,center_id,kind,ref_id,label,amount,currency,status,note,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(id, center.id, kind, refId, label, amount, currency, 'pending', String(b.note || ''), nowISO());
+    return send(res, 201, { ok: true, order_id: id, status: 'pending', amount, currency, payment_provider: getSetting('payment_provider', '') });
+  }
+
+  return fail(res, 404, 'not_found');
+}
+
+function publicUser(u) { return { id: u.id, name: u.name, email: u.email, role: u.role, center_id: u.center_id }; }
+function publicCenter(c) { return { id: c.id, name: c.name, status: c.status, address: c.address, phones: c.phones }; }
+
+/* ------------------------------------------------------------------ admin api */
+async function adminApi(req, res, url, admin) {
+  const p = url.pathname;
+  const method = req.method;
+
+  if (p === '/api/admin/me') return send(res, 200, { admin: { id: admin.id, email: admin.email, name: admin.name } });
+
+  if (p === '/api/admin/overview' && method === 'GET') {
+    const centers = db.prepare('SELECT * FROM centers ORDER BY created_at DESC').all().map(c => {
+      const sub = activeSubscription(c.id);
+      const users = db.prepare('SELECT COUNT(*) AS n FROM users WHERE center_id = ?').get(c.id).n;
+      const patients = db.prepare("SELECT COUNT(*) AS n FROM tenant_data WHERE center_id = ? AND kind = 'patients'").get(c.id).n;
+      return {
+        id: c.id, name: c.name, status: c.status, created_at: c.created_at,
+        plan: sub ? sub.plan_name : '—', plan_id: sub ? sub.plan_id : null,
+        addons: centerAddons(c.id).map(a => a.name), users, patients
+      };
+    });
+    const orders = db.prepare('SELECT o.*, c.name AS center_name FROM orders o JOIN centers c ON c.id = o.center_id ORDER BY o.created_at DESC LIMIT 100').all();
+    const plans = db.prepare('SELECT * FROM plans ORDER BY sort').all().map(x => Object.assign({}, x, { features: parseJSON(x.features, []) }));
+    const addons = db.prepare('SELECT * FROM addons').all().map(x => Object.assign({}, x, { features: parseJSON(x.features, []) }));
+    return send(res, 200, {
+      centers, orders, plans, addons, features: FEATURES,
+      settings: { currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0), payment_provider: getSetting('payment_provider', '') },
+      stats: {
+        centers: centers.length,
+        active: centers.filter(c => c.status === 'active').length,
+        suspended: centers.filter(c => c.status === 'suspended').length,
+        pending_orders: orders.filter(o => o.status === 'pending').length
+      }
+    });
+  }
+
+  const centerStatus = p.match(/^\/api\/admin\/centers\/([\w-]+)\/status$/);
+  if (centerStatus && method === 'POST') {
+    const b = await readBody(req);
+    const status = b.status === 'suspended' ? 'suspended' : 'active';
+    db.prepare('UPDATE centers SET status = ? WHERE id = ?').run(status, centerStatus[1]);
+    return send(res, 200, { ok: true });
+  }
+  const centerPlan = p.match(/^\/api\/admin\/centers\/([\w-]+)\/plan$/);
+  if (centerPlan && method === 'POST') {
+    const b = await readBody(req);
+    const plan = planById(String(b.plan_id || ''));
+    if (!plan) return fail(res, 404, 'الخطة غير موجودة');
+    db.prepare("UPDATE subscriptions SET status = 'ended' WHERE center_id = ?").run(centerPlan[1]);
+    db.prepare('INSERT INTO subscriptions(id,center_id,plan_id,status,started_at,current_period_end,note) VALUES(?,?,?,?,?,?,?)')
+      .run(uid('sub-'), centerPlan[1], plan.id, 'active', nowISO(), b.period_end || null, 'تغيير من لوحة المدير');
+    return send(res, 200, { ok: true });
+  }
+  const centerAddon = p.match(/^\/api\/admin\/centers\/([\w-]+)\/addon$/);
+  if (centerAddon && method === 'POST') {
+    const b = await readBody(req);
+    const addon = db.prepare('SELECT * FROM addons WHERE id = ?').get(String(b.addon_id || ''));
+    if (!addon) return fail(res, 404, 'البرنامج غير موجود');
+    if (b.active === false) {
+      db.prepare("UPDATE center_addons SET status = 'ended' WHERE center_id = ? AND addon_id = ?").run(centerAddon[1], addon.id);
+    } else {
+      db.prepare('INSERT INTO center_addons(id,center_id,addon_id,status,purchased_at,expires_at) VALUES(?,?,?,?,?,?)')
+        .run(uid('ca-'), centerAddon[1], addon.id, 'active', nowISO(), b.expires_at || null);
+    }
+    return send(res, 200, { ok: true });
+  }
+
+  const planMatch = p.match(/^\/api\/admin\/plans\/([\w-]+)$/);
+  if (planMatch && method === 'POST') {
+    const b = await readBody(req);
+    const plan = planById(planMatch[1]);
+    if (!plan) return fail(res, 404, 'الخطة غير موجودة');
+    const price = b.price === '' || b.price == null ? null : Number(b.price);
+    db.prepare('UPDATE plans SET name = ?, tagline = ?, price = ?, features = ?, active = ? WHERE id = ?')
+      .run(b.name != null ? String(b.name) : plan.name, b.tagline != null ? String(b.tagline) : plan.tagline,
+        price, json(Array.isArray(b.features) ? b.features : parseJSON(plan.features, [])),
+        b.active === undefined ? plan.active : (b.active ? 1 : 0), plan.id);
+    return send(res, 200, { ok: true });
+  }
+
+  const addonMatch = p.match(/^\/api\/admin\/addons\/([\w-]+)$/);
+  if (addonMatch && method === 'POST') {
+    const b = await readBody(req);
+    const addon = db.prepare('SELECT * FROM addons WHERE id = ?').get(addonMatch[1]);
+    if (!addon) return fail(res, 404, 'البرنامج غير موجود');
+    const price = b.price === '' || b.price == null ? null : Number(b.price);
+    db.prepare('UPDATE addons SET name = ?, description = ?, price = ?, features = ?, active = ? WHERE id = ?')
+      .run(b.name != null ? String(b.name) : addon.name, b.description != null ? String(b.description) : addon.description,
+        price, json(Array.isArray(b.features) ? b.features : parseJSON(addon.features, [])),
+        b.active === undefined ? addon.active : (b.active ? 1 : 0), addon.id);
+    return send(res, 200, { ok: true });
+  }
+
+  const orderMatch = p.match(/^\/api\/admin\/orders\/([\w-]+)\/(paid|cancel)$/);
+  if (orderMatch && method === 'POST') {
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderMatch[1]);
+    if (!order) return fail(res, 404, 'الطلب غير موجود');
+    if (orderMatch[2] === 'cancel') {
+      db.prepare("UPDATE orders SET status = 'canceled' WHERE id = ?").run(order.id);
+      return send(res, 200, { ok: true });
+    }
+    db.prepare("UPDATE orders SET status = 'paid', paid_at = ? WHERE id = ?").run(nowISO(), order.id);
+    if (order.kind === 'plan' && order.ref_id) {
+      db.prepare("UPDATE subscriptions SET status = 'ended' WHERE center_id = ?").run(order.center_id);
+      db.prepare('INSERT INTO subscriptions(id,center_id,plan_id,status,started_at,current_period_end,note) VALUES(?,?,?,?,?,?,?)')
+        .run(uid('sub-'), order.center_id, order.ref_id, 'active', nowISO(),
+          new Date(Date.now() + 30 * 864e5).toISOString(), 'دفع طلب ' + order.id);
+    }
+    if (order.kind === 'addon' && order.ref_id) {
+      db.prepare('INSERT INTO center_addons(id,center_id,addon_id,status,purchased_at,expires_at) VALUES(?,?,?,?,?,?)')
+        .run(uid('ca-'), order.center_id, order.ref_id, 'active', nowISO(),
+          new Date(Date.now() + 30 * 864e5).toISOString());
+    }
+    return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/admin/settings' && method === 'POST') {
+    const b = await readBody(req);
+    if (b.currency) setSetting('currency', String(b.currency));
+    if (b.trial_days !== undefined) setSetting('trial_days', Number(b.trial_days) || 0);
+    if (b.payment_provider !== undefined) setSetting('payment_provider', String(b.payment_provider || ''));
+    return send(res, 200, { ok: true });
+  }
+
+  return fail(res, 404, 'not_found');
+}
+
+server.listen(PORT, () => {
+  console.log(`منصة مراكز التأهيل شغالة على http://localhost:${PORT}`);
+});
