@@ -71,6 +71,13 @@ CREATE TABLE IF NOT EXISTS tenant_deleted(
   center_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, deleted_at TEXT,
   PRIMARY KEY(center_id, kind, id)
 );
+CREATE TABLE IF NOT EXISTS booking_requests(
+  id TEXT PRIMARY KEY, center_id TEXT NOT NULL, child_name TEXT NOT NULL, phone TEXT NOT NULL,
+  governorate TEXT DEFAULT '', city TEXT DEFAULT '', address TEXT DEFAULT '', note TEXT DEFAULT '',
+  date TEXT NOT NULL, time TEXT NOT NULL, status TEXT DEFAULT 'pending',
+  created_at TEXT NOT NULL, decided_at TEXT, decided_by TEXT, appointment_id TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_bookings_center ON booking_requests(center_id, status, date);
 CREATE TABLE IF NOT EXISTS platform_admins(
   id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
   pass_hash TEXT NOT NULL, pass_salt TEXT NOT NULL, created_at TEXT NOT NULL
@@ -343,6 +350,80 @@ function defaultSettings(center) {
   };
 }
 
+/* ------------------------------------------------------------------ public booking (ولي الأمر) */
+const BOOK_STEP = 30;          /* دقائق بين كل ميعاد */
+const BOOK_DAYS = 60;          /* أقصى مدة للحجز المستقبلي */
+const BOOK_LEAD_MIN = 60;      /* أقل مهلة قبل الميعاد في نفس اليوم */
+
+function hhmmMin(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+  if (!m) return null;
+  const v = Number(m[1]) * 60 + Number(m[2]);
+  return v >= 0 && v < 1440 ? v : null;
+}
+function minHHMM(x) { return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }
+
+/* "الآن" بتوقيت القاهرة — السيرفر شغال UTC */
+function cairoNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date());
+  const o = {};
+  parts.forEach(x => { if (x.type !== 'literal') o[x.type] = x.value; });
+  return { date: o.year + '-' + o.month + '-' + o.day, min: Number(o.hour) * 60 + Number(o.minute) };
+}
+function addDaysISO(dateStr, n) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+}
+function centerSettingsPayload(centerId) {
+  const row = db.prepare("SELECT payload FROM tenant_data WHERE center_id = ? AND kind = 'settings' AND id = 'settings'").get(centerId);
+  return row ? parseJSON(row.payload, {}) : {};
+}
+function centerBookedTimes(centerId, date, excludeReqId) {
+  const taken = new Set();
+  const rows = db.prepare("SELECT payload FROM tenant_data WHERE center_id = ? AND kind = 'appointments'").all(centerId);
+  rows.forEach(r => {
+    const a = parseJSON(r.payload, null);
+    if (!a || a.date !== date || a.status === 'canceled') return;
+    const t = hhmmMin(a.time);
+    if (t != null) taken.add(t);
+  });
+  const reqs = db.prepare("SELECT id,time FROM booking_requests WHERE center_id = ? AND date = ? AND status IN ('pending','confirmed')").all(centerId, date);
+  reqs.forEach(r => { if (excludeReqId && r.id === excludeReqId) return; const t = hhmmMin(r.time); if (t != null) taken.add(t); });
+  return taken;
+}
+function centerSlots(centerId, date, excludeReqId) {
+  const s = centerSettingsPayload(centerId);
+  let start = hhmmMin(s.workStart) , end = hhmmMin(s.workEnd);
+  if (start == null) start = 600;
+  if (end == null || end <= start) end = 1200;
+  const taken = centerBookedTimes(centerId, date, excludeReqId);
+  const now = cairoNow();
+  const out = [];
+  for (let t = start; t + BOOK_STEP <= end; t += BOOK_STEP) {
+    let ok = !taken.has(t);
+    if (ok && date === now.date && t < now.min + BOOK_LEAD_MIN) ok = false;
+    out.push({ time: minHHMM(t), ok: ok });
+  }
+  return out;
+}
+function publicBookingLink(centerId) { return '/#/parent?c=' + encodeURIComponent(centerId); }
+
+/* حد بسيط ضد السبام: ٨ طلبات كل ١٠ دقايق من نفس الـIP */
+const bookRate = new Map();
+function bookRateOk(ip) {
+  const now = Date.now();
+  const hit = bookRate.get(ip) || { n: 0, until: now + 600000 };
+  if (now > hit.until) { hit.n = 0; hit.until = now + 600000; }
+  hit.n++;
+  bookRate.set(ip, hit);
+  if (bookRate.size > 5000) bookRate.clear();
+  return hit.n <= 8;
+}
+
 /* ------------------------------------------------------------------ routing */
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -394,6 +475,83 @@ async function api(req, res, url) {
     const addons = db.prepare('SELECT * FROM addons WHERE active = 1').all()
       .map(x => ({ id: x.id, code: x.code, name: x.name, description: x.description, price: x.price, currency: x.currency }));
     return send(res, 200, { plans, addons, features: FEATURES, currency: getSetting('currency', 'EGP') });
+  }
+
+  /* ---------- public booking: centers / slots / request ---------- */
+  if (p === '/api/public/centers' && method === 'GET') {
+    const rows = db.prepare("SELECT id,name,address,phones FROM centers WHERE status = 'active' ORDER BY name").all();
+    return send(res, 200, { centers: rows.map(c => ({ id: c.id, name: c.name, address: c.address || '', phones: c.phones || '' })) });
+  }
+
+  let pm = /^\/api\/public\/centers\/([\w-]+)\/slots$/.exec(p);
+  if (pm && method === 'GET') {
+    const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(pm[1]);
+    if (!center || center.status !== 'active') return fail(res, 404, 'المركز غير متاح');
+    const now = cairoNow();
+    const date = url.searchParams.get('date') || now.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(res, 400, 'التاريخ غير صحيح');
+    if (date < now.date || date > addDaysISO(now.date, BOOK_DAYS)) return fail(res, 400, 'التاريخ خارج نطاق الحجز');
+    const s = centerSettingsPayload(center.id);
+    return send(res, 200, {
+      center: { id: center.id, name: center.name, address: center.address || '', phones: center.phones || '' },
+      date: date, today: now.date, step: BOOK_STEP,
+      workStart: s.workStart || '10:00', workEnd: s.workEnd || '20:00',
+      slots: centerSlots(center.id, date)
+    });
+  }
+
+  pm = /^\/api\/public\/centers\/([\w-]+)\/bookings$/.exec(p);
+  if (pm && method === 'POST') {
+    const center = db.prepare('SELECT * FROM centers WHERE id = ?').get(pm[1]);
+    if (!center || center.status !== 'active') return fail(res, 404, 'المركز غير متاح');
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'x';
+    if (!bookRateOk(ip)) return fail(res, 429, 'حاول تاني بعد شوية');
+    const b = await readBody(req);
+    const childName = String(b.child_name || '').trim().replace(/\s+/g, ' ');
+    const phone = String(b.phone || '').replace(/[^\d+]/g, '');
+    const gov = String(b.governorate || '').trim().slice(0, 40);
+    const city = String(b.city || '').trim().slice(0, 60);
+    const addr = String(b.address || '').trim().slice(0, 160);
+    const note = String(b.note || '').trim().slice(0, 400);
+    const date = String(b.date || '').trim();
+    const time = String(b.time || '').trim();
+    if (childName.length < 2 || childName.length > 60) return fail(res, 400, 'اكتب اسم الطفل');
+    if (phone.replace(/\D/g, '').length < 8 || phone.replace(/\D/g, '').length > 15) return fail(res, 400, 'رقم الموبايل غير صحيح');
+    if (!gov) return fail(res, 400, 'اختار المحافظة');
+    if (!city) return fail(res, 400, 'اكتب المدينة أو المنطقة');
+    const now = cairoNow();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < now.date || date > addDaysISO(now.date, BOOK_DAYS)) return fail(res, 400, 'اختار تاريخ صحيح');
+    const slot = centerSlots(center.id, date).find(x => x.time === time);
+    if (!slot) return fail(res, 400, 'الميعاد ده مش متاح');
+    if (!slot.ok) return fail(res, 409, 'الميعاد ده اتحجز — اختار ميعاد تاني');
+    const dup = db.prepare("SELECT 1 FROM booking_requests WHERE center_id = ? AND phone = ? AND date = ? AND time = ? AND status IN ('pending','confirmed')").get(center.id, phone, date, time);
+    if (dup) return fail(res, 409, 'فيه طلب بنفس الرقم والميعاد بالفعل');
+    const openCount = db.prepare("SELECT count(*) AS n FROM booking_requests WHERE center_id = ? AND phone = ? AND status = 'pending'").get(center.id, phone).n;
+    if (openCount >= 3) return fail(res, 429, 'عندك ٣ طلبات مفتوحة — استنى رد المركز');
+    const id = uid('bk-');
+    db.prepare(`INSERT INTO booking_requests(id,center_id,child_name,phone,governorate,city,address,note,date,time,status,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?, 'pending', ?)`)
+      .run(id, center.id, childName, phone, gov, city, addr, note, date, time, nowISO());
+    return send(res, 200, {
+      ok: true,
+      booking: {
+        id: id, ref: id.slice(3, 11).toUpperCase(), status: 'pending', date: date, time: time,
+        child_name: childName, center: { id: center.id, name: center.name, address: center.address || '', phones: center.phones || '' }
+      }
+    });
+  }
+
+  pm = /^\/api\/public\/bookings\/([\w-]+)$/.exec(p);
+  if (pm && method === 'GET') {
+    const r = db.prepare('SELECT * FROM booking_requests WHERE id = ?').get(pm[1]);
+    if (!r) return fail(res, 404, 'الطلب غير موجود');
+    const c = db.prepare('SELECT id,name,address,phones FROM centers WHERE id = ?').get(r.center_id);
+    return send(res, 200, {
+      booking: {
+        id: r.id, status: r.status, date: r.date, time: r.time, child_name: r.child_name,
+        center: c ? { id: c.id, name: c.name, address: c.address || '', phones: c.phones || '' } : null
+      }
+    });
   }
 
   if (p === '/api/auth/register' && method === 'POST') {
@@ -488,8 +646,60 @@ async function api(req, res, url) {
       user: publicUser(user), center: publicCenter(center), features, locked,
       plan: sub ? { id: sub.plan_id, code: sub.plan_code, name: sub.plan_name, price: sub.plan_price, status: sub.status, ends: sub.current_period_end } : null,
       addons: centerAddons(center.id).map(a => ({ id: a.addon_id, name: a.name, code: a.code })),
-      data, rev: center.rev, currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0)
+      data, rev: center.rev, currency: getSetting('currency', 'EGP'), trial_days: getSetting('trial_days', 0),
+      bookings_pending: db.prepare("SELECT count(*) AS n FROM booking_requests WHERE center_id = ? AND status = 'pending'").get(center.id).n
     });
+  }
+
+  /* ---------- center: طلبات الحجز من أولياء الأمور ---------- */
+  if (p === '/api/bookings' && method === 'GET') {
+    if (!centerFeatures(center).includes('booking')) return fail(res, 403, 'الحجز ضمن الاشتراك');
+    const rows = db.prepare('SELECT * FROM booking_requests WHERE center_id = ? ORDER BY created_at DESC LIMIT 300').all(center.id);
+    return send(res, 200, {
+      requests: rows.map(r => ({
+        id: r.id, ref: r.id.slice(3, 11).toUpperCase(), child_name: r.child_name, phone: r.phone,
+        governorate: r.governorate || '', city: r.city || '', address: r.address || '', note: r.note || '',
+        date: r.date, time: r.time, status: r.status, created_at: r.created_at,
+        decided_at: r.decided_at || null, appointment_id: r.appointment_id || null
+      })),
+      link: publicBookingLink(center.id),
+      center: { id: center.id, name: center.name }
+    });
+  }
+
+  if (p === '/api/bookings/decide' && method === 'POST') {
+    if (['owner', 'manager', 'reception'].indexOf(user.role) < 0) return fail(res, 403, 'مش صلاحيتك تأكيد طلبات الحجز');
+    if (!centerFeatures(center).includes('booking')) return fail(res, 403, 'الحجز ضمن الاشتراك');
+    if (center.status !== 'active') return fail(res, 403, 'المركز موقوف');
+    const b = await readBody(req);
+    const action = String(b.action || '');
+    if (['confirm', 'reject'].indexOf(action) < 0) return fail(res, 400, 'إجراء غير معروف');
+    const r = db.prepare('SELECT * FROM booking_requests WHERE id = ? AND center_id = ?').get(String(b.id || ''), center.id);
+    if (!r) return fail(res, 404, 'الطلب غير موجود');
+    if (r.status !== 'pending') return fail(res, 409, 'الطلب ده اتحسم قبل كده');
+    if (action === 'reject') {
+      db.prepare("UPDATE booking_requests SET status='rejected', decided_at=?, decided_by=? WHERE id=?").run(nowISO(), user.id, r.id);
+      db.prepare('UPDATE centers SET rev = rev + 1 WHERE id = ?').run(center.id);
+      return send(res, 200, { ok: true, status: 'rejected' });
+    }
+    /* تأكيد: لازم الميعاد يكون فاضي لسه */
+    const slot = centerSlots(center.id, r.date, r.id).find(x => x.time === r.time);
+    if (!slot || !slot.ok) return fail(res, 409, 'الميعاد ده بقى مشغول — غيّره من المواعيد أو ارفض الطلب');
+    const apptId = uid('apt-');
+    const appt = {
+      id: apptId, patientId: '', guestName: r.child_name, guestPhone: r.phone,
+      guestGovernorate: r.governorate || '', guestCity: r.city || '', guestAddress: r.address || '',
+      date: r.date, time: r.time, type: 'جلسة أولى', staffId: '', fee: 0, status: 'booked',
+      notes: r.note || '', source: 'parent-booking', bookingId: r.id,
+      createdAt: nowISO(), updatedAt: nowISO()
+    };
+    db.prepare(`INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)
+                ON CONFLICT(center_id,kind,id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at`)
+      .run(center.id, 'appointments', apptId, JSON.stringify(appt), nowISO());
+    db.prepare("UPDATE booking_requests SET status='confirmed', decided_at=?, decided_by=?, appointment_id=? WHERE id=?")
+      .run(nowISO(), user.id, apptId, r.id);
+    db.prepare('UPDATE centers SET rev = rev + 1 WHERE id = ?').run(center.id);
+    return send(res, 200, { ok: true, status: 'confirmed', appointment_id: apptId });
   }
 
   if (p === '/api/data' && method === 'PUT') {

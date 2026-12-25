@@ -413,6 +413,45 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .plancard.featured{border-color:var(--accent)}
 .plancard.featured .pc-name{color:var(--accent-ink)}
 .ps-b{background:var(--accent);color:#fff}
+
+/* ===== حجز ولي الأمر (صفحة عامة بدون دخول) ===== */
+.pbpage{min-height:100vh;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 24px;display:flex;justify-content:center}
+.pbwrap{width:100%;max-width:460px;display:flex;flex-direction:column;gap:12px}
+.pbhead{background:linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%);color:#fff;border-radius:20px;padding:18px 16px;text-align:center;box-shadow:var(--shadow)}
+.pbhead-logo{width:64px;height:64px;margin:0 auto 8px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:6px}
+.pbhead-logo img{width:100%;height:100%;object-fit:contain;display:block}
+.pbhead-t{font-size:19px;font-weight:800}
+.pbhead-c{font-size:14px;font-weight:700;opacity:.95;margin-top:2px}
+.pbhead-s{font-size:12px;opacity:.85;margin-top:2px}
+.pbcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.pbcard .field{margin-bottom:12px}
+.pbstep{font-size:13px;font-weight:800;color:var(--brand-dark);margin-bottom:10px}
+.pbdays{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pbdays::-webkit-scrollbar{display:none}
+.pbday{flex:0 0 auto;width:58px;padding:8px 0;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.pbday-w{font-size:10.5px;color:var(--muted)}
+.pbday-n{font-size:16px;font-weight:800;color:var(--ink)}
+.pbday-m{font-size:10px;color:var(--muted)}
+.pbday.on{background:var(--brand);border-color:var(--brand)}
+.pbday.on .pbday-w,.pbday.on .pbday-n,.pbday.on .pbday-m{color:#fff}
+.pbslots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbslot{padding:9px 0;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.pbslot.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pbslot.off{background:var(--line-2);color:var(--muted-light);border-color:var(--line-2);text-decoration:line-through;cursor:not-allowed}
+.pbdone{text-align:center}
+.pbok{width:56px;height:56px;border-radius:50%;background:var(--ok-bg);color:var(--ok);font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:4px auto 10px}
+.pbdone-t{font-size:18px;font-weight:800;color:var(--brand-dark)}
+.pbdone .kv{text-align:right}
+.pbnote{font-size:11.5px;color:var(--muted);text-align:center}
+
+/* ===== طلبات الحجز في الداشبورد ===== */
+.bk-tabs{display:flex;gap:6px;margin:12px 0;background:var(--line-2);padding:4px;border-radius:12px}
+.bk-tab{flex:1;padding:8px 4px;border:0;background:transparent;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.bk-tab.on{background:#fff;color:var(--brand-dark);box-shadow:var(--shadow)}
+.bk-n{background:var(--accent);color:#fff;border-radius:20px;padding:0 5px;font-size:10.5px;margin-inline-start:2px}
+.linkbox{background:var(--line-2);border:1px dashed var(--line-strong);border-radius:10px;padding:8px 10px;font-size:11.5px;word-break:break-all;color:var(--ink-2)}
+.booknote{margin-top:6px;background:var(--line-2);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--ink-2)}
+.bookbanner{display:flex;gap:10px;align-items:center;width:100%;border:1px solid var(--line);background:var(--card);padding:12px;border-radius:var(--r);box-shadow:var(--shadow);cursor:pointer}
 </style>
 </head>
 <body>
@@ -527,7 +566,7 @@ function initials(name) {
 /* ---------- session state ---------- */
 const state = {
   user: null, center: null, features: [], plan: null, addons: [],
-  locked: false, currency: 'ج.م', admin: null, sync: 'saved'
+  locked: false, currency: 'ج.م', admin: null, sync: 'saved', pendingBookings: 0
 };
 const FEATURE_LABELS = {
   patients: 'ملفات المرضى', booking: 'المواعيد والحجز', assessments: 'التقييم والمقاييس',
@@ -537,14 +576,15 @@ const FEATURE_LABELS = {
 const VIEW_FEATURE = {
   patients: 'patients', patient: 'patients', appointments: 'booking', sessions: 'sessions',
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
-  scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments'
+  scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
+  bookings: 'booking'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'settings'],
-  reception: ['home', 'patients', 'patient', 'appointments', 'sessions', 'accounts', 'settings']
+  reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'settings']
 };
 function hasFeature(f) { return state.features.indexOf(f) > -1; }
 function viewFeature(name) { return VIEW_FEATURE[name] || null; }
@@ -698,6 +738,9 @@ function patientOf(id) { return byId(db.patients, id); }
 function staffOf(id) { return byId(db.staff, id); }
 function staffName(id) { const s = staffOf(id); return s ? s.name : '—'; }
 function patientName(id) { const p = patientOf(id); return p ? p.name : 'مريض محذوف'; }
+/* موعد ممكن يكون لمريض مسجّل أو لطفل جاي من صفحة حجز ولي الأمر */
+function apptName(a) { const p = a && patientOf(a.patientId); return p ? p.name : ((a && a.guestName) || 'مريض محذوف'); }
+function apptIsGuest(a) { return !!(a && !a.patientId && a.guestName); }
 function activeStaff() { return db.staff.filter(s => !s.archived); }
 
 /* ---------- ledger ---------- */
@@ -1036,6 +1079,12 @@ VIEWS.home = function () {
       '<button class="qa-btn" data-act="newPayment">' + I.cash + '<span>تسجيل دفعة</span></button>' +
     '</div></div>' +
 
+    ((state.pendingBookings || 0) > 0 ? '<div class="sec"><button class="card bookbanner" data-act="go" data-h="#/bookings">' +
+      '<div class="av" style="background:var(--accent-soft);color:var(--accent-ink)">' + I.cal + '</div>' +
+      '<div style="flex:1;min-width:0;text-align:right"><div style="font-weight:700">' + state.pendingBookings + ' طلب حجز جديد</div>' +
+      '<div class="sm dim">من صفحة حجز أولياء الأمور — محتاج تأكيد</div></div>' +
+      '<div class="item-end">' + I.fwd + '</div></button></div>' : '') +
+
     '<div class="sec"><div class="sec-head"><div class="sec-title">مواعيد النهارده</div>' +
       '<button class="sec-more" data-act="go" data-h="#/appointments">كل المواعيد ←</button></div>' +
       (appts.length ? '<div class="list">' + appts.map(a => apptItem(a)).join('') + '</div>'
@@ -1184,7 +1233,7 @@ function apptFullItem(a) {
     '<div class="av" style="flex-direction:column;gap:0;font-size:11px;line-height:1.15">' +
       '<span class="num" style="font-size:11.5px;font-weight:800">' + fmtDateShort(a.date).split(' ')[0] + ' ' + fmtDateShort(a.date).split(' ')[1] + '</span>' +
       '<span class="num" style="font-size:10.5px;color:var(--muted)">' + fmtTime(a.time) + '</span></div>' +
-    '<div class="item-main"><div class="item-t">' + esc(patientName(a.patientId)) + '</div>' +
+    '<div class="item-main"><div class="item-t">' + esc(apptName(a)) + '</div>' +
       '<div class="item-s"><span>' + esc(a.type || 'جلسة') + '</span>' + (a.staffId ? '<span>· ' + esc(staffName(a.staffId)) + '</span>' : '') + '</div></div>' +
     '<div class="item-end">' + apptChip(a.status) + '</div></button>';
 }
@@ -1239,7 +1288,6 @@ VIEWS.appointments = function (r) {
 FAB.appointments = () => '<button class="fab" data-act="newAppt" aria-label="حجز موعد">' + I.plus + '</button>';
 
 function apptCard(a) {
-  const p = patientOf(a.patientId);
   const canAct = a.status === 'booked';
   return '<div class="card" style="padding:12px">' +
     '<div style="display:flex;gap:10px;align-items:center">' +
@@ -1247,8 +1295,9 @@ function apptCard(a) {
         '<span class="num" style="font-size:11.5px;font-weight:800">' + fmtTime(a.time) + '</span>' +
       '</div>' +
       '<div style="flex:1;min-width:0">' +
-        '<div style="font-weight:700;font-size:14.5px">' + esc(p ? p.name : 'مريض محذوف') + '</div>' +
+        '<div style="font-weight:700;font-size:14.5px">' + esc(apptName(a)) + '</div>' +
         '<div class="item-s"><span>' + esc(a.type || 'جلسة') + '</span>' +
+          (apptIsGuest(a) ? '<span>· من صفحة الحجز</span>' : '') +
           (a.staffId ? '<span>· ' + esc(staffName(a.staffId)) + '</span>' : '') +
           (a.fee ? '<span>· ' + money(a.fee) + '</span>' : '') + '</div>' +
       '</div>' +
@@ -1384,7 +1433,10 @@ function apptSheet(a) {
     title: 'تفاصيل الموعد',
     body:
       '<div class="card" style="box-shadow:none;background:#fff">' +
-        '<div class="kv"><div class="kv-k">المريض</div><div class="kv-v">' + esc(p ? p.name : '—') + '</div></div>' +
+        '<div class="kv"><div class="kv-k">المريض</div><div class="kv-v">' + esc(p ? p.name : (a.guestName || '—')) + '</div></div>' +
+        (a.guestPhone ? '<div class="kv"><div class="kv-k">موبايل ولي الأمر</div><div class="kv-v"><a href="tel:' + esc(a.guestPhone) + '" dir="ltr">' + esc(a.guestPhone) + '</a></div></div>' : '') +
+        (a.guestGovernorate || a.guestCity || a.guestAddress ? '<div class="kv"><div class="kv-k">العنوان</div><div class="kv-v">' +
+          esc([a.guestGovernorate, a.guestCity, a.guestAddress].filter(Boolean).join(' · ')) + '</div></div>' : '') +
         '<div class="kv"><div class="kv-k">التاريخ</div><div class="kv-v">' + fmtDate(a.date) + '</div></div>' +
         '<div class="kv"><div class="kv-k">الساعة</div><div class="kv-v">' + fmtTime(a.time) + '</div></div>' +
         '<div class="kv"><div class="kv-k">الأخصائي</div><div class="kv-v">' + esc(a.staffId ? staffName(a.staffId) : '—') + '</div></div>' +
@@ -2484,6 +2536,7 @@ onAct('menu', () => {
     { h: '#/home', t: 'الرئيسية', i: 'home', v: 'home' },
     { h: '#/patients', t: 'ملفات المرضى', i: 'users', v: 'patients' },
     { h: '#/appointments', t: 'المواعيد والحجز', i: 'cal', v: 'appointments' },
+    { h: '#/bookings', t: 'طلبات الحجز', i: 'cal', v: 'bookings' },
     { h: '#/sessions', t: 'الجلسات والحضور', i: 'notes', v: 'sessions' },
     { h: '#/accounts', t: 'الحسابات والمدفوعات', i: 'cash', v: 'accounts' },
     { h: '#/scales', t: 'المقاييس والتقييمات', i: 'chart', v: 'scales' },
@@ -2663,6 +2716,7 @@ function applyBootstrap(boot) {
   state.plan = boot.plan || null;
   state.addons = boot.addons || [];
   state.locked = !!boot.locked;
+  state.pendingBookings = Number(boot.bookings_pending || 0);
   state.currency = boot.currency || 'ج.م';
   db = Object.assign(defaultDB(), boot.data || {});
   db.settings = Object.assign(defaultDB().settings, (boot.data && boot.data.settings) || {});
@@ -2747,22 +2801,210 @@ function authShell() {
   }
 }
 
-/* محجوز: حجز ولي الأمر — المحتوى لسه بيتحدد من جابر */
-function parentPage() {
-  return '<div class="lgpage">' +
-    '<h1 class="lg-title">حجز ولي الأمر</h1>' +
-    '<div class="lg-gap"></div>' +
-    '<div class="lg-plate"><img src="/icons/splash-logo.png" alt="قادرون باختلاف"></div>' +
-    '<div class="lg-form" style="text-align:center">' +
-      '<div class="empty" style="padding:6px 0 14px">' + I.cal +
-        '<div style="font-weight:700;color:var(--ink);margin-top:6px">الشاشة دي لسه بتتبني</div>' +
-        '<div class="sm dim" style="margin-top:4px">محتواها هيحدده المركز، وهنعلن هنا أول ما تجهز.</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="lg-alt"><a href="#/login">دخول المركز</a><span>·</span><a href="#/register">سجّل مركزك</a><span>·</span><a href="#/landing">رجوع للمنصة</a></div>' +
-    '<div class="lg-foot">منصة مراكز التأهيل</div>' +
+/* ================= حجز ولي الأمر (صفحة عامة، بدون تسجيل دخول) ================= */
+const PB = {
+  centers: null, centerId: '', center: null, today: '', date: '', days: [],
+  slots: null, slot: '', workStart: '', workEnd: '', done: null, err: '', busy: false,
+  form: { child_name: '', phone: '', governorate: '', city: '', address: '', note: '' }
+};
+
+/* بنحفظ اللي المستخدم كتبه قبل أي إعادة رسم */
+function pbCapture() {
+  const f = document.getElementById('pbForm');
+  if (!f) return;
+  Array.from(f.elements).forEach(el => { if (el.name) PB.form[el.name] = el.value; });
+}
+const pv = k => esc(PB.form[k] || '');
+function pbGovOptions(sel) {
+  return '<option value="">— اختار المحافظة —</option>' + GOVS.map(g =>
+    '<option value="' + esc(g) + '"' + (g === sel ? ' selected' : '') + '>' + esc(g) + '</option>').join('');
+}
+
+const GOVS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية', 'الدقهلية', 'البحيرة', 'المنوفية',
+  'الغربية', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس', 'شمال سيناء', 'جنوب سيناء',
+  'بني سويف', 'الفيوم', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر',
+  'الوادي الجديد', 'مطروح'];
+
+function pbDays(today) {
+  const out = [];
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(today, i);
+    out.push({ d: d, wd: parseYmd(d).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short' }), day: Number(d.slice(8)), mon: parseYmd(d).toLocaleDateString('ar-EG-u-nu-latn', { month: 'short' }) });
+  }
+  return out;
+}
+
+async function pbBoot(preset) {
+  if (PB.busy) return;
+  PB.busy = true;
+  try {
+    const list = await API.get('/api/public/centers');
+    PB.centers = list.centers || [];
+    const want = String(preset || '');
+    PB.centerId = PB.centers.some(c => c.id === want) ? want : (PB.centers[0] ? PB.centers[0].id : '');
+    await pbSlots();
+    /* أول ما الصفحة تفتح: لو النهارده مفيش مواعيد فاضية، نروح لأول يوم فيه مواعيد */
+    for (let i = 0; i < 7 && PB.slots && !PB.slots.some(s => s.ok); i++) {
+      PB.date = addDays(PB.date, 1);
+      await pbSlots();
+    }
+  } catch (e) { PB.err = e.message || 'مش قادر أحمّل المراكز'; }
+  PB.busy = false;
+  render();
+}
+
+async function pbSlots() {
+  if (!PB.centerId) { PB.slots = []; return; }
+  try {
+    const q = '/api/public/centers/' + encodeURIComponent(PB.centerId) + '/slots' + (PB.date ? '?date=' + encodeURIComponent(PB.date) : '');
+    const d = await API.get(q);
+    PB.center = d.center; PB.today = d.today; PB.date = d.date;
+    PB.workStart = d.workStart; PB.workEnd = d.workEnd;
+    PB.slots = d.slots || [];
+    PB.days = pbDays(d.today);
+    if (PB.slot && !PB.slots.some(s => s.time === PB.slot && s.ok)) PB.slot = '';
+    PB.err = '';
+  } catch (e) { PB.err = e.message; PB.slots = []; }
+}
+
+function pbShell(inner) {
+  return '<div class="pbpage"><div class="pbwrap">' + inner +
+    '<div class="lg-foot" style="padding-top:18px">منصة مراكز التأهيل · <a href="#/login">دخول المركز</a></div>' +
+  '</div></div>';
+}
+
+function pbHead() {
+  const c = PB.center || {};
+  return '<div class="pbhead">' +
+    '<div class="pbhead-logo"><img src="/icons/splash-logo.png" alt=""></div>' +
+    '<div class="pbhead-t">حجز موعد لطفلك</div>' +
+    '<div class="pbhead-c">' + esc(c.name || '') + '</div>' +
+    (c.address || c.phones ? '<div class="pbhead-s">' + esc(c.address || '') + (c.address && c.phones ? ' · ' : '') + esc(c.phones || '') + '</div>' : '') +
   '</div>';
 }
+
+function pbDoneHTML(b) {
+  return pbHead() +
+    '<div class="pbcard pbdone">' +
+      '<div class="pbok">✓</div>' +
+      '<div class="pbdone-t">تم إرسال طلب الحجز</div>' +
+      '<p class="sm dim" style="margin:6px 0 14px">المركز هيشوف الطلب ويأكده، وهيتواصل معاك على ' + esc(b.phone || '') + '. لو الميعاد مش متاح هيرشحوا ميعاد تاني.</p>' +
+      '<div class="kv"><div class="kv-k">رقم الطلب</div><div class="kv-v mono" dir="ltr">' + esc(b.ref || '') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">اسم الطفل</div><div class="kv-v">' + esc(b.child_name || '') + '</div></div>' +
+      '<div class="kv"><div class="kv-k">الميعاد</div><div class="kv-v">' + fmtDate(b.date) + ' — ' + fmtTime(b.time) + '</div></div>' +
+      '<div class="kv"><div class="kv-k">الحالة</div><div class="kv-v"><span class="chip warn">في انتظار تأكيد المركز</span></div></div>' +
+      (b.center && (b.center.address || b.center.phones) ?
+        '<div class="kv"><div class="kv-k">المركز</div><div class="kv-v">' + esc(b.center.name || '') +
+        (b.center.phones ? ' · <a href="tel:' + esc(b.center.phones.split(/[،,\/]/)[0].trim()) + '" dir="ltr">' + esc(b.center.phones) + '</a>' : '') + '</div></div>' : '') +
+    '</div>' +
+    '<button class="btn btn-ghost btn-block mt12" data-act="pbReset">حجز طلب تاني</button>';
+}
+
+function parentPage() {
+  const preset = route.params.c || '';
+  if (!PB.centers) { if (!PB.busy) pbBoot(preset); return pbShell('<div class="card center dim" style="margin-top:40px">بيتحمّل…</div>'); }
+  if (PB.done) return pbShell(pbDoneHTML(PB.done));
+  if (!PB.centers.length) {
+    return pbShell('<div class="card center" style="margin-top:40px"><div style="font-weight:800">مفيش مراكز متاحة للحجز دلوقتي</div>' +
+      '<p class="sm dim mt8">جرّب تاني بعد شوية أو كلّم المركز على التليفون.</p></div>');
+  }
+
+  const multi = PB.centers.length > 1;
+  const slots = PB.slots || [];
+  const anySlot = slots.some(s => s.ok);
+
+  return pbShell(
+    pbHead() +
+    (multi ?
+      '<div class="pbcard"><div class="pbstep">المركز</div>' +
+        '<select class="inp" id="pbCenter">' + PB.centers.map(c =>
+          '<option value="' + esc(c.id) + '"' + (c.id === PB.centerId ? ' selected' : '') + '>' + esc(c.name) + (c.address ? ' — ' + esc(c.address) : '') + '</option>').join('') +
+        '</select></div>' : '') +
+
+    '<div class="pbcard"><div class="pbstep">اختار اليوم</div>' +
+      '<div class="pbdays">' + PB.days.map(x =>
+        '<button type="button" class="pbday' + (x.d === PB.date ? ' on' : '') + '" data-act="pbDay" data-d="' + x.d + '">' +
+          '<span class="pbday-w">' + esc(x.wd) + '</span><span class="pbday-n num">' + x.day + '</span><span class="pbday-m">' + esc(x.mon) + '</span>' +
+        '</button>').join('') + '</div></div>' +
+
+    '<div class="pbcard"><div class="pbstep">اختار الميعاد</div>' +
+      (PB.err ? '<div class="banner">' + esc(PB.err) + '</div>' : '') +
+      (PB.slots === null ? '<div class="sm dim">بيتحمّل…</div>' :
+        (anySlot ?
+          '<div class="pbslots">' + slots.map(s =>
+            '<button type="button" class="pbslot' + (s.ok ? '' : ' off') + (s.time === PB.slot ? ' on' : '') + '"' +
+            (s.ok ? ' data-act="pbSlot" data-t="' + s.time + '"' : ' disabled') + '>' + fmtTime(s.time) + '</button>').join('') + '</div>'
+          : '<div class="sm dim">مفيش مواعيد فاضية في اليوم ده — جرّب يوم تاني.</div>')) +
+      (PB.workStart ? '<div class="hint" style="margin-top:8px">مواعيد العمل: ' + fmtTime(PB.workStart) + ' — ' + fmtTime(PB.workEnd) + '</div>' : '') +
+    '</div>' +
+
+    '<form class="pbcard" id="pbForm" novalidate>' +
+      '<div class="pbstep">بيانات الطفل</div>' +
+      '<div class="field"><label>اسم الطفل <span class="req">*</span></label>' +
+        '<input class="inp" name="child_name" required maxlength="60" placeholder="اسم الطفل" value="' + pv('child_name') + '"></div>' +
+      '<div class="field"><label>رقم الموبايل <span class="req">*</span></label>' +
+        '<input class="inp" name="phone" type="tel" dir="ltr" inputmode="tel" required placeholder="01xxxxxxxxx" value="' + pv('phone') + '"></div>' +
+      '<div class="field"><label>المحافظة <span class="req">*</span></label>' +
+        '<select class="inp" name="governorate" required>' + pbGovOptions(PB.form.governorate) + '</select></div>' +
+      '<div class="field"><label>المدينة / المنطقة <span class="req">*</span></label>' +
+        '<input class="inp" name="city" required maxlength="60" placeholder="مثال: بلقاس" value="' + pv('city') + '"></div>' +
+      '<div class="field"><label>العنوان التفصيلي <span class="dim">(اختياري)</span></label>' +
+        '<input class="inp" name="address" maxlength="160" placeholder="الشارع، علامة مميزة" value="' + pv('address') + '"></div>' +
+      '<div class="field"><label>ملاحظات <span class="dim">(اختياري)</span></label>' +
+        '<textarea class="inp" name="note" rows="3" maxlength="400" placeholder="سن الطفل، المشكلة، أي حاجة تفيد المركز">' + pv('note') + '</textarea></div>' +
+      '<p class="err" id="pbErr"></p>' +
+      '<button class="btn btn-accent btn-block" type="submit"' + (anySlot ? '' : ' disabled') + '>إرسال طلب الحجز</button>' +
+      '<p class="sm dim" style="margin:10px 0 0;text-align:center">الطلب بيوصل للمركز وهو اللي بيأكد الميعاد. مفيش دفع هنا.</p>' +
+    '</form>' +
+
+    '<div class="pbnote">بياناتك بتوصل للمركز بس، ومش بتظهر لأي حد تاني.</div>'
+  );
+}
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el && el.id === 'pbCenter') {
+    PB.centerId = el.value; PB.date = ''; PB.slot = ''; PB.slots = null;
+    pbSlots().then(() => render());
+  }
+});
+
+onAct('pbDay', el => {
+  pbCapture();
+  PB.date = el.dataset.d; PB.slot = ''; PB.slots = null; render();
+  pbSlots().then(() => render());
+});
+onAct('pbSlot', el => { pbCapture(); PB.slot = el.dataset.t; render(); });
+onAct('pbReset', () => { PB.done = null; PB.slot = ''; render(); window.scrollTo(0, 0); });
+
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (!f || f.id !== 'pbForm') return;
+  e.preventDefault();
+  const errEl = document.getElementById('pbErr');
+  const btn = f.querySelector('button[type=submit]');
+  const fail = m => { if (errEl) { errEl.textContent = m; errEl.classList.add('on'); } };
+  const vals = {};
+  Array.from(f.elements).forEach(el => { if (el.name) vals[el.name] = el.value; });
+  if (!PB.slot) return fail('اختار الميعاد الأول');
+  if (!String(vals.child_name || '').trim()) return fail('اكتب اسم الطفل');
+  if (String(vals.phone || '').replace(/\D/g, '').length < 8) return fail('رقم الموبايل غير صحيح');
+  if (!vals.governorate) return fail('اختار المحافظة');
+  if (!String(vals.city || '').trim()) return fail('اكتب المدينة أو المنطقة');
+  if (btn) { btn.disabled = true; btn.textContent = 'بيتبعت…'; }
+  try {
+    const r = await API.post('/api/public/centers/' + encodeURIComponent(PB.centerId) + '/bookings',
+      Object.assign({}, vals, { date: PB.date, time: PB.slot }));
+    PB.done = Object.assign({ phone: vals.phone }, r.booking);
+    PB.slot = '';
+    PB.form = { child_name: '', phone: '', governorate: '', city: '', address: '', note: '' };
+    render(); window.scrollTo(0, 0);
+  } catch (err) {
+    fail(err.message);
+    if (btn) { btn.disabled = false; btn.textContent = 'إرسال طلب الحجز'; }
+    if (err.status === 409 || err.status === 400) { PB.slot = ''; pbSlots().then(() => render()); }
+  }
+});
 
 function priceLabel(p) {
   if (p.price == null) return '<span class="price-none">السعر يُحدد قريبًا</span>';
@@ -3345,6 +3587,123 @@ onAct('adminEditSettings', () => {
       try { await API.post('/api/admin/settings', v); toast('تم الحفظ', 'ok'); reloadAdmin(); }
       catch (e) { return e.message; }
     }
+  });
+});
+
+
+/* ===== 10-bookings.js ===== */
+/* ================= طلبات الحجز (من صفحة ولي الأمر) ================= */
+'use strict';
+
+const BK = { tab: 'pending' };
+
+function bookChip(status) {
+  if (status === 'confirmed') return '<span class="chip ok">مؤكد</span>';
+  if (status === 'rejected') return '<span class="chip mute">مرفوض</span>';
+  return '<span class="chip warn">في الانتظار</span>';
+}
+
+function bookURL(link) {
+  const base = location.origin + '/';
+  return base.replace(/\/$/, '') + (link || '');
+}
+
+function bookCard(r) {
+  const place = [r.governorate, r.city, r.address].filter(Boolean).join(' · ');
+  return '<div class="card" style="padding:12px">' +
+    '<div style="display:flex;gap:10px;align-items:flex-start">' +
+      '<div class="av" style="background:var(--brand-tint);color:var(--brand-dark)">' + esc(initials(r.child_name)) + '</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:700;font-size:14.5px">' + esc(r.child_name) +
+          ' <span class="sm dim mono" dir="ltr">#' + esc(r.ref || '') + '</span></div>' +
+        '<div class="item-s"><span>' + fmtDateShort(r.date) + '</span><span>· ' + fmtTime(r.time) + '</span>' +
+          (r.governorate ? '<span>· ' + esc(r.governorate) + '</span>' : '') + '</div>' +
+        '<div class="sm" style="margin-top:5px"><a href="tel:' + esc(r.phone) + '" dir="ltr">' + esc(r.phone) + '</a></div>' +
+        (place ? '<div class="sm dim">' + esc(place) + '</div>' : '') +
+        (r.note ? '<div class="booknote">' + esc(r.note) + '</div>' : '') +
+      '</div>' +
+      '<div>' + bookChip(r.status) + '</div>' +
+    '</div>' +
+    (r.status === 'pending' ?
+      '<div class="btn-row mt8">' +
+        '<button class="btn btn-sm btn-ok" data-act="bookDecide" data-id="' + esc(r.id) + '" data-a="confirm">' + I.check + 'تأكيد الميعاد</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="bookDecide" data-id="' + esc(r.id) + '" data-a="reject">رفض</button>' +
+      '</div>'
+      : (r.status === 'confirmed' && r.date ?
+        '<div class="btn-row mt8"><button class="btn btn-sm btn-ghost" data-act="go" data-h="#/appointments?d=' + esc(r.date) + '">' + I.cal + 'في جدول المواعيد</button></div>' : '')) +
+  '</div>';
+}
+
+VIEWS.bookings = function () {
+  const data = ensureCache('bookings', () => API.get('/api/bookings'));
+  if (!data) return '<div class="card center dim">بيتحمّل…</div>';
+  if (data.error) return '<div class="card">' + esc(data.error) + '</div>';
+
+  const all = data.requests || [];
+  const counts = {
+    pending: all.filter(r => r.status === 'pending').length,
+    confirmed: all.filter(r => r.status === 'confirmed').length,
+    rejected: all.filter(r => r.status === 'rejected').length
+  };
+  const list = all.filter(r => r.status === BK.tab);
+  const url = bookURL(data.link);
+  const tabBtn = (k, t) => '<button class="bk-tab' + (BK.tab === k ? ' on' : '') + '" data-act="bookTab" data-t="' + k + '">' + t +
+    (counts[k] ? ' <span class="bk-n">' + counts[k] + '</span>' : '') + '</button>';
+
+  return '' +
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:6px">لينك الحجز لأولياء الأمور</div>' +
+      '<p class="sm dim" style="margin:0 0 8px">ابعت اللينك ده لأي ولي أمر — بيفتح صفحة الحجز على مركزك من غير تسجيل دخول، والطلب بيوصلك هنا.</p>' +
+      '<div class="linkbox" dir="ltr">' + esc(url) + '</div>' +
+      '<div class="btn-row mt8">' +
+        '<button class="btn btn-sm btn-primary" data-act="copyBookLink" data-url="' + esc(url) + '">' + I.upload + 'نسخ اللينك</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="openBookLink" data-url="' + esc(url) + '">فتح الصفحة</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="bk-tabs">' + tabBtn('pending', 'في الانتظار') + tabBtn('confirmed', 'مؤكد') + tabBtn('rejected', 'مرفوض') + '</div>' +
+
+    (list.length ? '<div class="list">' + list.map(bookCard).join('') + '</div>'
+      : emptyHTML('cal', BK.tab === 'pending' ? 'مفيش طلبات جديدة' : BK.tab === 'confirmed' ? 'مفيش طلبات مؤكدة' : 'مفيش طلبات مرفوضة',
+        BK.tab === 'pending' ? 'لما ولي أمر يحجز من اللينك، الطلب هيظهر هنا' : 'الطلبات اللي اتأكدت أو اترفضت هتظهر هنا',
+        BK.tab === 'pending' ? '<button class="btn btn-primary btn-sm" data-act="copyBookLink" data-url="' + esc(url) + '">انسخ لينك الحجز</button>' : ''));
+};
+
+onAct('bookTab', el => { BK.tab = el.dataset.t || 'pending'; render(); });
+
+onAct('copyBookLink', async el => {
+  const url = el.dataset.url || '';
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url);
+    else {
+      const t = document.createElement('textarea');
+      t.value = url; document.body.appendChild(t); t.select();
+      document.execCommand('copy'); t.remove();
+    }
+    toast('اتنسخ اللينك', 'ok');
+  } catch (e) { toast('مش قادر أنسخ — حدد اللينك بإيدك', 'bad'); }
+});
+
+onAct('openBookLink', el => { window.open(el.dataset.url || '#/parent', '_blank'); });
+
+onAct('bookDecide', el => {
+  const id = el.dataset.id, action = el.dataset.a;
+  const go2 = async () => {
+    try {
+      await API.post('/api/bookings/decide', { id: id, action: action });
+      clearCache(['bookings']);
+      BK.tab = action === 'confirm' ? 'confirmed' : 'rejected';
+      await refreshSession();
+      toast(action === 'confirm' ? 'اتأكد الميعاد وانضاف للجدول' : 'الطلب اترفض', action === 'confirm' ? 'ok' : '');
+      render();
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+  if (action === 'confirm') return go2();
+  confirmSheet({
+    title: 'رفض طلب الحجز',
+    body: 'الطلب هيتشال من قائمة الانتظار ومش هيتضاف للمواعيد. ولي الأمر مش هيوصله إشعار تلقائي — لو عايز تطمنه اتصل بيه.',
+    okText: 'رفض الطلب', danger: true,
+    onOk: go2
   });
 });
 </script>
