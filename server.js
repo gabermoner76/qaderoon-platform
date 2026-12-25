@@ -408,26 +408,10 @@ async function api(req, res, url) {
     if (password.length < 6) return fail(res, 400, 'كلمة السر ٦ حروف على الأقل');
     if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return fail(res, 409, 'الإيميل مستخدم بالفعل');
 
-    const centerId = uid('ctr-');
-    const userId = uid('usr-');
-    const createdAt = nowISO();
-    db.prepare('INSERT INTO centers(id,name,slug,address,phones,status,created_at) VALUES(?,?,?,?,?,?,?)')
-      .run(centerId, name, centerId.slice(-8), String(b.address || ''), String(b.phones || ''), 'active', createdAt);
-    const { salt, hash } = hashPassword(password);
-    db.prepare('INSERT INTO users(id,center_id,name,email,phone,role,pass_hash,pass_salt,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-      .run(userId, centerId, person, email, String(b.phone || ''), 'owner', hash, salt, 1, createdAt);
-    const free = db.prepare("SELECT id FROM plans WHERE code = 'free'").get() || db.prepare('SELECT id FROM plans ORDER BY price LIMIT 1').get();
-    db.prepare('INSERT INTO subscriptions(id,center_id,plan_id,status,started_at,current_period_end,note) VALUES(?,?,?,?,?,?,?)')
-      .run(uid('sub-'), centerId, free.id, 'active', createdAt, null, 'خطة مجانية');
-
-    // seed tenant data
-    const seed = { scales: seedScales() };
-    saveTenantData(centerId, seed, null);
-    const settingsRow = db.prepare("SELECT 1 FROM tenant_data WHERE center_id = ? AND kind = 'settings'").get(centerId);
-    if (!settingsRow) {
-      db.prepare('INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)')
-        .run(centerId, 'settings', 'settings', JSON.stringify(defaultSettings({ name, address: b.address, phones: b.phones })), createdAt);
-    }
+    const { centerId, userId } = provisionCenter({
+      name, person, email, password,
+      phones: String(b.phones || ''), address: String(b.address || '')
+    });
     const { token } = createSession('sessions', 'user_id', userId);
     setCookie(res, 'sid', token, SESSION_DAYS * 86400);
     return send(res, 201, { ok: true, center_id: centerId });
@@ -599,6 +583,28 @@ async function api(req, res, url) {
 function publicUser(u) { return { id: u.id, name: u.name, email: u.email, role: u.role, center_id: u.center_id }; }
 function publicCenter(c) { return { id: c.id, name: c.name, status: c.status, address: c.address, phones: c.phones }; }
 
+/* create a center + its owner user + free subscription + seeded tenant data */
+function provisionCenter({ name, person, email, password, phones, address }) {
+  const centerId = uid('ctr-');
+  const userId = uid('usr-');
+  const createdAt = nowISO();
+  db.prepare('INSERT INTO centers(id,name,slug,address,phones,status,created_at) VALUES(?,?,?,?,?,?,?)')
+    .run(centerId, name, centerId.slice(-8), String(address || ''), String(phones || ''), 'active', createdAt);
+  const { salt, hash } = hashPassword(password);
+  db.prepare('INSERT INTO users(id,center_id,name,email,phone,role,pass_hash,pass_salt,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(userId, centerId, person, String(email).toLowerCase(), String(phones || ''), 'owner', hash, salt, 1, createdAt);
+  const free = db.prepare("SELECT id FROM plans WHERE code = 'free'").get() || db.prepare('SELECT id FROM plans ORDER BY price LIMIT 1').get();
+  db.prepare('INSERT INTO subscriptions(id,center_id,plan_id,status,started_at,current_period_end,note) VALUES(?,?,?,?,?,?,?)')
+    .run(uid('sub-'), centerId, free.id, 'active', createdAt, null, 'خطة مجانية');
+  saveTenantData(centerId, { scales: seedScales() }, null);
+  const settingsRow = db.prepare("SELECT 1 FROM tenant_data WHERE center_id = ? AND kind = 'settings'").get(centerId);
+  if (!settingsRow) {
+    db.prepare('INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)')
+      .run(centerId, 'settings', 'settings', JSON.stringify(defaultSettings({ name, address, phones })), createdAt);
+  }
+  return { centerId, userId };
+}
+
 /* ------------------------------------------------------------------ admin api */
 async function adminApi(req, res, url, admin) {
   const p = url.pathname;
@@ -722,6 +728,25 @@ async function adminApi(req, res, url, admin) {
 
   return fail(res, 404, 'not_found');
 }
+
+/* keep one working demo login: the free instance has no disk, so the database is
+   recreated on every boot/restart and the demo center must come back with it */
+function seedDemoCenter() {
+  const demoEmail = (process.env.DEMO_EMAIL || 'demo-center-2@qaderoon.test').toLowerCase();
+  const demoPass = process.env.DEMO_PASSWORD || 'demo1234';
+  if (demoPass.length < 6) return;
+  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(demoEmail)) return;
+  provisionCenter({
+    name: process.env.DEMO_CENTER || 'مركز نور للتخاطب',
+    person: process.env.DEMO_NAME || 'د. سارة',
+    email: demoEmail, password: demoPass,
+    phones: '01000000000', address: 'القاهرة'
+  });
+  console.log('=== مركز الديمو (أول تشغيل) ===');
+  console.log('الإيميل: ' + demoEmail);
+}
+
+try { seedDemoCenter(); } catch (e) { console.error('demo seed failed:', e.message); }
 
 server.listen(PORT, () => {
   console.log(`منصة مراكز التأهيل شغالة على http://localhost:${PORT}`);
