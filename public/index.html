@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -679,7 +679,7 @@ function defaultDB() {
       address: (state.center && state.center.address) || '', phones: (state.center && state.center.phones) || '',
       currency: state.currency || 'ج.م', defaultFee: 0, workStart: '10:00', workEnd: '20:00'
     },
-    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [], portage: [],
+    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [], portage: [], ablls: [],
     meta: { seeded: false, updatedAt: nowISO() }
   };
 }
@@ -728,7 +728,7 @@ async function flushSave() {
     settings: db.settings,
     data: {
       patients: db.patients, staff: db.staff, appointments: db.appointments, sessions: db.sessions,
-      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || [], portage: db.portage || []
+      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || [], portage: db.portage || [], ablls: db.ablls || []
     },
     deleted
   };
@@ -967,7 +967,8 @@ function render() {
     (state.locked ? '' : planStripHTML()) +
     '<main class="wrap">' + body + '</main>' +
     (!locked && FAB[name] ? FAB[name]() : '') +
-    ((typeof PT_NAV_KEYS !== 'undefined' && PT_NAV_KEYS[name]) ? ptNavHTML(name)
+    ((typeof AB_NAV_KEYS !== 'undefined' && AB_NAV_KEYS[name]) ? abNavHTML(name)
+      : (typeof PT_NAV_KEYS !== 'undefined' && PT_NAV_KEYS[name]) ? ptNavHTML(name)
       : (typeof CS_NAV_KEYS !== 'undefined' && CS_NAV_KEYS[name]) ? csNavHTML(name) : navHTML(navKey));
   const onStep = app.querySelector('.cs-step.on');
   if (onStep && onStep.parentElement) {
@@ -6433,6 +6434,397 @@ onAct('printPT', el => {
   if (!rec) return;
   const area = document.getElementById('printarea');
   area.innerHTML = ptReportHTML(rec);
+  window.print();
+});
+
+
+/* ===== 20-ablls.js ===== */
+/* ================= قسم ABLLS-R — ٢٥ مجال × ٥٤٤ مهمة ================= */
+'use strict';
+
+let AB = null, AB_WAIT = false;
+
+function abLoad() {
+  if (AB || AB_WAIT) return AB;
+  AB_WAIT = true;
+  fetch('/ablls.json').then(r => r.json()).then(d => { AB = d; AB_WAIT = false; render(); })
+    .catch(() => { AB_WAIT = false; });
+  return null;
+}
+function abDomains() { return (AB && AB.domains) || []; }
+function abItems(dom) { return (AB.items || []).filter(i => i.d === dom); }
+function abOf(id) { return (db.ablls || []).find(x => x.id === id); }
+function abMaxTask(it) { return Math.max.apply(null, it.sc); }
+function abDomainMax(rec, dom) {
+  return abItems(dom).reduce((a, it) => a + abMaxTask(it), 0);
+}
+function abDomainScore(rec, dom) {
+  return abItems(dom).reduce((a, it) => a + (Number((rec.scores || {})[it.c]) || 0), 0);
+}
+function abProgress(rec) {
+  const doms = rec.domains && rec.domains.length ? rec.domains : abDomains().map(d => d.c);
+  let total = 0, done = 0;
+  doms.forEach(code => abItems(code).forEach(it => {
+    total++;
+    const v = (rec.scores || {})[it.c];
+    if (v !== undefined && v !== null && v !== '') done++;
+  }));
+  return { total: total, done: done };
+}
+
+const AB_NAV_KEYS = { 'ablls': 1, 'ab-new': 1, 'ab-list': 1, 'ab-results': 1 };
+
+function abNavHTML(active) {
+  const items = [
+    { k: 'ablls', t: 'الرئيسية', i: 'home', h: '#/ablls' },
+    { k: 'ab-new', t: 'المستفيدون', i: 'users', h: '#/ab-new?step=1' },
+    { k: 'ab-list', t: 'التقييم', i: 'notes', h: '#/ab-list' },
+    { k: 'ab-results', t: 'النتائج', i: 'chart', h: '#/ab-results' }
+  ];
+  return '<nav class="nav cs-nav"><div class="nav-in">' +
+    items.map(n => '<button class="nav-btn' + (active === n.k ? ' on' : '') + '" data-act="go" data-h="' + n.h + '">' + I[n.i] + '<span>' + n.t + '</span></button>').join('') +
+    '<button class="nav-btn" data-act="menu">' + I.menu + '<span>المزيد</span></button>' +
+    '</div></nav>';
+}
+
+/* ---------- home ---------- */
+VIEWS.ablls = function () {
+  const d = abLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  if (!db.ablls) db.ablls = [];
+  const st = db.settings || {};
+  const open = db.ablls.filter(r => r.status !== 'done').length;
+  return '<div class="cs-hero">' +
+      '<div class="cs-hero-name">' + esc(st.fullName || st.name || PLATFORM.name) + '</div>' +
+      '<div class="cs-hero-title">ABLLS-R</div>' +
+      '<div class="cs-hero-sub">٢٥ مجال · ٥٤٤ مهمة · درجات ٠–٤ بمعاييرها</div>' +
+    '</div>' +
+    '<button class="cs-big" data-act="newPatient">' +
+      '<div class="cs-big-ic">' + I.plus + '</div>' +
+      '<div class="cs-big-t">إضافة مستفيد</div>' +
+      '<div class="cs-big-s">تسجيل مستفيد جديد في قاعدة البيانات</div>' +
+      '<div class="cs-big-ar">' + I.fwd + '</div></button>' +
+    '<button class="cs-big" data-act="go" data-h="#/ab-new?step=1">' +
+      '<div class="cs-big-ic">' + I.notes + '</div>' +
+      '<div class="cs-big-t">بدء تقييم</div>' +
+      '<div class="cs-big-s">فتح تقييم ABLLS-R خطوة بخطوة</div>' +
+      '<div class="cs-big-ar">' + I.fwd + '</div></button>' +
+    '<button class="cs-big cs-big-count" data-act="go" data-h="#/ab-list">' +
+      '<div class="cs-big-t">تقييمات ABLLS-R</div>' +
+      '<div class="cs-big-n">' + db.ablls.length + '</div>' +
+      '<div class="cs-big-s">' + (open ? open + ' تقييم قيد الإعداد' : 'مفيش تقييمات مفتوحة') + '</div></button>';
+};
+FAB.ablls = () => '';
+
+/* ---------- list / results ---------- */
+VIEWS['ab-list'] = function () {
+  if (!db.ablls) db.ablls = [];
+  const list = db.ablls.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/ab-new?step=1">' + I.plus + 'تقييم جديد</button></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">تقييمات ABLLS-R (' + list.length + ')</div>' +
+    (list.length ? '<div class="list">' + list.map(r => {
+      const p = patientOf(r.patientId), pr = abProgress(r);
+      return '<button class="item" data-act="go" data-h="#/ab-new?step=3&id=' + r.id + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + pr.done + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+          '<div class="item-s"><span>' + ((r.domains || []).length || 25) + ' مجال</span><span>· ' + pr.done + ' من ' + pr.total + ' مهمة</span>' +
+          '<span>· ' + fmtDateShort(r.date || r.createdAt) + '</span></div></div>' +
+        '<div class="item-end">' + (r.status === 'done' ? '<span class="chip ok">خلصت</span>' : '<span class="chip">مسودة</span>') + '</div></button>';
+    }).join('') + '</div>' : emptyHTML('chart', 'مفيش تقييمات بعد', 'ابدأ تقييم ABLLS-R')) + '</div>';
+};
+FAB['ab-list'] = () => '';
+
+VIEWS['ab-results'] = function () {
+  const done = (db.ablls || []).filter(r => r.status === 'done');
+  return '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">النتائج (' + done.length + ')</div>' +
+    (done.length ? '<div class="list">' + done.map(r => {
+      const p = patientOf(r.patientId), pr = abProgress(r);
+      return '<button class="item" data-act="go" data-h="#/abreport/' + r.id + '">' +
+        '<div class="av">' + pr.done + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+          '<div class="item-s"><span>' + fmtDateShort(r.date) + '</span></div></div>' +
+        '<div class="item-end">' + I.fwd + '</div></button>';
+    }).join('') + '</div>' : emptyHTML('chart', 'مفيش نتائج مكتملة', 'افتح تقييم واضغط «إنهاء» في تاب الملخص')) + '</div>';
+};
+FAB['ab-results'] = () => '';
+
+/* ---------- wizard ---------- */
+function abStepsHTML(step, rec) {
+  const tabs = [{ n: 1, t: 'بيانات الحالة' }, { n: 2, t: 'المجالات' }, { n: 3, t: 'المهام' },
+    { n: 4, t: 'التحليل' }, { n: 5, t: 'الخطة' }, { n: 6, t: 'الملخص' }];
+  return '<div class="cs-steps">' + tabs.map(t => {
+    const on = t.n === step, dis = t.n > 1 && !rec;
+    const h = '#/ab-new?step=' + t.n + (rec ? '&id=' + rec.id : '');
+    return '<button class="cs-step' + (on ? ' on' : '') + (dis ? ' dis' : '') + '"' +
+      (dis ? ' disabled' : ' data-act="go" data-h="' + h + '"') + '>' +
+      '<span class="cs-step-n">' + t.n + '</span><span class="cs-step-t">' + t.t + '</span></button>';
+  }).join('') + '</div>';
+}
+
+VIEWS['ab-new'] = function (r) {
+  const d = abLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  if (!db.ablls) db.ablls = [];
+  const step = Number(r.params.step || 1);
+  const rec = r.params.id ? abOf(r.params.id) : null;
+
+  if (step === 1) {
+    const patients = db.patients.filter(p => !p.archived).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const sel = rec ? rec.patientId : (route.name === 'patient' ? route.id : '');
+    const p0 = sel ? patientOf(sel) : null;
+    return abStepsHTML(1, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:10px">اختر المستفيد</div>' +
+        (patients.length ? '<div class="cs-radio-list">' + patients.map(p =>
+          '<label class="cs-radio"><input type="radio" name="abPatient" value="' + p.id + '"' + (p.id === sel ? ' checked' : '') + '>' +
+          '<span class="cs-radio-name">' + esc(p.name) + '</span>' +
+          '<span class="cs-radio-age">' + esc(csAgeLabel(p.birth) || '—') + '</span></label>').join('') + '</div>'
+          : '<div class="sm dim">مفيش مستفيدين مسجلين.</div>') +
+        '<button class="btn btn-sm btn-ghost mt8" data-act="newPatient">' + I.plus + 'إضافة مستفيد</button></div>' +
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">بيانات الحالة</div>' +
+        csField('caseNo', 'رقم الحالة', rec ? rec.caseNo : '', 'text', 'مثال: 1042') +
+        csField('caseName', 'اسم الحالة', rec ? rec.caseName : (p0 ? p0.name : ''), 'text', '') +
+        csField('guardian', 'ولي الأمر', rec ? rec.guardian : (p0 ? (p0.guardian || '') : ''), 'text', '') +
+        csField('relation', 'صلة القرابة', rec ? rec.relation : '', 'text', 'مثال: الأم') +
+        csField('phone', 'الهاتف', rec ? rec.phone : (p0 ? (p0.phone || '') : ''), 'tel', '01xxxxxxxxx') +
+        csField('school', 'المدرسة', rec ? rec.school : '', 'text', '') +
+        csField('diagnosis', 'التشخيص المعروف', rec ? rec.diagnosis : '', 'text', 'إن وُجد') +
+      '</div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="abNext1" data-id="' + (rec ? rec.id : '') + '">التالي</button>';
+  }
+
+  if (!rec) return abStepsHTML(1, null) + '<div class="card"><div class="sm">ابدأ من الخطوة الأولى.</div></div>';
+
+  if (step === 2) {
+    const sel = rec.domains && rec.domains.length ? rec.domains : abDomains().map(x => x.c);
+    return abStepsHTML(2, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:6px">اختر المجالات</div>' +
+        '<div class="sm dim" style="margin-bottom:8px">٢٥ مجال. الافتراضي كلهم — شيل اللي مش هتقيّمه دلوقتي.</div>' +
+        '<div class="cs-radio-list">' + abDomains().map(dm =>
+          '<label class="cs-radio"><input type="checkbox" name="abDom" value="' + dm.c + '"' + (sel.indexOf(dm.c) > -1 ? ' checked' : '') + '>' +
+          '<span class="cs-radio-name">' + esc(dm.c + ' — ' + dm.n) + '</span>' +
+          '<span class="cs-radio-age">' + dm.cnt + ' مهمة</span></label>').join('') + '</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="abNext2" data-id="' + rec.id + '">التالي</button>';
+  }
+
+  const doms = rec.domains && rec.domains.length ? rec.domains : abDomains().map(x => x.c);
+
+  if (step === 3) {
+    const cur = r.params.d && doms.indexOf(r.params.d) > -1 ? r.params.d : doms[0];
+    const list = abItems(cur);
+    const pr = abProgress(rec);
+    return abStepsHTML(3, rec) +
+      '<div class="card"><div style="font-weight:800;font-size:15px">' + esc(cur + ' — ' + ((abDomains().find(x => x.c === cur) || {}).n || '')) + '</div>' +
+        '<div class="sm dim">' + pr.done + ' من ' + pr.total + ' مهمة مسجّلة في التقييم كله</div>' +
+        '<select class="inp mt8" data-abdom="' + rec.id + '">' + doms.map(c =>
+          '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + esc(c + ' — ' + ((abDomains().find(x => x.c === c) || {}).n || '')) + '</option>').join('') + '</select>' +
+      '</div>' +
+      list.map(it => {
+        const v = (rec.scores || {})[it.c];
+        const max = abMaxTask(it);
+        return '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+            '<div style="flex:1"><div style="font-weight:800;font-size:13.5px">' + esc(it.c + ' · ' + it.n) + '</div>' +
+            (it.q ? '<div class="sm dim" style="margin-top:3px">' + esc(it.q) + '</div>' : '') + '</div>' +
+            (it.rv ? '<span class="chip warn">مراجعة</span>' : '') +
+          '</div>' +
+          (it.cr && it.cr.length ? '<div class="sm" style="margin-top:6px;line-height:1.7">' + it.cr.map(c =>
+            '<div><b>' + c[0] + '</b> = ' + esc(c[1]) + '</div>').join('') + '</div>' : '') +
+          '<div class="pill-row" style="margin-top:8px">' + it.sc.map(s =>
+            '<button class="tab' + (Number(v) === Number(s) ? ' on' : '') + '" data-act="abScore" data-r="' + rec.id + '" data-i="' + it.c + '" data-v="' + s + '">' + s + '</button>').join('') +
+          '</div></div>';
+      }).join('') +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/ab-new?step=4&id=' + rec.id + '">التالي</button>';
+  }
+
+  if (step === 4) {
+    return abStepsHTML(4, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">التحليل حسب المجالات</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+        '<thead><tr style="color:var(--muted);font-size:11.5px">' +
+        '<th style="text-align:right;padding:6px 4px;font-weight:600">المجال</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">الدرجة</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">من</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">%</th></tr></thead><tbody>' +
+        doms.map(c => {
+          const sc = abDomainScore(rec, c), mx = abDomainMax(rec, c);
+          const nm = (abDomains().find(x => x.c === c) || {}).n || c;
+          return '<tr style="border-top:1px solid var(--line)">' +
+            '<td style="padding:7px 4px">' + esc(c + ' — ' + nm) + '</td>' +
+            '<td style="padding:7px 4px;text-align:center;font-weight:700">' + sc + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + mx + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + (mx ? Math.round(sc / mx * 100) : 0) + '%</td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="sub-note">ABLLS-R مبيعطيش درجة كلية — كل مجال لوحده.</div></div>' +
+      '<div class="card">' +
+        '<div class="field"><label>نقاط القوة</label><textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="strengths">' + esc(rec.strengths || '') + '</textarea></div>' +
+        '<div class="field"><label>أبرز الاحتياجات</label><textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="needs">' + esc(rec.needs || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/ab-new?step=5&id=' + rec.id + '">التالي</button>';
+  }
+
+  if (step === 5) {
+    return abStepsHTML(5, rec) +
+      '<div class="card">' +
+        '<div class="field"><label>سبب الإحالة</label><textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="referral">' + esc(rec.referral || '') + '</textarea></div>' +
+        '<div class="field"><label>مصادر المعلومات</label><textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="sources">' + esc(rec.sources || '') + '</textarea></div>' +
+        '<div class="field"><label>الخطة المبدئية</label><textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="plan">' + esc(rec.plan || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/ab-new?step=6&id=' + rec.id + '">التالي</button>';
+  }
+
+  const pr = abProgress(rec);
+  const rows = doms.map(c => {
+    const sc = abDomainScore(rec, c), mx = abDomainMax(rec, c);
+    return { c: c, n: (abDomains().find(x => x.c === c) || {}).n || c, sc: sc, mx: mx, pct: mx ? Math.round(sc / mx * 100) : 0 };
+  }).sort((a, b) => a.pct - b.pct);
+  return abStepsHTML(6, rec) +
+    '<div class="card"><div style="font-weight:800;font-size:15px">ABLLS-R</div>' +
+      '<div class="sm dim">' + esc(rec.caseName || '') + ' · ' + fmtDateShort(rec.date) + '</div>' +
+      '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
+        '<div style="font-size:26px;font-weight:800">' + pr.done + ' من ' + pr.total + '</div>' +
+        '<div class="sm dim">مهمة مسجّلة · ' + doms.length + ' مجال</div></div></div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:6px">ملخص مهني وصفي</div>' +
+      '<div class="sm" style="line-height:1.9">تم تقييم ' + pr.done + ' مهمة من ' + pr.total + ' في ' + doms.length + ' مجالًا. ' +
+      'أقل المجالات نسبةً: ' + esc(rows.slice(0, 3).map(x => x.n + ' (' + x.pct + '%)').join('، ')) + '. ' +
+      'ABLLS-R لا يعطي درجة كلية؛ كل مجال يُقرأ على حدة. هذا التقرير يصف ما سجّله الأخصائي، وليس تشخيصًا، والحكم النهائي للأخصائي المسؤول.</div></div>' +
+    '<div class="card"><div class="field"><label>ملاحظات الأخصائي</label>' +
+      '<textarea class="inp ab-txt" data-r="' + rec.id + '" data-k="notes">' + esc(rec.notes || '') + '</textarea></div></div>' +
+    '<div class="btn-row">' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/abreport/' + rec.id + '">' + I.notes + 'التقرير</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="printAB" data-id="' + rec.id + '">طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="finishAB" data-id="' + rec.id + '">' + I.check + 'إنهاء</button>' +
+    '</div>';
+};
+
+/* ---------- actions ---------- */
+onAct('abNext1', el => {
+  const vals = csReadFields();
+  const picked = document.querySelector('input[name=abPatient]:checked');
+  if (!picked) { toast('اختار المستفيد الأول', 'bad'); return; }
+  let rec = el.dataset.id ? abOf(el.dataset.id) : null;
+  if (!rec) {
+    rec = { id: uid(), patientId: picked.value, date: todayStr(), examiner: (db.staff[0] || {}).name || '',
+      status: 'draft', scores: {}, domains: [], referral: '', sources: '', diagnosis: '', strengths: '', needs: '', notes: '', plan: '',
+      createdAt: nowISO(), updatedAt: nowISO() };
+    if (!db.ablls) db.ablls = [];
+    db.ablls.push(rec);
+  }
+  rec.patientId = picked.value;
+  ['caseNo', 'caseName', 'guardian', 'relation', 'phone', 'school', 'diagnosis'].forEach(k => { rec[k] = vals[k] || ''; });
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  go('#/ab-new?step=2&id=' + rec.id);
+});
+
+onAct('abNext2', el => {
+  const rec = abOf(el.dataset.id);
+  if (!rec) return;
+  const picked = Array.from(document.querySelectorAll('input[name=abDom]:checked')).map(x => x.value);
+  if (!picked.length) { toast('اختار مجال واحد على الأقل', 'bad'); return; }
+  rec.domains = picked;
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  go('#/ab-new?step=3&id=' + rec.id);
+});
+
+onAct('abScore', el => {
+  const rec = abOf(el.dataset.r);
+  if (!rec) return;
+  if (!rec.scores) rec.scores = {};
+  const v = Number(el.dataset.v);
+  rec.scores[el.dataset.i] = Number(rec.scores[el.dataset.i]) === v && rec.scores[el.dataset.i] !== undefined ? null : v;
+  if (rec.scores[el.dataset.i] === null) delete rec.scores[el.dataset.i];
+  rec.updatedAt = nowISO();
+  saveDB();
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+});
+
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el && el.dataset && el.dataset.abdom) {
+    const rec = abOf(el.dataset.abdom);
+    if (rec) go('#/ab-new?step=3&id=' + rec.id + '&d=' + el.value);
+    return;
+  }
+  if (el && el.classList && el.classList.contains('ab-txt')) {
+    const rec = abOf(el.dataset.r);
+    if (!rec) return;
+    rec[el.dataset.k] = el.value;
+    rec.updatedAt = nowISO();
+    saveDB();
+  }
+});
+
+onAct('finishAB', el => {
+  const rec = abOf(el.dataset.id);
+  if (!rec) return;
+  rec.status = 'done';
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  toast('تم إنهاء التقييم — ظهر في النتائج', 'ok');
+  go('#/ab-results');
+});
+
+/* ---------- report ---------- */
+function abReportHTML(rec) {
+  const p = patientOf(rec.patientId);
+  const st = db.settings || {};
+  const doms = rec.domains && rec.domains.length ? rec.domains : abDomains().map(x => x.c);
+  const pr = abProgress(rec);
+  const age = csAgeLabel(p && p.birth);
+  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">— لم يُسجَّل —</span>';
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>تقييم ABLLS-R</h2>' +
+    '<h3>١. بيانات الحالة</h3>' +
+    '<table class="rep-kv">' +
+      '<tr><th>اسم الحالة</th><td>' + esc(rec.caseName || (p ? p.name : '—')) + '</td><th>رقم الحالة</th><td>' + esc(rec.caseNo || '—') + '</td></tr>' +
+      '<tr><th>تاريخ الميلاد</th><td>' + (p && p.birth ? fmtDateShort(p.birth) : '—') + '</td><th>العمر</th><td>' + esc(age || '—') + '</td></tr>' +
+      '<tr><th>ولي الأمر</th><td>' + esc(rec.guardian || '—') + '</td><th>صلة القرابة</th><td>' + esc(rec.relation || '—') + '</td></tr>' +
+      '<tr><th>الهاتف</th><td>' + esc(rec.phone || '—') + '</td><th>المدرسة</th><td>' + esc(rec.school || '—') + '</td></tr>' +
+      '<tr><th>تاريخ التقييم</th><td>' + fmtDateShort(rec.date) + '</td><th>الأخصائي</th><td>' + esc(rec.examiner || '—') + '</td></tr>' +
+    '</table>' +
+    '<h3>٢. سبب الإحالة</h3><p>' + para(rec.referral) + '</p>' +
+    '<h3>٣. مصادر المعلومات</h3><p>' + para(rec.sources) + '</p>' +
+    '<h3>٤. نقاط القوة</h3><p>' + para(rec.strengths) + '</p>' +
+    '<h3>٥. أبرز الاحتياجات</h3><p>' + para(rec.needs) + '</p>' +
+    '<h3>٦. النتيجة حسب المجالات</h3>' +
+    '<table class="rep-items"><thead><tr><th>المجال</th><th>الدرجة</th><th>من</th><th>النسبة</th></tr></thead><tbody>' +
+    doms.map(c => {
+      const sc = abDomainScore(rec, c), mx = abDomainMax(rec, c);
+      const nm = (abDomains().find(x => x.c === c) || {}).n || c;
+      return '<tr><td>' + esc(c + ' — ' + nm) + '</td><td>' + sc + '</td><td>' + mx + '</td><td>' + (mx ? Math.round(sc / mx * 100) : 0) + '%</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<h3>٧. ملاحظات الأخصائي</h3><p>' + para(rec.notes) + '</p>' +
+    '<h3>٨. الخطة المبدئية</h3><p>' + para(rec.plan) + '</p>' +
+    '<h3>درجات المهام المسجّلة (' + pr.done + ')</h3>' +
+    '<table class="rep-items"><thead><tr><th>الكود</th><th>المهمة</th><th>الدرجة</th><th>من</th></tr></thead><tbody>' +
+    doms.map(c => abItems(c).filter(it => (rec.scores || {})[it.c] !== undefined).map(it =>
+      '<tr><td>' + esc(it.c) + '</td><td>' + esc(it.n) + '</td><td>' + (rec.scores[it.c]) + '</td><td>' + abMaxTask(it) + '</td></tr>').join('')).join('') +
+    '</tbody></table>' +
+    '<div class="rep-foot">مصدر البنود: ' + esc(AB.source || 'ABLLS-R') + ' · تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+
+VIEWS.abreport = function (r) {
+  const rec = abOf(r.id);
+  if (!rec) return emptyHTML('notes', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/ablls">رجوع</button>');
+  return '<div class="card" style="padding:0;overflow:auto">' + abReportHTML(rec) + '</div>' +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="printAB" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/ab-new?step=3&id=' + rec.id + '">رجوع للمهام</button>' +
+    '</div>';
+};
+
+onAct('printAB', el => {
+  const rec = abOf(el.dataset.id);
+  if (!rec) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = abReportHTML(rec);
   window.print();
 });
 </script>
