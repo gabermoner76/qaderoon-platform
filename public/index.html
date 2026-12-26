@@ -2036,7 +2036,7 @@ VIEWS.scale = function (r) {
       '<div class="kv"><div class="kv-k">المدى الكلي</div><div class="kv-v">' + num(scaleMin(s)) + ' — ' + num(scaleMax(s)) + '</div></div>' +
       '<div class="kv"><div class="kv-k">عدد التقييمات</div><div class="kv-v">' + used.length + '</div></div>' +
       (s.note ? '<div class="banner info mt12">' + I.info + '<div>' + esc(s.note) + '</div></div>' : '') +
-      '<div class="mt12"><button class="btn btn-primary btn-block" data-act="startEval" data-id="' + s.id + '">' + I.plus + 'تقييم جديد</button></div>' +
+      '<div class="mt12"><button class="btn btn-primary btn-block" data-act="startEval" data-id="' + s.id + '">' + I.plus + 'تقييم جديد</button></div>' + +
     '</div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">التفسير حسب المدى</div>' +
       s.ranges.map(rg => '<div class="kv"><div class="kv-k"><span class="chip ' + toneChip(rg.tone) + '">' + esc(rg.label) + '</span></div>' +
@@ -7259,14 +7259,24 @@ function cnTone(ix, band) {
 
 function ensureConnersScale() {
   if (!CN || !db.scales) return;
-  if (db.scales.some(s => s.id === 'scale-conners')) return;
+  const existing = db.scales.find(s => s.id === 'scale-conners');
+  if (existing) {
+    /* ترحيل: شيل ترقيم مكرر من نصوص البنود لو اتخزن قبل كده */
+    let changed = false;
+    existing.items.forEach((it, i) => {
+      const fixed = String(it.t || '').replace(/^\s*\d+\s*\.\s*(?=\d+\s*\.)/, '');
+      if (fixed !== it.t) { it.t = fixed; changed = true; }
+    });
+    if (changed) saveDB(true);
+    return;
+  }
   db.scales.push({
     id: 'scale-conners',
     name: 'مقياس كونرز لتقدير الوالدين — النسخة المطوّلة (L)',
     nameEn: 'CPRS-R:L',
     desc: '٨٠ بندًا بدرجات ٠–٣، منقولة حرفيًا من استمارة المركز. الدرجة الكلية تتحوّل لتصنيف من جدول «مبين درجات الاختبار».',
     items: CN.items.map(i => ({
-      t: i.n + '. ' + i.t,
+      t: i.t,
       opts: CN.response_options.map(o => ({ l: o.v + ' — ' + o.l, s: o.v }))
     })),
     ranges: CN.bands.map(b => ({
