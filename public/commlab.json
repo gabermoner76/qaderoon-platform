@@ -1,0 +1,2161 @@
+{
+ "modules": {
+  "eyeContact": {
+   "lessons": [
+    {
+     "id": "ec_1",
+     "titleAr": "ما هو التواصل البصري؟",
+     "titleEn": "What is Eye Contact?",
+     "contentAr": [
+      "التواصل البصري يعني النظر إلى عيني الشخص الذي تتحدث معه أو تستمع إليه.",
+      "هو وسيلة مهمة لإظهار الاهتمام والاحترام أثناء الحديث.",
+      "التواصل البصري الجيد يساعد على بناء الثقة بين الأشخاص."
+     ],
+     "contentEn": [
+      "Eye contact means looking at the eyes of the person you are talking to or listening to.",
+      "It is an important way to show interest and respect during conversation.",
+      "Good eye contact helps build trust between people."
+     ]
+    },
+    {
+     "id": "ec_2",
+     "titleAr": "لماذا التواصل البصري مهم؟",
+     "titleEn": "Why is Eye Contact Important?",
+     "contentAr": [
+      "يظهر أنك مهتم بما يقوله الآخر.",
+      "يساعدك على فهم مشاعر الشخص الآخر.",
+      "يجعل التواصل أكثر فعالية ووضوحاً.",
+      "يبني علاقة من الثقة والاحترام."
+     ],
+     "contentEn": [
+      "It shows you are interested in what the other person is saying.",
+      "It helps you understand the other person's feelings.",
+      "It makes communication more effective and clear.",
+      "It builds a relationship of trust and respect."
+     ]
+    },
+    {
+     "id": "ec_3",
+     "titleAr": "متى ننظر؟",
+     "titleEn": "When to Look?",
+     "contentAr": [
+      "عندما يتحدث إليك شخص ما، انظر إليه باهتمام.",
+      "عندما تتحدث، انظر إلى مستمعك من حين لآخر.",
+      "عند الترحيب بشخص، انظر في عينيه بابتسامة.",
+      "أثناء الاستماع لشخص يروي قصة، انظر إليه لتظهر اهتمامك."
+     ],
+     "contentEn": [
+      "When someone is talking to you, look at them with interest.",
+      "When you are talking, look at your listener from time to time.",
+      "When greeting someone, look in their eyes with a smile.",
+      "While listening to someone telling a story, look at them to show interest."
+     ]
+    },
+    {
+     "id": "ec_4",
+     "titleAr": "متى نمنح الشخص مساحة؟",
+     "titleEn": "When to Give Space?",
+     "contentAr": [
+      "إذا بدا الشخص غير مرتاح، يمكنك النظر بعيداً لبعض الوقت.",
+      "لا تحدق في الشخص لفترة طويلة بدون توقف.",
+      "النظر الطبيعي يتضمن فترات من النظر وفترات من النظر بعيداً.",
+      "احترم مساحة الآخرين وراحتهم."
+     ],
+     "contentEn": [
+      "If the person seems uncomfortable, you can look away for a while.",
+      "Don't stare at the person for a long time without breaks.",
+      "Natural looking includes periods of looking and looking away.",
+      "Respect others' space and comfort."
+     ]
+    },
+    {
+     "id": "ec_5",
+     "titleAr": "الاستماع أثناء التواصل",
+     "titleEn": "Listening During Communication",
+     "contentAr": [
+      "أثناء الاستماع، انظر إلى المتحدث لتظهر اهتمامك.",
+      "استخدم إيماءات الرأس لتظهر أنك تتابع.",
+      "لا تشتت بصرك بأشياء كثيرة حولك.",
+      "ركّز على المتحدث لتفهم ما يقوله بشكل أفضل."
+     ],
+     "contentEn": [
+      "While listening, look at the speaker to show interest.",
+      "Use head nods to show you are following along.",
+      "Don't distract your eyes with too many things around.",
+      "Focus on the speaker to understand what they say better."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "ec_q1",
+     "questionAr": "ماذا يعني التواصل البصري؟",
+     "questionEn": "What does eye contact mean?",
+     "optionsAr": [
+      "النظر إلى عيني الشخص الآخر",
+      "النظر إلى الأرض",
+      "إغلاق العينين",
+      "النظر إلى السماء"
+     ],
+     "optionsEn": [
+      "Looking at the other person's eyes",
+      "Looking at the ground",
+      "Closing eyes",
+      "Looking at the sky"
+     ],
+     "correctIndex": 0,
+     "explanationAr": "التواصل البصري هو النظر إلى عيني الشخص الذي تتواصل معه.",
+     "explanationEn": "Eye contact is looking at the eyes of the person you are communicating with."
+    },
+    {
+     "id": "ec_q2",
+     "questionAr": "لماذا التواصل البصري مهم؟",
+     "questionEn": "Why is eye contact important?",
+     "optionsAr": [
+      "لإظهار الاهتمام والاحترام",
+      "لإخافة الشخص",
+      "لإزعاج الشخص",
+      "لا فائدة منه"
+     ],
+     "optionsEn": [
+      "To show interest and respect",
+      "To scare the person",
+      "To annoy the person",
+      "It has no benefit"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ec_q3",
+     "type": "truefalse",
+     "questionAr": "يجب أن تحدق في عيني الشخص طوال الوقت بدون توقف.",
+     "questionEn": "You should stare at a person's eyes the entire time without breaks.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 1,
+     "explanationAr": "النظر الطبيعي يتضمن فترات من النظر وفترات من النظر بعيداً.",
+     "explanationEn": "Natural looking includes periods of looking and looking away."
+    },
+    {
+     "id": "ec_q4",
+     "type": "picture",
+     "emoji": "👋",
+     "questionAr": "ماذا تفعل عند ترحيب بشخص لأول مرة؟",
+     "questionEn": "What do you do when greeting someone for the first time?",
+     "optionsAr": [
+      "أنظر في عينيه بابتسامة",
+      "أنظر بعيداً",
+      "أغلق عيني",
+      "أنظر إلى الأرض"
+     ],
+     "optionsEn": [
+      "Look in their eyes with a smile",
+      "Look away",
+      "Close my eyes",
+      "Look at the ground"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ec_q5",
+     "type": "truefalse",
+     "questionAr": "أثناء الاستماع، يجب أن أنظر إلى المتحدث لأظهر اهتمامي.",
+     "questionEn": "While listening, I should look at the speaker to show interest.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "facialExpressions": {
+   "lessons": [
+    {
+     "id": "fe_1",
+     "titleAr": "تعبيرات الوجه",
+     "titleEn": "Facial Expressions",
+     "contentAr": [
+      "تعبيرات الوجه هي وسيلة قوية للتعبير عن المشاعر بدون كلام.",
+      "نستطيع التعبير عن السعادة والحزن والمفاجأة والغضب والخوف والهدوء.",
+      "فهم تعبيرات الوجه يساعدنا على التواصل بشكل أفضل مع الآخرين."
+     ],
+     "contentEn": [
+      "Facial expressions are a powerful way to express emotions without words.",
+      "We can express happiness, sadness, surprise, anger, fear, and calm.",
+      "Understanding facial expressions helps us communicate better with others."
+     ]
+    },
+    {
+     "id": "fe_2",
+     "titleAr": "السعادة",
+     "titleEn": "Happiness",
+     "contentAr": [
+      "😊 السعادة تظهر من خلال الابتسام ورفع زوايا الفم.",
+      "العينان تضيقان قليلاً وتظهر تجاعيد صغيرة حولها.",
+      "الوجه كله يبدو مشرقاً ومبهجاً."
+     ],
+     "contentEn": [
+      "😊 Happiness shows through smiling and raised corners of the mouth.",
+      "The eyes narrow slightly with small wrinkles around them.",
+      "The whole face looks bright and cheerful."
+     ]
+    },
+    {
+     "id": "fe_3",
+     "titleAr": "الحزن",
+     "titleEn": "Sadness",
+     "contentAr": [
+      "😢 الحزن يظهر من خلال إنزال زوايا الفم.",
+      "الحواجب ترفع وتقترب من بعضها.",
+      "العينان تبدوان رطبتين وقد تنزل دموع."
+     ],
+     "contentEn": [
+      "😢 Sadness shows through lowered corners of the mouth.",
+      "Eyebrows raise and come closer together.",
+      "The eyes look moist and tears may fall."
+     ]
+    },
+    {
+     "id": "fe_4",
+     "titleAr": "المفاجأة",
+     "titleEn": "Surprise",
+     "contentAr": [
+      "😮 المفاجأة تظهر من خلال فتح الفم والعينين باتساع.",
+      "الحواجب ترتفع للأعلى.",
+      "الوجه كله يبدو منفتحاً ومشدوداً."
+     ],
+     "contentEn": [
+      "😮 Surprise shows through wide-open mouth and eyes.",
+      "Eyebrows rise upward.",
+      "The whole face looks open and alert."
+     ]
+    },
+    {
+     "id": "fe_5",
+     "titleAr": "الغضب والخوف والهدوء",
+     "titleEn": "Anger, Fear, and Calm",
+     "contentAr": [
+      "😠 الغضب: الحواجب تنزل وتقترب، والأسنان may تُطبق، والوجه يبدو متوتراً.",
+      "😨 الخوف: العينان واسعتان، الفم مفتوح قليلاً، والحواجب مرفوعة.",
+      "😌 الهدوء: الوجه مرتاح، الفم مستقيم، والعينان هادئتان."
+     ],
+     "contentEn": [
+      "😠 Anger: Eyebrows lower and come together, teeth may clench, face looks tense.",
+      "😨 Fear: Eyes are wide, mouth slightly open, eyebrows raised.",
+      "😌 Calm: Face is relaxed, mouth is straight, eyes are peaceful."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "fe_q1",
+     "type": "picture",
+     "emoji": "😊",
+     "questionAr": "ما الشعور الذي يظهر هذا التعبير؟",
+     "questionEn": "What emotion does this expression show?",
+     "optionsAr": [
+      "السعادة",
+      "الحزن",
+      "الغضب",
+      "الخوف"
+     ],
+     "optionsEn": [
+      "Happiness",
+      "Sadness",
+      "Anger",
+      "Fear"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "fe_q2",
+     "type": "picture",
+     "emoji": "😢",
+     "questionAr": "ما الشعور الذي يظهر هذا التعبير؟",
+     "questionEn": "What emotion does this expression show?",
+     "optionsAr": [
+      "السعادة",
+      "الحزن",
+      "المفاجأة",
+      "الهدوء"
+     ],
+     "optionsEn": [
+      "Happiness",
+      "Sadness",
+      "Surprise",
+      "Calm"
+     ],
+     "correctIndex": 1
+    },
+    {
+     "id": "fe_q3",
+     "type": "picture",
+     "emoji": "😮",
+     "questionAr": "ما الشعور الذي يظهر هذا التعبير؟",
+     "questionEn": "What emotion does this expression show?",
+     "optionsAr": [
+      "الهدوء",
+      "الحزن",
+      "المفاجأة",
+      "الغضب"
+     ],
+     "optionsEn": [
+      "Calm",
+      "Sadness",
+      "Surprise",
+      "Anger"
+     ],
+     "correctIndex": 2
+    },
+    {
+     "id": "fe_q4",
+     "type": "picture",
+     "emoji": "😠",
+     "questionAr": "ما الشعور الذي يظهر هذا التعبير؟",
+     "questionEn": "What emotion does this expression show?",
+     "optionsAr": [
+      "الخوف",
+      "الغضب",
+      "السعادة",
+      "الهدوء"
+     ],
+     "optionsEn": [
+      "Fear",
+      "Anger",
+      "Happiness",
+      "Calm"
+     ],
+     "correctIndex": 1
+    },
+    {
+     "id": "fe_q5",
+     "type": "picture",
+     "emoji": "😨",
+     "questionAr": "ما الشعور الذي يظهر هذا التعبير؟",
+     "questionEn": "What emotion does this expression show?",
+     "optionsAr": [
+      "السعادة",
+      "المفاجأة",
+      "الخوف",
+      "الحزن"
+     ],
+     "optionsEn": [
+      "Happiness",
+      "Surprise",
+      "Fear",
+      "Sadness"
+     ],
+     "correctIndex": 2
+    },
+    {
+     "id": "fe_q6",
+     "questionAr": "كيف تظهر السعادة على الوجه؟",
+     "questionEn": "How does happiness appear on the face?",
+     "optionsAr": [
+      "ابتسام ورفع زوايا الفم",
+      "إنزال زوايا الفم",
+      "فتح الفم باتساع",
+      "تقريب الحواجب"
+     ],
+     "optionsEn": [
+      "Smile and raised mouth corners",
+      "Lowered mouth corners",
+      "Wide open mouth",
+      "Frowning eyebrows"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "bodyLanguage": {
+   "lessons": [
+    {
+     "id": "bl_1",
+     "titleAr": "وضية الجسم",
+     "titleEn": "Body Posture",
+     "contentAr": [
+      "وضية الجسم تعني كيف تقف أو تجلس.",
+      "الوقوف بشكل مستقيم يظهر الثقة والاحترام.",
+      "التراخي أو الانحناء قد يظهر عدم الاهتمام.",
+      "الجلوس بظهر مستقيم يظهر الانتباه والاحترام."
+     ],
+     "contentEn": [
+      "Body posture means how you stand or sit.",
+      "Standing straight shows confidence and respect.",
+      "Slouching or bending may show disinterest.",
+      "Sitting with a straight back shows attention and respect."
+     ]
+    },
+    {
+     "id": "bl_2",
+     "titleAr": "حركة الرأس",
+     "titleEn": "Head Movements",
+     "contentAr": [
+      "إيماء الرأس للأعلى والأسفل يعني الموافقة أو الفهم.",
+      "هز الرأس يميناً ويساراً يعني الرفض أو عدم الفهم.",
+      "إمالة الرأس للجانب قد تعني الاهتمام أو الفضول.",
+      "رفع الرأس للأعلى يظهر الثقة."
+     ],
+     "contentEn": [
+      "Nodding the head up and down means agreement or understanding.",
+      "Shaking head left and right means disagreement or not understanding.",
+      "Tilting the head to the side may mean interest or curiosity.",
+      "Raising the head up shows confidence."
+     ]
+    },
+    {
+     "id": "bl_3",
+     "titleAr": "حركة اليدين",
+     "titleEn": "Hand Movements",
+     "contentAr": [
+      "استخدام اليدين أثناء الحديث يساعد على توضيح الأفكار.",
+      "لا تبالغ في حركة اليدين حتى لا تشتت المستمع.",
+      "إبقاء اليدين مفتوحتين يظهر الصدق والانفتاح.",
+      "تقاطع الذراعين قد يظهر الانغلاق أو عدم الراحة."
+     ],
+     "contentEn": [
+      "Using hands while talking helps clarify ideas.",
+      "Don't overuse hand movements so you don't distract the listener.",
+      "Keeping hands open shows honesty and openness.",
+      "Crossing arms may show closedness or discomfort."
+     ]
+    },
+    {
+     "id": "bl_4",
+     "titleAr": "المساحة الشخصية",
+     "titleEn": "Personal Space",
+     "contentAr": [
+      "لكل شخص مساحة شخصية يشعر فيها بالراحة.",
+      "احترم مساحة الآخرين ولا تقترب أكثر من اللازم.",
+      "المسافة المناسبة تختلف حسب العلاقة والموقف.",
+      "إذا تراجع شخص، فإنه يحتاج مساحة أكبر."
+     ],
+     "contentEn": [
+      "Everyone has a personal space where they feel comfortable.",
+      "Respect others' space and don't get too close.",
+      "Appropriate distance varies by relationship and situation.",
+      "If someone steps back, they need more space."
+     ]
+    },
+    {
+     "id": "bl_5",
+     "titleAr": "الثقة أثناء التواصل",
+     "titleEn": "Confidence in Communication",
+     "contentAr": [
+      "الوقوف بشكل مستقيم يظهر الثقة.",
+      "الحركة الهادئة والواضحة تعطي انطباعاً إيجابياً.",
+      "النظر إلى الشخص الذي تتحدث معه يظهر ثقتك.",
+      "الابتسامة الخفيفة تضيف ودّاً وثقة."
+     ],
+     "contentEn": [
+      "Standing straight shows confidence.",
+      "Calm and clear movements give a positive impression.",
+      "Looking at the person you're talking to shows confidence.",
+      "A slight smile adds warmth and confidence."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "bl_q1",
+     "questionAr": "ماذا تظهر وضعية الجسم المستقيمة؟",
+     "questionEn": "What does a straight body posture show?",
+     "optionsAr": [
+      "الثقة والاحترام",
+      "الكسل",
+      "الخوف",
+      "الغضب"
+     ],
+     "optionsEn": [
+      "Confidence and respect",
+      "Laziness",
+      "Fear",
+      "Anger"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "bl_q2",
+     "questionAr": "ماذا يعني إيماء الرأس للأعلى والأسفل؟",
+     "questionEn": "What does nodding head up and down mean?",
+     "optionsAr": [
+      "الموافقة أو الفهم",
+      "الرفض",
+      "الغضب",
+      "المفاجأة"
+     ],
+     "optionsEn": [
+      "Agreement or understanding",
+      "Disagreement",
+      "Anger",
+      "Surprise"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "bl_q3",
+     "type": "truefalse",
+     "questionAr": "تقاطع الذراعين قد يظهر الانغلاق أو عدم الراحة.",
+     "questionEn": "Crossing arms may show closedness or discomfort.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "bl_q4",
+     "questionAr": "ماذا يجب أن تفعل إذا تراجع شخص أثناء الحديث؟",
+     "questionEn": "What should you do if someone steps back during conversation?",
+     "optionsAr": [
+      "تحترم مساحته ولا تقترب أكثر",
+      "تقترب أكثر",
+      "تغادر",
+      "تتحدث بصوت أعلى"
+     ],
+     "optionsEn": [
+      "Respect their space and don't get closer",
+      "Get closer",
+      "Leave",
+      "Speak louder"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "bl_q5",
+     "type": "truefalse",
+     "questionAr": "المبالغة في حركة اليدين تساعد على التواصل.",
+     "questionEn": "Exaggerating hand movements helps communication.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 1,
+     "explanationAr": "المبالغة في حركة اليدين قد تشتت المستمع.",
+     "explanationEn": "Exaggerating hand movements may distract the listener."
+    }
+   ]
+  },
+  "gestures": {
+   "lessons": [
+    {
+     "id": "ge_1",
+     "titleAr": "ما هي الإيماءات؟",
+     "titleEn": "What are Gestures?",
+     "contentAr": [
+      "الإيماءات هي حركات باليدين أو الرأس تستخدم للتعبير بدون كلام.",
+      "الإيماءات تختلف من ثقافة إلى أخرى.",
+      "استخدام الإيماءات بشكل صحيح يساعد على التواصل الفعال."
+     ],
+     "contentEn": [
+      "Gestures are hand or head movements used to express without words.",
+      "Gestures vary from culture to culture.",
+      "Using gestures correctly helps effective communication."
+     ]
+    },
+    {
+     "id": "ge_2",
+     "titleAr": "إيماءات شائعة",
+     "titleEn": "Common Gestures",
+     "contentAr": [
+      "👋 التلويح باليد: للترحيب أو الوداع.",
+      "👍 الإبهام للأعلى: للموافقة أو الإعجاب.",
+      "✋ رفع كف اليد: للإيقاف أو طلب الانتظار.",
+      "🤝 المصافحة: للتحية والاتفاق.",
+      "👌 دائرة الإصبع: للإشارة إلى أن كل شيء جيد."
+     ],
+     "contentEn": [
+      "👋 Hand wave: for greeting or farewell.",
+      "👍 Thumbs up: for agreement or approval.",
+      "✋ Raised palm: for stopping or asking to wait.",
+      "🤝 Handshake: for greeting and agreement.",
+      "👌 OK circle: to indicate everything is fine."
+     ]
+    },
+    {
+     "id": "ge_3",
+     "titleAr": "إيماءات للتعبير عن المشاعر",
+     "titleEn": "Gestures for Expressing Emotions",
+     "contentAr": [
+      "🙌 رفع اليدين: للفرح أو الاحتفال.",
+      "🤲 فتح الكفين: للدعاء أو الطلب.",
+      "🙅 رفع اليد مع الوجه: للرفض.",
+      "👏 التصفيق: للتقدير والاستحسان."
+     ],
+     "contentEn": [
+      "🙌 Raised hands: for joy or celebration.",
+      "🤲 Open palms: for prayer or request.",
+      "🙅 Hand with face: for refusal.",
+      "👏 Clapping: for appreciation and approval."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "ge_q1",
+     "type": "picture",
+     "emoji": "👍",
+     "questionAr": "ماذا يعني هذا الإيماء؟",
+     "questionEn": "What does this gesture mean?",
+     "optionsAr": [
+      "الموافقة أو الإعجاب",
+      "الرفض",
+      "الوداع",
+      "الانتظار"
+     ],
+     "optionsEn": [
+      "Agreement or approval",
+      "Refusal",
+      "Farewell",
+      "Waiting"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ge_q2",
+     "type": "picture",
+     "emoji": "👋",
+     "questionAr": "ماذا يعني هذا الإيماء؟",
+     "questionEn": "What does this gesture mean?",
+     "optionsAr": [
+      "الترحيب أو الوداع",
+      "الغضب",
+      "المفاجأة",
+      "الرفض"
+     ],
+     "optionsEn": [
+      "Greeting or farewell",
+      "Anger",
+      "Surprise",
+      "Refusal"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ge_q3",
+     "type": "picture",
+     "emoji": "✋",
+     "questionAr": "ماذا يعني هذا الإيماء؟",
+     "questionEn": "What does this gesture mean?",
+     "optionsAr": [
+      "الإيقاف أو طلب الانتظار",
+      "الموافقة",
+      "الاحتفال",
+      "التحية"
+     ],
+     "optionsEn": [
+      "Stop or wait",
+      "Agreement",
+      "Celebration",
+      "Greeting"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ge_q4",
+     "type": "picture",
+     "emoji": "👏",
+     "questionAr": "ماذا يعني التصفيق؟",
+     "questionEn": "What does clapping mean?",
+     "optionsAr": [
+      "التقدير والاستحسان",
+      "الرفض",
+      "الخوف",
+      "الانتظار"
+     ],
+     "optionsEn": [
+      "Appreciation and approval",
+      "Refusal",
+      "Fear",
+      "Waiting"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ge_q5",
+     "type": "truefalse",
+     "questionAr": "الإيماءات هي حركات باليدين أو الرأس للتعبير بدون كلام.",
+     "questionEn": "Gestures are hand or head movements to express without words.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "auditory": {
+   "lessons": [
+    {
+     "id": "au_1",
+     "titleAr": "الاستماع",
+     "titleEn": "Listening",
+     "contentAr": [
+      "الاستماع يعني الانتباه للأصوات من حولنا.",
+      "الاستماع الجيد يعني التركيز على ما تسمعه بدون انشغال.",
+      "الاستماع يساعدنا على فهم الآخرين والتواصل معهم."
+     ],
+     "contentEn": [
+      "Listening means paying attention to sounds around us.",
+      "Good listening means focusing on what you hear without distraction.",
+      "Listening helps us understand others and communicate with them."
+     ]
+    },
+    {
+     "id": "au_2",
+     "titleAr": "نبرة الصوت",
+     "titleEn": "Voice Tone",
+     "contentAr": [
+      "نبرة الصوت تعني كيف نرفع أو نخفض صوتنا أثناء الكلام.",
+      "النبرة المرتفعة قد تعني الحماس أو المفاجأة.",
+      "النبرة المنخفضة قد تعني الهدوء أو الحزن.",
+      "تنوع النبرة يجعل الحديث أكثر إثارة للاهتمام."
+     ],
+     "contentEn": [
+      "Voice tone means how we raise or lower our voice while speaking.",
+      "A high tone may mean excitement or surprise.",
+      "A low tone may mean calm or sadness.",
+      "Varying tone makes speech more interesting."
+     ]
+    },
+    {
+     "id": "au_3",
+     "titleAr": "مستوى الصوت وسرعة الكلام",
+     "titleEn": "Volume and Speech Speed",
+     "contentAr": [
+      "مستوى الصوت: مرتفع أو منخفض أو متوسط.",
+      "التحدث بصوت مرتفع جداً قد يزعج الآخرين.",
+      "التحدث بصوت منخفض جداً قد يجعل من الصعب السماع.",
+      "سرعة الكلام: سريع أو بطيء أو متوسط. تحدث بسرعة معتدلة."
+     ],
+     "contentEn": [
+      "Volume level: high, low, or medium.",
+      "Speaking too loudly may annoy others.",
+      "Speaking too quietly may make it hard to hear.",
+      "Speech speed: fast, slow, or medium. Speak at a moderate pace."
+     ]
+    },
+    {
+     "id": "au_4",
+     "titleAr": "وضوح الكلام",
+     "titleEn": "Speech Clarity",
+     "contentAr": [
+      "وضوح الكلام يعني أن تنطق الكلمات بشكل مفهوم.",
+      "انطق كل كلمة بوضوح دون دمجها بكلمات أخرى.",
+      "التحكم في سرعة الكلام يساعد على الوضوح.",
+      "الوضوح يجعل التواصل أكثر فعالية."
+     ],
+     "contentEn": [
+      "Speech clarity means pronouncing words understandably.",
+      "Pronounce each word clearly without merging with other words.",
+      "Controlling speech speed helps clarity.",
+      "Clarity makes communication more effective."
+     ]
+    },
+    {
+     "id": "au_5",
+     "titleAr": "التمييز بين الأصوات",
+     "titleEn": "Distinguishing Sounds",
+     "contentAr": [
+      "نستطيع تمييز أصوات مختلفة مثل أصوات الحيوانات والطبيعة والموسيقى.",
+      "التمييز بين الأصوات يساعدنا على فهم بيئتنا.",
+      "تمييز نبرة الصوت يساعدنا على فهم مشاعر المتحدث."
+     ],
+     "contentEn": [
+      "We can distinguish different sounds like animal sounds, nature, and music.",
+      "Distinguishing sounds helps us understand our environment.",
+      "Distinguishing voice tone helps us understand the speaker's feelings."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "au_q1",
+     "questionAr": "ماذا يعني الاستماع الجيد؟",
+     "questionEn": "What does good listening mean?",
+     "optionsAr": [
+      "التركيز على ما تسمعه",
+      "التحدث أثناء الاستماع",
+      "النظر بعيداً",
+      "اللعب أثناء الاستماع"
+     ],
+     "optionsEn": [
+      "Focusing on what you hear",
+      "Talking while listening",
+      "Looking away",
+      "Playing while listening"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "au_q2",
+     "type": "picture",
+     "emoji": "🔊",
+     "questionAr": "ماذا يمثل هذا الرمز؟",
+     "questionEn": "What does this symbol represent?",
+     "optionsAr": [
+      "صوت مرتفع",
+      "صوت منخفض",
+      "لا صوت",
+      "صوت متوسط"
+     ],
+     "optionsEn": [
+      "Loud sound",
+      "Low sound",
+      "No sound",
+      "Medium sound"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "au_q3",
+     "type": "truefalse",
+     "questionAr": "التحدث بصوت مرتفع جداً قد يزعج الآخرين.",
+     "questionEn": "Speaking too loudly may annoy others.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "au_q4",
+     "questionAr": "النبرة المرتفعة قد تعني؟",
+     "questionEn": "A high tone may mean?",
+     "optionsAr": [
+      "الحماس أو المفاجأة",
+      "الحزن",
+      "النعاس",
+      "الهدوء"
+     ],
+     "optionsEn": [
+      "Excitement or surprise",
+      "Sadness",
+      "Sleepiness",
+      "Calm"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "au_q5",
+     "type": "picture",
+     "emoji": "🐢",
+     "questionAr": "إذا كان الكلام مثل السلحفاة، فهو؟",
+     "questionEn": "If speech is like a turtle, it is?",
+     "optionsAr": [
+      "بطيء",
+      "سريع",
+      "مرتفع",
+      "منخفض"
+     ],
+     "optionsEn": [
+      "Slow",
+      "Fast",
+      "Loud",
+      "Quiet"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "tactile": {
+   "lessons": [
+    {
+     "id": "ta_1",
+     "titleAr": "ما هو التواصل اللمسي؟",
+     "titleEn": "What is Tactile Communication?",
+     "contentAr": [
+      "التواصل اللمسي يعني استخدام حاسة اللمس للتواصل وفهم العالم.",
+      "نستطيع تمييز الملمس: ناعم، خشن، أملس، صلب.",
+      "اللمس هو إحدى الحواس الخمس المهمة."
+     ],
+     "contentEn": [
+      "Tactile communication means using the sense of touch to communicate and understand the world.",
+      "We can distinguish textures: soft, rough, smooth, hard.",
+      "Touch is one of the five important senses."
+     ]
+    },
+    {
+     "id": "ta_2",
+     "titleAr": "تمييز الملمس",
+     "titleEn": "Distinguishing Textures",
+     "contentAr": [
+      "🧸 الناعم: مثل القطن والفراء والوسادة.",
+      "🪨 الخشن: مثل الحجر الخشن والصنفرة.",
+      "🪵 الأملس: مثل الزجاج والخشب المصقول.",
+      "🧱 الصلب: مثل الحديد والحجر الصلب."
+     ],
+     "contentEn": [
+      "🧸 Soft: like cotton, fur, and pillows.",
+      "🪨 Rough: like rough stone and sandpaper.",
+      "🪵 Smooth: like glass and polished wood.",
+      "🧱 Hard: like iron and hard stone."
+     ]
+    },
+    {
+     "id": "ta_3",
+     "titleAr": "المساحة الشخصية والاحترام",
+     "titleEn": "Personal Space and Respect",
+     "contentAr": [
+      "من المهم احترام مساحة الآخرين وطلب الإذن قبل اللمس.",
+      "اسأل: \"هل يمكنني أن ألمس؟\" قبل أن تلمس شيئاً أو شخصاً.",
+      "احترم جسد الآخرين ولا تلمس أحداً دون إذنه.",
+      "إذا قال شخص \"لا\"، يجب أن تحترم رفضه."
+     ],
+     "contentEn": [
+      "It is important to respect others' space and ask permission before touching.",
+      "Ask: \"Can I touch?\" before touching something or someone.",
+      "Respect others' bodies and don't touch anyone without permission.",
+      "If someone says \"no\", you must respect their refusal."
+     ]
+    },
+    {
+     "id": "ta_4",
+     "titleAr": "وصف الأحاسيس",
+     "titleEn": "Describing Sensations",
+     "contentAr": [
+      "نصف ما نلمسه بكلمات مثل: دافئ، بارد، ناعم، خشن.",
+      "وصف الأحاسيس يساعد الآخرين على فهم تجربتنا.",
+      "نستطيع مقارنة ملمس الأشياء ببعضها البعض."
+     ],
+     "contentEn": [
+      "We describe what we touch with words like: warm, cold, soft, rough.",
+      "Describing sensations helps others understand our experience.",
+      "We can compare the texture of things to each other."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "ta_q1",
+     "type": "picture",
+     "emoji": "🧸",
+     "questionAr": "ما ملمس هذا الشيء؟",
+     "questionEn": "What is the texture of this object?",
+     "optionsAr": [
+      "ناعم",
+      "خشن",
+      "صلب",
+      "بارد"
+     ],
+     "optionsEn": [
+      "Soft",
+      "Rough",
+      "Hard",
+      "Cold"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_q2",
+     "type": "picture",
+     "emoji": "🪨",
+     "questionAr": "ما ملمس هذا الشيء؟",
+     "questionEn": "What is the texture of this object?",
+     "optionsAr": [
+      "خشن",
+      "ناعم",
+      "أملس",
+      "دافئ"
+     ],
+     "optionsEn": [
+      "Rough",
+      "Soft",
+      "Smooth",
+      "Warm"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_q3",
+     "type": "truefalse",
+     "questionAr": "يجب أن تطلب الإذن قبل أن تلمس شخصاً آخر.",
+     "questionEn": "You should ask permission before touching another person.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_q4",
+     "type": "picture",
+     "emoji": "🪵",
+     "questionAr": "الزجاج المصقول له ملمس؟",
+     "questionEn": "Polished glass has a texture that is?",
+     "optionsAr": [
+      "أملس",
+      "خشن",
+      "ناعم",
+      "صلب"
+     ],
+     "optionsEn": [
+      "Smooth",
+      "Rough",
+      "Soft",
+      "Hard"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_q5",
+     "questionAr": "ماذا يجب أن تفعل إذا قال شخص \"لا\" للّمس؟",
+     "questionEn": "What should you do if someone says \"no\" to touch?",
+     "optionsAr": [
+      "تحترم رفضه",
+      "تلمسه على أي حال",
+      "تغضب",
+      "تصمت"
+     ],
+     "optionsEn": [
+      "Respect their refusal",
+      "Touch them anyway",
+      "Get angry",
+      "Stay silent"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "smell": {
+   "lessons": [
+    {
+     "id": "sm_1",
+     "titleAr": "ما هو الشم؟",
+     "titleEn": "What is Smell?",
+     "contentAr": [
+      "الشم هو حاسة تمييز الروائح المختلفة.",
+      "نستخدم أنفنا لشم الأشياء المختلفة.",
+      "الروائح يمكن أن تكون جميلة أو غير محببة."
+     ],
+     "contentEn": [
+      "Smell is the sense of distinguishing different odors.",
+      "We use our nose to smell different things.",
+      "Smells can be pleasant or unpleasant."
+     ]
+    },
+    {
+     "id": "sm_2",
+     "titleAr": "روائح مألوفة",
+     "titleEn": "Familiar Smells",
+     "contentAr": [
+      "🍋 الليمون: رائحة حامضة منعشة.",
+      "🌿 النعناع: رائحة منعشة وباردة.",
+      "☕ القهوة: رائحة قوية ودافئة.",
+      "🌸 الزهور: رائحة جميلة وعطرة.",
+      "🍎 الفاكهة: روائح حلوة ومختلفة."
+     ],
+     "contentEn": [
+      "🍋 Lemon: a refreshing sour smell.",
+      "🌿 Mint: a refreshing and cool smell.",
+      "☕ Coffee: a strong and warm smell.",
+      "🌸 Flowers: a beautiful and fragrant smell.",
+      "🍎 Fruits: sweet and varied smells."
+     ]
+    },
+    {
+     "id": "sm_3",
+     "titleAr": "وصف الروائح",
+     "titleEn": "Describing Smells",
+     "contentAr": [
+      "نصف الروائح بكلمات مثل: عطرة، منعشة، قوية، خفيفة، حلوة.",
+      "بعض الروائح تذكرنا بأشياء أو أماكن معينة.",
+      "الروائح تساعدنا على التعرف على الأطعمة والأماكن."
+     ],
+     "contentEn": [
+      "We describe smells with words like: fragrant, refreshing, strong, mild, sweet.",
+      "Some smells remind us of certain things or places.",
+      "Smells help us recognize foods and places."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "sm_q1",
+     "type": "picture",
+     "emoji": "🍋",
+     "questionAr": "ما رائحة هذا الشيء؟",
+     "questionEn": "What is the smell of this object?",
+     "optionsAr": [
+      "حامضة منعشة",
+      "حلوة قوية",
+      "مرّة",
+      "لا رائحة"
+     ],
+     "optionsEn": [
+      "Sour refreshing",
+      "Sweet strong",
+      "Bitter",
+      "No smell"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "sm_q2",
+     "type": "picture",
+     "emoji": "🌿",
+     "questionAr": "ما رائحة هذا الشيء؟",
+     "questionEn": "What is the smell of this object?",
+     "optionsAr": [
+      "منعشة وباردة",
+      "حارّة",
+      "مرّة",
+      "لاذعة"
+     ],
+     "optionsEn": [
+      "Refreshing and cool",
+      "Hot",
+      "Bitter",
+      "Pungent"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "sm_q3",
+     "type": "picture",
+     "emoji": "🌸",
+     "questionAr": "ما رائحة هذا الشيء؟",
+     "questionEn": "What is the smell of this object?",
+     "optionsAr": [
+      "جميلة وعطرة",
+      "كريهة",
+      "حامضة",
+      "لا رائحة"
+     ],
+     "optionsEn": [
+      "Beautiful and fragrant",
+      "Bad",
+      "Sour",
+      "No smell"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "sm_q4",
+     "type": "picture",
+     "emoji": "☕",
+     "questionAr": "ما رائحة هذا الشيء؟",
+     "questionEn": "What is the smell of this object?",
+     "optionsAr": [
+      "قوية ودافئة",
+      "باردة",
+      "حلوة جداً",
+      "لا رائحة"
+     ],
+     "optionsEn": [
+      "Strong and warm",
+      "Cold",
+      "Very sweet",
+      "No smell"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "sm_q5",
+     "type": "truefalse",
+     "questionAr": "نستخدم أنفنا لشم الروائح.",
+     "questionEn": "We use our nose to smell.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "taste": {
+   "lessons": [
+    {
+     "id": "ta_st_1",
+     "titleAr": "ما هو التذوق؟",
+     "titleEn": "What is Taste?",
+     "contentAr": [
+      "التذوق هو حاسة تمييز الطعام والأشربة.",
+      "نستخدم لساننا لتذوق الأشياء المختلفة.",
+      "هناك أنواع أساسية من الطعم: حلو، مالح، حامض، مر."
+     ],
+     "contentEn": [
+      "Taste is the sense of distinguishing food and drinks.",
+      "We use our tongue to taste different things.",
+      "There are basic taste types: sweet, salty, sour, bitter."
+     ]
+    },
+    {
+     "id": "ta_st_2",
+     "titleAr": "الحلو والمالح",
+     "titleEn": "Sweet and Salty",
+     "contentAr": [
+      "🍯 الحلو: مثل السكر والعسل والشوكولاتة والفواكه الحلوة.",
+      "🧂 المالح: مثل الملح والمكسرات المملحة والشيبس.",
+      "الطعم الحلو ي给人 شعور بالسعادة.",
+      "الطعم المالح يضيف نكهة للأطعمة."
+     ],
+     "contentEn": [
+      "🍯 Sweet: like sugar, honey, chocolate, and sweet fruits.",
+      "🧂 Salty: like salt, salted nuts, and chips.",
+      "Sweet taste gives a feeling of happiness.",
+      "Salty taste adds flavor to foods."
+     ]
+    },
+    {
+     "id": "ta_st_3",
+     "titleAr": "الحامض والمر",
+     "titleEn": "Sour and Bitter",
+     "contentAr": [
+      "🍋 الحامض: مثل الليمون والخل وبعض الفواكه.",
+      "🥬 المر: مثل بعض الخضروات والقهوة والشوكولاتة الداكنة.",
+      "الطعم الحامض يزيد من إفراز اللعاب.",
+      "الطعم المر قد يكون مفيداً في بعض الأطعمة."
+     ],
+     "contentEn": [
+      "🍋 Sour: like lemon, vinegar, and some fruits.",
+      "🥬 Bitter: like some vegetables, coffee, and dark chocolate.",
+      "Sour taste increases saliva production.",
+      "Bitter taste can be useful in some foods."
+     ]
+    },
+    {
+     "id": "ta_st_4",
+     "titleAr": "الأومامي",
+     "titleEn": "Umami",
+     "contentAr": [
+      "الأومامي هو الطعم الخامس وهو طعم لذيذ وغني.",
+      "يوجد في الأطعمة مثل الطماطم والجبن واللحوم.",
+      "كلمة \"أومامي\" يابانية تعني \"طعم لذيذ\"."
+     ],
+     "contentEn": [
+      "Umami is the fifth taste and is a delicious, rich taste.",
+      "Found in foods like tomatoes, cheese, and meat.",
+      "The word \"umami\" is Japanese meaning \"delicious taste\"."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "ta_st_q1",
+     "type": "picture",
+     "emoji": "🍯",
+     "questionAr": "ما طعم هذا الشيء؟",
+     "questionEn": "What is the taste of this object?",
+     "optionsAr": [
+      "حلو",
+      "مالح",
+      "حامض",
+      "مر"
+     ],
+     "optionsEn": [
+      "Sweet",
+      "Salty",
+      "Sour",
+      "Bitter"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_st_q2",
+     "type": "picture",
+     "emoji": "🧂",
+     "questionAr": "ما طعم هذا الشيء؟",
+     "questionEn": "What is the taste of this object?",
+     "optionsAr": [
+      "مالح",
+      "حلو",
+      "حامض",
+      "مر"
+     ],
+     "optionsEn": [
+      "Salty",
+      "Sweet",
+      "Sour",
+      "Bitter"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_st_q3",
+     "type": "picture",
+     "emoji": "🍋",
+     "questionAr": "ما طعم الليمون؟",
+     "questionEn": "What is the taste of lemon?",
+     "optionsAr": [
+      "حامض",
+      "حلو",
+      "مالح",
+      "مر"
+     ],
+     "optionsEn": [
+      "Sour",
+      "Sweet",
+      "Salty",
+      "Bitter"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_st_q4",
+     "type": "picture",
+     "emoji": "☕",
+     "questionAr": "ما طعم القهوة؟",
+     "questionEn": "What is the taste of coffee?",
+     "optionsAr": [
+      "مر",
+      "حلو",
+      "مالح",
+      "حامض"
+     ],
+     "optionsEn": [
+      "Bitter",
+      "Sweet",
+      "Salty",
+      "Sour"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_st_q5",
+     "type": "truefalse",
+     "questionAr": "نستخدم لساننا لتذوق الأطعمة.",
+     "questionEn": "We use our tongue to taste food.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "ta_st_q6",
+     "questionAr": "ما هو الطعم الخامس؟",
+     "questionEn": "What is the fifth taste?",
+     "optionsAr": [
+      "الأومامي",
+      "الحلو",
+      "المر",
+      "المالح"
+     ],
+     "optionsEn": [
+      "Umami",
+      "Sweet",
+      "Bitter",
+      "Salty"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  },
+  "voice": {
+   "lessons": [
+    {
+     "id": "vi_1",
+     "titleAr": "ما هو التفاعل الصوتي؟",
+     "titleEn": "What is Voice Interaction?",
+     "contentAr": [
+      "التفاعل الصوتي يعني استخدام صوته أو تصفيقه للاستجابة والتواصل.",
+      "الميكروفون يلتقط طاقة الصوت فقط، ولا يسجّل ولا يحفظ أي تسجيل.",
+      "هذه الأنشطة تعتمد على الطاقة الصوتية للتشجيع على الاستجابة، وليست تقييمًا للنطق أو تشخيصًا."
+     ],
+     "contentEn": [
+      "Voice interaction means using your voice or a clap to respond and communicate.",
+      "The microphone only picks up sound energy; no recording is kept or stored.",
+      "These activities use sound energy to encourage responses; they do not assess speech or diagnose anything."
+     ]
+    },
+    {
+     "id": "vi_2",
+     "titleAr": "لماذا نستجيب بالصوت؟",
+     "titleEn": "Why Do We Respond Vocally?",
+     "contentAr": [
+      "الاستجابة الصوتية تساعد على الانتباه والانتظار وتبادل الأدوار.",
+      "نستجيب عند ظهور مثير، أو عند سماع إشارة، أو بعد النموذج.",
+      "إن تعذّر الميكروفون، تعمل أنشطة بديلة بالأزرار اليدوية بنفس طريقة التسجيل."
+     ],
+     "contentEn": [
+      "Vocal responses help with attention, waiting, and turn-taking.",
+      "We respond when a cue appears, after hearing a signal, or after a model.",
+      "If the microphone is unavailable, manual fallback buttons record the response the same way."
+     ]
+    },
+    {
+     "id": "vi_3",
+     "titleAr": "خصائص صوتية نلاحظها",
+     "titleEn": "Sound Features We Notice",
+     "contentAr": [
+      "نلاحظ عدد الأصوات في التسلسل ونعيده بالتصفيق.",
+      "نميز الصوت المطلوب من بين أصوات أخرى مشتتة.",
+      "نتناوب: البرنامج يُصدر صوتًا ونُصدر نحن صوتًا بعده."
+     ],
+     "contentEn": [
+      "We notice how many sounds are in a sequence and echo them by clapping.",
+      "We pick out the target sound from other distracting sounds.",
+      "We take turns: the app makes a sound, then we make ours."
+     ]
+    }
+   ],
+   "quiz": [
+    {
+     "id": "vi_q1",
+     "questionAr": "كيف نستجيب في لعبة \"استجب بصوتك\"؟",
+     "questionEn": "How do we respond in the \"Respond with your voice\" game?",
+     "optionsAr": [
+      "بالصوت أو التصفيق",
+      "بالضغط فقط",
+      "بالنقر على الشاشة",
+      "بفتح متصفح جديد"
+     ],
+     "optionsEn": [
+      "With voice or a clap",
+      "By pressing only",
+      "By tapping the screen",
+      "By opening a new tab"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "vi_q2",
+     "questionAr": "ماذا يلتقط التطبيق من الميكروفون؟",
+     "questionEn": "What does the app capture from the microphone?",
+     "optionsAr": [
+      "طاقة الصوت فقط، بلا تسجيل",
+      "تسجيلات كاملة للمحادثات",
+      "صور الأطفال",
+      "أرقام الحسابات"
+     ],
+     "optionsEn": [
+      "Sound energy only, no recording",
+      "Full recordings of conversations",
+      "Pictures of children",
+      "Account numbers"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "vi_q3",
+     "questionAr": "هل تقيس هذه الأنشطة جودة النطق؟",
+     "questionEn": "Do these activities measure speech quality?",
+     "optionsAr": [
+      "لا، تكتشف الاستجابة الصوتية فقط",
+      "نعم، كاختبار طبي",
+      "قياس ذكاء",
+      "تشخيص أمراض"
+     ],
+     "optionsEn": [
+      "No, they only detect a vocal response",
+      "Yes, like a medical test",
+      "They measure IQ",
+      "They diagnose diseases"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "vi_q4",
+     "questionAr": "ماذا يطلب المتعلم في لعبة \"صفّق بعدد الأصوات\"؟",
+     "questionEn": "What is the learner asked in \"Clap the sound count\"?",
+     "optionsAr": [
+      "أن يصفّق بنفس عدد الأصوات",
+      "أن يرسم الأشكال",
+      "أن يقرأ نصًا",
+      "أن يلون صورة"
+     ],
+     "optionsEn": [
+      "To clap the same number of sounds",
+      "To draw shapes",
+      "To read a text",
+      "To color a picture"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "vi_q5",
+     "questionAr": "ماذا نفعل إن لم يتوفر الميكروفون؟",
+     "questionEn": "What do we do if the microphone is unavailable?",
+     "optionsAr": [
+      "نستخدم أزرار الاستجابة اليدوية",
+      "نغلق النشاط",
+      "نتجاهل النتيجة",
+      "نكسر الجهاز"
+     ],
+     "optionsEn": [
+      "Use the manual response buttons",
+      "Close the activity",
+      "Ignore the result",
+      "Break the device"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "vi_q6",
+     "type": "truefalse",
+     "questionAr": "التفاعل الصوتي ليس تشخيصًا طبيًا.",
+     "questionEn": "Voice interaction is not a medical diagnosis.",
+     "optionsAr": [
+      "صح",
+      "خطأ"
+     ],
+     "optionsEn": [
+      "True",
+      "False"
+     ],
+     "correctIndex": 0
+    }
+   ]
+  }
+ },
+ "games": [
+  {
+   "id": "memory-pairs",
+   "cat": "memory",
+   "emoji": "🃏",
+   "bg": "bg-purple-100",
+   "ar": "مطابقة الذاكرة",
+   "en": "Memory Match",
+   "subAr": "اقلب البطاقات وطابق الأزواج",
+   "subEn": "Flip cards and match pairs",
+   "engine": "pairs"
+  },
+  {
+   "id": "memory-remember-pick",
+   "cat": "memory",
+   "emoji": "👀",
+   "bg": "bg-purple-100",
+   "ar": "تذكر واختيار",
+   "en": "Remember & Pick",
+   "subAr": "تذكر الصور واختر التي كانت موجودة",
+   "subEn": "Remember the pictures and pick the one that was there",
+   "engine": "recallset"
+  },
+  {
+   "id": "memory-vanish",
+   "cat": "memory",
+   "emoji": "🫥",
+   "bg": "bg-purple-100",
+   "ar": "اختفاء الصورة",
+   "en": "Picture Vanishing",
+   "subAr": "ركز على الصورة ثم اختر مكانها",
+   "subEn": "Focus on the picture then choose its place",
+   "engine": "vanishing"
+  },
+  {
+   "id": "memory-sequence",
+   "cat": "memory",
+   "emoji": "🔁",
+   "bg": "bg-purple-100",
+   "ar": "تذكر التسلسل",
+   "en": "Sequence Recall",
+   "subAr": "كرر تسلسل الصور بنفس الترتيب",
+   "subEn": "Repeat the picture sequence in order",
+   "engine": "seqrepeat"
+  },
+  {
+   "id": "memory-order",
+   "cat": "memory",
+   "emoji": "🔗",
+   "bg": "bg-purple-100",
+   "ar": "تسلسل الصور",
+   "en": "Picture Order",
+   "subAr": "رتب الصور من الأصغر إلى الأكبر",
+   "subEn": "Order the pictures from smallest to largest",
+   "engine": "order"
+  },
+  {
+   "id": "memory-pattern",
+   "cat": "memory",
+   "emoji": "🧩",
+   "bg": "bg-purple-100",
+   "ar": "ذاكرة الأنماط",
+   "en": "Pattern Memory",
+   "subAr": "شاهد النمط ثم أعد إضاءته",
+   "subEn": "Watch the pattern then replay it",
+   "engine": "pattern"
+  },
+  {
+   "id": "matching-picture",
+   "cat": "matching",
+   "emoji": "🖼️",
+   "bg": "bg-green-100",
+   "ar": "صورة بصورة",
+   "en": "Picture Pairs",
+   "subAr": "اختر الصورة المطابقة",
+   "subEn": "Choose the matching picture",
+   "engine": "pick"
+  },
+  {
+   "id": "matching-shape",
+   "cat": "matching",
+   "emoji": "🔺",
+   "bg": "bg-green-100",
+   "ar": "شكل بشكل",
+   "en": "Shape Match",
+   "subAr": "طابق الأشكال المتشابهة",
+   "subEn": "Match identical shapes",
+   "engine": "pick",
+   "opts": {
+    "pool": "shapes"
+   }
+  },
+  {
+   "id": "matching-color",
+   "cat": "matching",
+   "emoji": "🎨",
+   "bg": "bg-green-100",
+   "ar": "اللون",
+   "en": "Color Match",
+   "subAr": "طابق اللون نفسه",
+   "subEn": "Match the same color",
+   "engine": "pick",
+   "opts": {
+    "pool": "colors"
+   }
+  },
+  {
+   "id": "matching-size",
+   "cat": "matching",
+   "emoji": "🐘",
+   "bg": "bg-green-100",
+   "ar": "الحجم",
+   "en": "Size Match",
+   "subAr": "طابق نفس الحجم",
+   "subEn": "Match the same size",
+   "engine": "pick",
+   "opts": {
+    "pool": "sizes"
+   }
+  },
+  {
+   "id": "matching-function",
+   "cat": "matching",
+   "emoji": "🔧",
+   "bg": "bg-green-100",
+   "ar": "وظيفة الشيء",
+   "en": "Function of Objects",
+   "subAr": "ماذا نفعل بهذا الشيء؟",
+   "subEn": "What do we do with this?",
+   "engine": "assoc"
+  },
+  {
+   "id": "matching-sound",
+   "cat": "matching",
+   "emoji": "🔊",
+   "bg": "bg-green-100",
+   "ar": "صوت مع الصورة",
+   "en": "Sound & Picture",
+   "subAr": "طابق الصوت مع صورته",
+   "subEn": "Match the sound to its picture",
+   "engine": "soundlink"
+  },
+  {
+   "id": "animal-sound",
+   "cat": "auditory",
+   "emoji": "🐾",
+   "bg": "bg-cyan-100",
+   "ar": "أصوات الحيوانات",
+   "en": "Animal Sounds",
+   "subAr": "استمع واخترanimal الصحيح",
+   "subEn": "Listen and choose the correct animal",
+   "engine": "animalsound"
+  },
+  {
+   "id": "attention-find",
+   "cat": "attention",
+   "emoji": "🔎",
+   "bg": "bg-blue-100",
+   "ar": "البحث عن الهدف",
+   "en": "Find the Target",
+   "subAr": "جد كل صور الهدف وسط البقية",
+   "subEn": "Find all the target pictures",
+   "engine": "find"
+  },
+  {
+   "id": "attention-odd",
+   "cat": "attention",
+   "emoji": "🫠",
+   "bg": "bg-blue-100",
+   "ar": "المختلف",
+   "en": "Odd One Out",
+   "subAr": "اكتشف المختلف وسط الصور",
+   "subEn": "Spot the different one",
+   "engine": "oddone"
+  },
+  {
+   "id": "attention-track",
+   "cat": "attention",
+   "emoji": "👁️",
+   "bg": "bg-blue-100",
+   "ar": "التتبع البصري",
+   "en": "Visual Tracking",
+   "subAr": "تابع الهدف المتحرك وامسكه",
+   "subEn": "Follow and catch the moving target",
+   "engine": "track"
+  },
+  {
+   "id": "attention-clutter",
+   "cat": "attention",
+   "emoji": "⭐",
+   "bg": "bg-blue-100",
+   "ar": "الشكل وسط مشتتات",
+   "en": "Shape in Clutter",
+   "subAr": "جد الشكل المطلوب وسط أشكال متشابهة",
+   "subEn": "Find the shape among look-alikes",
+   "engine": "clutter"
+  },
+  {
+   "id": "attention-select",
+   "cat": "attention",
+   "emoji": "👉",
+   "bg": "bg-blue-100",
+   "ar": "اختار الهدف",
+   "en": "Select the Target",
+   "subAr": "استمع للاسم واختر الصورة الصحيحة",
+   "subEn": "Hear the name and pick the right picture",
+   "engine": "pick",
+   "opts": {
+    "prompt": true
+   }
+  },
+  {
+   "id": "attention-reaction",
+   "cat": "attention",
+   "emoji": "⚡",
+   "bg": "bg-blue-100",
+   "ar": "سرعة الاستجابة",
+   "en": "Reaction Speed",
+   "subAr": "اضغط عندما يتغير الهدف",
+   "subEn": "Tap when the target changes",
+   "engine": "react"
+  },
+  {
+   "id": "choice-two",
+   "cat": "choice",
+   "emoji": "2️⃣",
+   "bg": "bg-orange-100",
+   "ar": "الاختيار من اثنين",
+   "en": "Choice of Two",
+   "subAr": "اختر من بين خيارين",
+   "subEn": "Choose between two options",
+   "engine": "pick",
+   "opts": {
+    "prompt": true,
+    "optionCounts": [
+     2,
+     2,
+     3,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "choice-three",
+   "cat": "choice",
+   "emoji": "3️⃣",
+   "bg": "bg-orange-100",
+   "ar": "الاختيار من ثلاثة",
+   "en": "Choice of Three",
+   "subAr": "اختر من بين ثلاثة خيارات",
+   "subEn": "Choose among three options",
+   "engine": "pick",
+   "opts": {
+    "prompt": true,
+    "optionCounts": [
+     3,
+     3,
+     4,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "choice-multi",
+   "cat": "choice",
+   "emoji": "🔢",
+   "bg": "bg-orange-100",
+   "ar": "الاختيار من عدة خيارات",
+   "en": "Choice of Many",
+   "subAr": "اختر من مجموعة أكبر من الخيارات",
+   "subEn": "Choose from more options",
+   "engine": "pick",
+   "opts": {
+    "prompt": true,
+    "optionCounts": [
+     4,
+     5,
+     6,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "choice-question",
+   "cat": "choice",
+   "emoji": "❓",
+   "bg": "bg-orange-100",
+   "ar": "الاختيار حسب السؤال",
+   "en": "Answer the Question",
+   "subAr": "أجب عن السؤال باختيار الصورة",
+   "subEn": "Answer by choosing the picture",
+   "engine": "question"
+  },
+  {
+   "id": "choice-functional",
+   "cat": "choice",
+   "emoji": "🧭",
+   "bg": "bg-orange-100",
+   "ar": "الاختيار في موقف وظيفي",
+   "en": "Functional Choice",
+   "subAr": "ماذا تختار في هذا الموقف؟",
+   "subEn": "What do you choose in this situation?",
+   "engine": "situ"
+  },
+  {
+   "id": "comm-request",
+   "cat": "communication",
+   "emoji": "🙋",
+   "bg": "bg-teal-100",
+   "ar": "الطلب",
+   "en": "Requesting",
+   "subAr": "اطلب ما تريد ببطاقة أو كلمة",
+   "subEn": "Make requests with a card or word",
+   "engine": "situ",
+   "opts": {
+    "set": "request"
+   }
+  },
+  {
+   "id": "comm-refusal",
+   "cat": "communication",
+   "emoji": "🚫",
+   "bg": "bg-teal-100",
+   "ar": "الرفض",
+   "en": "Refusal",
+   "subAr": "عبّر عن الرفض بشكل مناسب",
+   "subEn": "Express refusal appropriately",
+   "engine": "situ",
+   "opts": {
+    "set": "refusal"
+   }
+  },
+  {
+   "id": "comm-want",
+   "cat": "communication",
+   "emoji": "🫵",
+   "bg": "bg-teal-100",
+   "ar": "أريد",
+   "en": "I Want",
+   "subAr": "أخبرني بما تريده",
+   "subEn": "Tell me what you want",
+   "engine": "situ",
+   "opts": {
+    "set": "want"
+   }
+  },
+  {
+   "id": "comm-dontwant",
+   "cat": "communication",
+   "emoji": "✋",
+   "bg": "bg-teal-100",
+   "ar": "لا أريد",
+   "en": "I Don’t Want",
+   "subAr": "أخبرني بما لا تريده",
+   "subEn": "Tell me what you do not want",
+   "engine": "situ",
+   "opts": {
+    "set": "dontwant"
+   }
+  },
+  {
+   "id": "comm-help",
+   "cat": "communication",
+   "emoji": "🆘",
+   "bg": "bg-teal-100",
+   "ar": "أحتاج مساعدة",
+   "en": "I Need Help",
+   "subAr": "اطلب المساعدة عندما تحتاجها",
+   "subEn": "Ask for help when you need it",
+   "engine": "situ",
+   "opts": {
+    "set": "help"
+   }
+  },
+  {
+   "id": "comm-food",
+   "cat": "communication",
+   "emoji": "🍽️",
+   "bg": "bg-teal-100",
+   "ar": "الطعام والشراب",
+   "en": "Food & Drink",
+   "subAr": "اختر: أريد طعامًا أم شرابًا؟",
+   "subEn": "Choose: food or drink?",
+   "engine": "situ",
+   "opts": {
+    "set": "food"
+   }
+  },
+  {
+   "id": "comm-place",
+   "cat": "communication",
+   "emoji": "📍",
+   "bg": "bg-teal-100",
+   "ar": "النشاط والشخص والمكان",
+   "en": "Activity, Person & Place",
+   "subAr": "عبّر بالمكان أو الشخص أو النشاط",
+   "subEn": "Express place, person, or activity",
+   "engine": "situ",
+   "opts": {
+    "set": "place"
+   }
+  },
+  {
+   "id": "comm-feelings",
+   "cat": "communication",
+   "emoji": "😊",
+   "bg": "bg-teal-100",
+   "ar": "المشاعر والصور والرموز",
+   "en": "Feelings & Symbols",
+   "subAr": "عبّر عن مشاعرك ببطاقة",
+   "subEn": "Express feelings with a picture",
+   "engine": "situ",
+   "opts": {
+    "set": "feelings"
+   }
+  },
+  {
+   "id": "aud-discriminate",
+   "cat": "auditory",
+   "emoji": "🎧",
+   "bg": "bg-amber-100",
+   "ar": "تمييز الأصوات",
+   "en": "Sound Discrimination",
+   "subAr": "استمع واختر الصوت الذي سمعته",
+   "subEn": "Listen and pick the sound you heard",
+   "engine": "sounddisc"
+  },
+  {
+   "id": "aud-sound-picture",
+   "cat": "auditory",
+   "emoji": "🖼️",
+   "bg": "bg-amber-100",
+   "ar": "صوت مع الصورة",
+   "en": "Sound & Picture",
+   "subAr": "استمع ثم اختر صورة الصوت",
+   "subEn": "Listen then pick the sound’s picture",
+   "engine": "soundpick"
+  },
+  {
+   "id": "aud-same-diff",
+   "cat": "auditory",
+   "emoji": "➿",
+   "bg": "bg-amber-100",
+   "ar": "نفس أم مختلف",
+   "en": "Same or Different",
+   "subAr": "هل الصوتان متشابهان؟",
+   "subEn": "Are the two sounds the same?",
+   "engine": "samediff"
+  },
+  {
+   "id": "aud-high-low",
+   "cat": "auditory",
+   "emoji": "📈",
+   "bg": "bg-amber-100",
+   "ar": "مرتفع أم منخفض",
+   "en": "High or Low",
+   "subAr": "هل الصوت مرتفع أم منخفض؟",
+   "subEn": "Is the sound high or low?",
+   "engine": "highlow"
+  },
+  {
+   "id": "aud-long-short",
+   "cat": "auditory",
+   "emoji": "⏱️",
+   "bg": "bg-amber-100",
+   "ar": "طويل أم قصير",
+   "en": "Long or Short",
+   "subAr": "هل الصوت طويل أم قصير؟",
+   "subEn": "Is the sound long or short?",
+   "engine": "longshort"
+  },
+  {
+   "id": "aud-order-sounds",
+   "cat": "auditory",
+   "emoji": "🎼",
+   "bg": "bg-amber-100",
+   "ar": "ترتيب الأصوات",
+   "en": "Sound Order",
+   "subAr": "كرر ترتيب الأصوات التي سمعتها",
+   "subEn": "Repeat the order of the sounds",
+   "engine": "sndseq"
+  },
+  {
+   "id": "imit-sound",
+   "cat": "imitation",
+   "emoji": "🗣️",
+   "bg": "bg-cyan-100",
+   "ar": "تقليد الصوت",
+   "en": "Imitate Sounds",
+   "subAr": "استمع وقلّد الصوت",
+   "subEn": "Listen and imitate the sound",
+   "engine": "imit"
+  },
+  {
+   "id": "imit-clap",
+   "cat": "imitation",
+   "emoji": "👏",
+   "bg": "bg-cyan-100",
+   "ar": "تصفيق",
+   "en": "Clapping",
+   "subAr": "كرّر عدد التصفيقات",
+   "subEn": "Repeat the number of claps",
+   "engine": "rhythm",
+   "opts": {
+    "kind": "clap"
+   }
+  },
+  {
+   "id": "imit-rhythm",
+   "cat": "imitation",
+   "emoji": "🥁",
+   "bg": "bg-cyan-100",
+   "ar": "تكرار الإيقاع",
+   "en": "Repeat the Rhythm",
+   "subAr": "كرّر إيقاع الطبلة والتصفيق",
+   "subEn": "Repeat the drum and clap rhythm",
+   "engine": "rhythm",
+   "opts": {
+    "kind": "mix"
+   }
+  },
+  {
+   "id": "imit-pattern",
+   "cat": "imitation",
+   "emoji": "🤹",
+   "bg": "bg-cyan-100",
+   "ar": "تقليد النمط",
+   "en": "Imitate the Pattern",
+   "subAr": "قلّد حركات النمط بالترتيب",
+   "subEn": "Imitate the motion pattern in order",
+   "engine": "gestimit"
+  },
+  {
+   "id": "imit-response",
+   "cat": "imitation",
+   "emoji": "🤝",
+   "bg": "bg-cyan-100",
+   "ar": "تقليد الاستجابة",
+   "en": "Imitate the Response",
+   "subAr": "استجب وقلّد الحركة المناسبة",
+   "subEn": "Respond and imitate the right motion",
+   "engine": "gestimit",
+   "opts": {
+    "set": "response"
+   }
+  },
+  {
+   "id": "seq-events",
+   "cat": "sort",
+   "emoji": "⏳",
+   "bg": "bg-rose-100",
+   "ar": "ترتيب الأحداث",
+   "en": "Order Events",
+   "subAr": "رتب أحداث اليوم بالترتيب الصحيح",
+   "subEn": "Order the day’s events",
+   "engine": "order",
+   "opts": {
+    "set": "events"
+   }
+  },
+  {
+   "id": "seq-grow",
+   "cat": "sort",
+   "emoji": "🌱",
+   "bg": "bg-rose-100",
+   "ar": "ترتيب الصور",
+   "en": "Order Pictures",
+   "subAr": "رتب مراحل النمو",
+   "subEn": "Order the growth stages",
+   "engine": "order",
+   "opts": {
+    "set": "grow"
+   }
+  },
+  {
+   "id": "sort-animals",
+   "cat": "sort",
+   "emoji": "🐾",
+   "bg": "bg-rose-100",
+   "ar": "تصنيف الحيوانات",
+   "en": "Sort Animals",
+   "subAr": "صنّف الحيوانات حسب بيئتها",
+   "subEn": "Sort animals by habitat",
+   "engine": "sort",
+   "opts": {
+    "set": "animals"
+   }
+  },
+  {
+   "id": "sort-vehicles",
+   "cat": "sort",
+   "emoji": "🚀",
+   "bg": "bg-rose-100",
+   "ar": "تصنيف المركبات",
+   "en": "Sort Vehicles",
+   "subAr": "صنّف المركبات: بر وبحر وجو",
+   "subEn": "Sort vehicles by land, sea, air",
+   "engine": "sort",
+   "opts": {
+    "set": "vehicles"
+   }
+  },
+  {
+   "id": "sort-objects",
+   "cat": "sort",
+   "emoji": "🧰",
+   "bg": "bg-rose-100",
+   "ar": "تصنيف الأدوات والأشياء",
+   "en": "Sort Objects",
+   "subAr": "صنّف الأشياء إلى مجموعات",
+   "subEn": "Sort objects into groups",
+   "engine": "sort",
+   "opts": {
+    "set": "objects"
+   }
+  }
+ ]
+}

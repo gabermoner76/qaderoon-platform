@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -1155,6 +1155,10 @@ VIEWS.home = function () {
       '<button class="qa-btn" data-act="newAppt">' + I.cal + '<span>حجز موعد</span></button>' +
       '<button class="qa-btn" data-act="newSession">' + I.notes + '<span>تسجيل جلسة</span></button>' +
       '<button class="qa-btn" data-act="newPayment">' + I.cash + '<span>تسجيل دفعة</span></button>' +
+    '</div></div>' +
+    '<div class="sec"><div class="sec-head"><div class="sec-title">أقسام المنصة</div></div><div class="btn-row" style="flex-wrap:wrap">' +
+      [['#/commlab','مختبر التواصل'],['#/sensory','الأنشطة الحسية'],['#/portage','بورتج'],['#/ablls','ABLLS-R'],['#/case-study','دراسة حالة'],['#/plan','الخطة الفردية'],['#/scales','المقاييس'],['#/library','مكتبة الأنشطة']]
+        .map(x => '<button class="btn btn-sm btn-ghost" data-act="go" data-h="' + x[0] + '">' + x[1] + '</button>').join('') +
     '</div></div>' +
 
     ((state.pendingBookings || 0) > 0 ? '<div class="sec"><button class="card bookbanner" data-act="go" data-h="#/bookings">' +
@@ -7330,6 +7334,122 @@ function cnTScore(key, sub, raw) {
   if (!col) return null;
   return col[String(raw)] != null ? col[String(raw)] : null;
 }
+
+
+/* ===== 24-commlab.js ===== */
+/* ================= مختبر التواصل — مكتبة دروس وألعاب ================= */
+'use strict';
+
+let CL = null, CL_WAIT = false;
+function clLoad() {
+  if (CL || CL_WAIT) return CL;
+  CL_WAIT = true;
+  fetch('/commlab.json').then(r => r.json()).then(d => { CL = d; CL_WAIT = false; render(); })
+    .catch(() => { CL_WAIT = false; });
+  return null;
+}
+
+/* أسماء الوحدات من التطبيق الأصلي */
+const CL_MODULES = [
+  { k: 'eyeContact', t: 'التواصل البصري', e: '👁', d: 'التواصل بالعين، تعبيرات الوجه، لغة الجسد، الإيماءات' },
+  { k: 'facialExpressions', t: 'تعبيرات الوجه', e: '🙂', d: 'قراءة المشاعر من الوجه' },
+  { k: 'bodyLanguage', t: 'لغة الجسد', e: '🧍', d: 'الوقفة وحركة الرأس واليدين والمساحة الشخصية' },
+  { k: 'gestures', t: 'الإيماءات', e: '🤟', d: 'الإيماءات الشائعة والتعبير بها' },
+  { k: 'auditory', t: 'التواصل السمعي', e: '👂', d: 'الاستماع ونبرة الصوت وتمييز الأصوات' },
+  { k: 'tactile', t: 'التواصل اللمسي', e: '✋', d: 'تمييز الملمس والمساحة الشخصية' },
+  { k: 'smell', t: 'الشم', e: '👃', d: 'الروائح المألوفة ووصفها' },
+  { k: 'taste', t: 'التذوق', e: '👅', d: 'الحلو والمالح والحامض والمر' },
+  { k: 'voice', t: 'التفاعل الصوتي', e: '🗣', d: 'الاستجابة الصوتية وخصائص الصوت' }
+];
+
+const CL_CATS = { memory: 'الذاكرة', attention: 'الانتباه', matching: 'المطابقة', choice: 'الاختيار', sorting: 'التصنيف', pattern: 'الأنماط', speed: 'السرعة', other: 'ألعاب أخرى' };
+
+function clLessons(key) {
+  const m = CL && CL.modules && CL.modules[key];
+  return (m && m.lessons) || [];
+}
+function clAllLessons() {
+  const out = [];
+  CL_MODULES.forEach(m => clLessons(m.k).forEach(l => out.push({ m: m, l: l })));
+  return out;
+}
+
+function clNavHTML(active) {
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+    '<button class="btn ' + (active === 'commlab' ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-act="go" data-h="#/commlab">الوحدات</button>' +
+    '<button class="btn ' + (active === 'commlab-games' ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-act="go" data-h="#/commlab-games">الألعاب</button>' +
+  '</div>';
+}
+
+/* ---------- الوحدات ---------- */
+VIEWS.commlab = function () {
+  const d = clLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  const q = (route.query && route.query.q) || '';
+  const total = clAllLessons().length;
+  const games = (d.games || []).length;
+  return clNavHTML('commlab') +
+    '<div class="banner info" style="margin-bottom:12px">' + I.info +
+      '<div>مكتبة مختبر التواصل: ' + CL_MODULES.length + ' وحدة و' + total + ' درسًا و' + games + ' لعبة — المحتوى منقول من تطبيق مختبر التواصل.</div></div>' +
+    (q ? '<div class="card"><div class="sm">نتائج البحث عن: <b>' + esc(q) + '</b></div></div>' : '') +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">الوحدات</div>' +
+    '<div class="list">' + CL_MODULES.map(m => {
+      const ls = clLessons(m.k);
+      return '<button class="item" data-act="go" data-h="#/commlab-module/' + m.k + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand);font-size:18px">' + m.e + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(m.t) + '</div>' +
+          '<div class="item-s"><span>' + esc(m.d) + '</span></div></div>' +
+        '<div class="item-end"><span class="chip">' + ls.length + ' درس</span></div></button>';
+    }).join('') + '</div></div>';
+};
+
+/* ---------- وحدة ---------- */
+VIEWS['commlab-module'] = function (r) {
+  const d = clLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  const meta = CL_MODULES.find(x => x.k === r.id);
+  if (!meta) return emptyHTML('notes', 'الوحدة غير موجودة', '', '<button class="btn btn-primary" data-act="go" data-h="#/commlab">رجوع</button>');
+  const ls = clLessons(meta.k);
+  return clNavHTML('commlab') +
+    '<div class="card"><div style="font-size:17px;font-weight:800">' + meta.e + ' ' + esc(meta.t) + '</div>' +
+      '<div class="sm dim mt8">' + esc(meta.d) + ' · ' + ls.length + ' درسًا</div></div>' +
+    ls.map((l, ix) => {
+      const content = (l.contentAr || []).map(p => '<div class="sm" style="line-height:1.9;margin:4px 0">' + esc(p) + '</div>').join('');
+      const ex = (l.examplesAr || []).length ? '<div class="mt8"><div class="sm" style="font-weight:700">أمثلة</div>' +
+        (l.examplesAr || []).map(e => '<div class="sm dim">• ' + esc(e) + '</div>').join('') + '</div>' : '';
+      const quiz = (l.quiz || []).length ? '<div class="mt8"><div class="sm" style="font-weight:700">تدريب</div>' +
+        (l.quiz || []).map(qz => '<div class="sm" style="margin:6px 0">' + esc(qz.questionAr || '') +
+          '<div class="dim" style="font-size:11px">' + (qz.optionsAr || []).map((o, i) => (i === qz.correctIndex ? '✓ ' : '• ') + esc(o)).join(' · ') + '</div></div>').join('') + '</div>' : '';
+      return '<div class="card"><div style="font-weight:800;font-size:14px">' + (ix + 1) + '. ' + esc(l.titleAr || '') + '</div>' +
+        (l.titleEn ? '<div class="sm dim mono" style="font-size:10px">' + esc(l.titleEn) + '</div>' : '') +
+        '<div class="mt8">' + content + '</div>' + ex + quiz + '</div>';
+    }).join('') +
+    (ls.length ? '' : emptyHTML('notes', 'مفيش دروس في الوحدة دي', ''));
+};
+
+/* ---------- الألعاب ---------- */
+VIEWS['commlab-games'] = function () {
+  const d = clLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  const cat = (route.query && route.query.cat) || '';
+  const games = (d.games || []).filter(g => !cat || g.cat === cat);
+  const cats = [];
+  (d.games || []).forEach(g => { if (g.cat && cats.indexOf(g.cat) < 0) cats.push(g.cat); });
+  return clNavHTML('commlab-games') +
+    '<div class="banner info" style="margin-bottom:12px">' + I.info +
+      '<div>ألعاب مختبر التواصل: ' + (d.games || []).length + ' لعبة في ' + cats.length + ' تصنيف. دي ألعاب تفاعلية في التطبيق الأصلي — هنا موصوفة كمكتبة أنشطة للأخصائي.</div></div>' +
+    '<div class="btn-row" style="margin-bottom:10px">' +
+      '<button class="btn ' + (!cat ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-act="go" data-h="#/commlab-games">الكل</button>' +
+      cats.map(c => '<button class="btn ' + (cat === c ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-act="go" data-h="#/commlab-games?cat=' + c + '">' + esc(CL_CATS[c] || c) + '</button>').join('') +
+    '</div>' +
+    '<div class="list">' + games.map(g =>
+      '<div class="item" style="cursor:default">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand);font-size:18px">' + (g.emoji || '🎲') + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(g.ar || '') + '</div>' +
+          '<div class="item-s"><span>' + esc(g.subAr || '') + '</span></div></div>' +
+        '<div class="item-end"><span class="chip">' + esc(CL_CATS[g.cat] || g.cat || '') + '</span></div></div>').join('') +
+    '</div>';
+};
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
