@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'sensory', 'sensory-item', 'sensory-plans', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -679,7 +679,7 @@ function defaultDB() {
       address: (state.center && state.center.address) || '', phones: (state.center && state.center.phones) || '',
       currency: state.currency || 'ج.م', defaultFee: 0, workStart: '10:00', workEnd: '20:00'
     },
-    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [], portage: [], ablls: [],
+    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [], portage: [], ablls: [], sensoryPlans: [],
     meta: { seeded: false, updatedAt: nowISO() }
   };
 }
@@ -728,7 +728,7 @@ async function flushSave() {
     settings: db.settings,
     data: {
       patients: db.patients, staff: db.staff, appointments: db.appointments, sessions: db.sessions,
-      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || [], portage: db.portage || [], ablls: db.ablls || []
+      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || [], portage: db.portage || [], ablls: db.ablls || [], sensoryPlans: db.sensoryPlans || []
     },
     deleted
   };
@@ -967,7 +967,8 @@ function render() {
     (state.locked ? '' : planStripHTML()) +
     '<main class="wrap">' + body + '</main>' +
     (!locked && FAB[name] ? FAB[name]() : '') +
-    ((typeof AB_NAV_KEYS !== 'undefined' && AB_NAV_KEYS[name]) ? abNavHTML(name)
+    ((typeof SEN_NAV_KEYS !== 'undefined' && SEN_NAV_KEYS[name]) ? senNavHTML(name)
+      : (typeof AB_NAV_KEYS !== 'undefined' && AB_NAV_KEYS[name]) ? abNavHTML(name)
       : (typeof PT_NAV_KEYS !== 'undefined' && PT_NAV_KEYS[name]) ? ptNavHTML(name)
       : (typeof CS_NAV_KEYS !== 'undefined' && CS_NAV_KEYS[name]) ? csNavHTML(name) : navHTML(navKey));
   const onStep = app.querySelector('.cs-step.on');
@@ -6827,6 +6828,137 @@ onAct('printAB', el => {
   area.innerHTML = abReportHTML(rec);
   window.print();
 });
+
+
+/* ===== 21-sensory.js ===== */
+/* ================= قسم برنامج الحسي — مكتبة أنشطة حسية ================= */
+'use strict';
+
+let SEN = null, SEN_WAIT = false;
+function senLoad() {
+  if (SEN || SEN_WAIT) return SEN;
+  SEN_WAIT = true;
+  fetch('/sensory.json').then(r => r.json()).then(d => { SEN = d; SEN_WAIT = false; render(); })
+    .catch(() => { SEN_WAIT = false; });
+  return null;
+}
+function senOf(id) { return SEN && SEN.items.find(x => x.id === id); }
+function senDiff(d) { return d === 'beginner' ? 'مبتدئ' : d === 'intermediate' ? 'متوسط' : d === 'advanced' ? 'متقدم' : d || ''; }
+
+const SEN_NAV_KEYS = { 'sensory': 1, 'sensory-item': 1, 'sensory-plans': 1 };
+function senNavHTML(active) {
+  const items = [
+    { k: 'sensory', t: 'الأنشطة', i: 'notes', h: '#/sensory' },
+    { k: 'sensory-plans', t: 'خطط الأنشطة', i: 'chart', h: '#/sensory-plans' }
+  ];
+  return '<nav class="nav cs-nav"><div class="nav-in">' +
+    items.map(n => '<button class="nav-btn' + (active === n.k ? ' on' : '') + '" data-act="go" data-h="' + n.h + '">' + I[n.i] + '<span>' + n.t + '</span></button>').join('') +
+    '<button class="nav-btn" data-act="go" data-h="#/home">' + I.home + '<span>الرئيسية</span></button>' +
+    '<button class="nav-btn" data-act="menu">' + I.menu + '<span>المزيد</span></button>' +
+    '</div></nav>';
+}
+
+/* ---------- list ---------- */
+VIEWS.sensory = function (r) {
+  const d = senLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  const q = (r.params.q || '').trim();
+  const dom = r.params.d || '';
+  let list = d.items.slice();
+  if (dom) list = list.filter(x => x.d === dom);
+  if (q) {
+    const t = q.toLowerCase();
+    list = list.filter(x => (x.t + ' ' + x.sub + ' ' + x.obj + ' ' + (x.tags || []).join(' ')).toLowerCase().indexOf(t) > -1);
+  }
+  const doms = Object.keys(d.domains);
+  return '<div class="card" style="padding:12px">' +
+      '<input class="inp" id="senq" placeholder="ابحث في الأنشطة الحسية..." value="' + esc(q) + '" data-senq="1">' +
+    '</div>' +
+    '<div class="pill-row" style="margin-bottom:10px;overflow-x:auto;flex-wrap:nowrap">' +
+      '<button class="tab' + (!dom ? ' on' : '') + '" data-act="senFilter" data-d="">الكل (' + d.items.length + ')</button>' +
+      doms.map(k => '<button class="tab' + (dom === k ? ' on' : '') + '" data-act="senFilter" data-d="' + k + '">' + esc(d.domains[k]) + ' (' + d.items.filter(x => x.d === k).length + ')</button>').join('') +
+    '</div>' +
+    '<div class="sm dim" style="margin:0 2px 8px">' + list.length + ' نشاط</div>' +
+    '<div class="list">' + list.map(x =>
+      '<button class="item" data-act="go" data-h="#/sensory-item/' + x.id + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + esc(x.dn.slice(0, 2)) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(x.t) + '</div>' +
+          '<div class="item-s"><span>' + esc(x.dn) + '</span><span>· ' + esc(x.sub) + '</span>' +
+          '<span>· ' + x.a0 + '-' + x.a1 + ' سنة</span><span>· ' + esc(senDiff(x.diff)) + '</span></div></div>' +
+        '<div class="item-end">' + I.fwd + '</div></button>').join('') + '</div>';
+};
+
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (!el || !el.dataset || !el.dataset.senq) return;
+  clearTimeout(window._senT);
+  window._senT = setTimeout(() => {
+    const q = el.value.trim();
+    const d = new URLSearchParams(location.hash.split('?')[1] || '').get('d') || '';
+    go('#/sensory?q=' + encodeURIComponent(q) + (d ? '&d=' + d : ''));
+  }, 350);
+});
+onAct('senFilter', el => {
+  const q = new URLSearchParams(location.hash.split('?')[1] || '').get('q') || '';
+  go('#/sensory?d=' + el.dataset.d + (q ? '&q=' + encodeURIComponent(q) : ''));
+});
+
+/* ---------- item ---------- */
+VIEWS['sensory-item'] = function (r) {
+  const d = senLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  const x = senOf(r.id);
+  if (!x) return emptyHTML('notes', 'النشاط غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/sensory">رجوع</button>');
+  const block = (t, v) => v ? '<div class="card"><div class="sec-title" style="margin-bottom:6px">' + t + '</div><div class="sm" style="line-height:1.9">' + (Array.isArray(v) ? v.map(z => '• ' + esc(z)).join('<br>') : esc(v).replace(/\n/g, '<br>')) + '</div></div>' : '';
+  return '<div class="card">' +
+      '<div style="font-size:16px;font-weight:800">' + esc(x.t) + '</div>' +
+      '<div class="sm dim" style="margin-top:4px">' + esc(x.dn) + ' · ' + esc(x.sub) + '</div>' +
+      '<div class="sm dim">العمر ' + x.a0 + '–' + x.a1 + ' سنة · ' + esc(senDiff(x.diff)) + (x.dur ? ' · ' + esc(x.dur) : '') + (x.freq ? ' · ' + esc(x.freq) : '') + '</div>' +
+    '</div>' +
+    block('الهدف', x.obj) + block('المواد', x.mat) + block('الخطوات', x.steps) +
+    block('طريقة التدريب', x.method) + block('التدرج', x.prog) + block('التكييفات', x.adapt) +
+    block('ملاحظات الرصد', x.obs) + block('احتياطات', x.prec) +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="senAdd" data-id="' + x.id + '">' + I.plus + 'إضافة لخطة مستفيد</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/sensory">رجوع</button>' +
+    '</div>';
+};
+
+onAct('senAdd', el => {
+  const x = senOf(el.dataset.id);
+  if (!x) return;
+  openForm({
+    title: 'إضافة لخطة مستفيد',
+    intro: 'النشاط هيتضاف لخطة المستفيد كهدف تنفيذي.',
+    fields: [
+      { k: 'patientId', label: 'المستفيد', type: 'select', required: true, options: patientOptions(''), placeholder: '— اختر المستفيد —' },
+      { k: 'note', label: 'ملاحظة على الخطة (اختياري)', type: 'text', value: '' }
+    ],
+    submitText: 'إضافة',
+    submit: d => {
+      if (!db.sensoryPlans) db.sensoryPlans = [];
+      db.sensoryPlans.push({ id: uid(), patientId: d.patientId, activityId: x.id, title: x.t, domain: x.dn, note: d.note || '', addedAt: nowISO() });
+      saveDB(true);
+      toast('تمت إضافة النشاط للخطة', 'ok');
+    }
+  });
+});
+
+/* ---------- plans ---------- */
+VIEWS['sensory-plans'] = function () {
+  const plans = db.sensoryPlans || [];
+  const byPatient = {};
+  plans.forEach(p => { (byPatient[p.patientId] = byPatient[p.patientId] || []).push(p); });
+  const ids = Object.keys(byPatient);
+  return '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">خطط الأنشطة الحسية</div>' +
+    (ids.length ? ids.map(pid => {
+      const p = patientOf(pid);
+      return '<div class="card"><div style="font-weight:800;margin-bottom:6px">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+        byPatient[pid].map(it => '<div class="kv"><div class="kv-k" style="flex:1">' + esc(it.title) + (it.note ? ' — ' + esc(it.note) : '') + '</div>' +
+          '<div class="kv-v sm dim">' + esc(it.domain || '') + '</div></div>').join('') + '</div>';
+    }).join('') : emptyHTML('chart', 'مفيش أنشطة مضافة', 'افتح نشاط من المكتبة واضغط «إضافة لخطة مستفيد»')) + '</div>';
+};
+FAB['sensory-plans'] = () => '';
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
