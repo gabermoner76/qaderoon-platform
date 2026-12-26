@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -679,7 +679,7 @@ function defaultDB() {
       address: (state.center && state.center.address) || '', phones: (state.center && state.center.phones) || '',
       currency: state.currency || 'ج.م', defaultFee: 0, workStart: '10:00', workEnd: '20:00'
     },
-    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [],
+    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [], portage: [],
     meta: { seeded: false, updatedAt: nowISO() }
   };
 }
@@ -728,7 +728,7 @@ async function flushSave() {
     settings: db.settings,
     data: {
       patients: db.patients, staff: db.staff, appointments: db.appointments, sessions: db.sessions,
-      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || []
+      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || [], portage: db.portage || []
     },
     deleted
   };
@@ -967,7 +967,8 @@ function render() {
     (state.locked ? '' : planStripHTML()) +
     '<main class="wrap">' + body + '</main>' +
     (!locked && FAB[name] ? FAB[name]() : '') +
-    ((typeof CS_NAV_KEYS !== 'undefined' && CS_NAV_KEYS[name]) ? csNavHTML(name) : navHTML(navKey));
+    ((typeof PT_NAV_KEYS !== 'undefined' && PT_NAV_KEYS[name]) ? ptNavHTML(name)
+      : (typeof CS_NAV_KEYS !== 'undefined' && CS_NAV_KEYS[name]) ? csNavHTML(name) : navHTML(navKey));
   const onStep = app.querySelector('.cs-step.on');
   if (onStep && onStep.parentElement) {
     const strip = onStep.parentElement;
@@ -6045,6 +6046,395 @@ CS_SEED.general = {
     ]]
   ]
 };
+
+
+/* ===== 19-portage.js ===== */
+/* ================= قسم بورتج (Portage) — تقييم النمو ================= */
+'use strict';
+
+let PT = null;          /* بيانات بورتج من /portage.json */
+let PT_WAIT = false;
+
+function ptLoad() {
+  if (PT || PT_WAIT) return PT;
+  PT_WAIT = true;
+  fetch('/portage.json').then(r => r.json()).then(d => {
+    PT = d; PT_WAIT = false; render();
+  }).catch(() => { PT_WAIT = false; });
+  return null;
+}
+function ptItems(ageGroup) { return (PT.items || []).filter(i => i.ag === ageGroup); }
+function ptMax(code, ageGroup) {
+  const d = (PT.domains || []).find(x => x.code === code);
+  if (!d) return 0;
+  const idx = PT.age_groups.indexOf(ageGroup);
+  return idx > -1 ? d.totals[idx] : 0;
+}
+function ptOf(id) { return (db.portage || []).find(x => x.id === id); }
+function ptScore(rec) {
+  const items = ptItems(rec.ageGroup);
+  let done = 0, passed = 0;
+  items.forEach(i => { const v = rec.responses && rec.responses[i.id]; if (v === 0 || v === 1) { done++; if (v === 1) passed++; } });
+  return { total: items.length, done: done, passed: passed };
+}
+
+const PT_NAV_KEYS = { 'portage': 1, 'pt-new': 1, 'pt-list': 1, 'pt-results': 1 };
+
+function ptNavHTML(active) {
+  const items = [
+    { k: 'portage', t: 'الرئيسية', i: 'home', h: '#/portage' },
+    { k: 'pt-new', t: 'المستفيدون', i: 'users', h: '#/pt-new?step=1' },
+    { k: 'pt-list', t: 'التقييم', i: 'notes', h: '#/pt-list' },
+    { k: 'pt-results', t: 'النتائج', i: 'chart', h: '#/pt-results' }
+  ];
+  return '<nav class="nav cs-nav"><div class="nav-in">' +
+    items.map(n => '<button class="nav-btn' + (active === n.k ? ' on' : '') + '" data-act="go" data-h="' + n.h + '">' + I[n.i] + '<span>' + n.t + '</span></button>').join('') +
+    '<button class="nav-btn" data-act="menu">' + I.menu + '<span>المزيد</span></button>' +
+    '</div></nav>';
+}
+
+/* ---------- home ---------- */
+VIEWS.portage = function () {
+  const d = ptLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  if (!db.portage) db.portage = [];
+  const patients = db.patients.filter(p => !p.archived);
+  const open = db.portage.filter(r => r.status !== 'done').length;
+  const st = db.settings || {};
+  return '<div class="cs-hero">' +
+      '<div class="cs-hero-name">' + esc(st.fullName || st.name || PLATFORM.name) + '</div>' +
+      '<div class="cs-hero-title">بورتج</div>' +
+      '<div class="cs-hero-sub">تقييم النمو في ٥ مجالات × ٦ فئات عمرية</div>' +
+    '</div>' +
+    '<button class="cs-big" data-act="newPatient">' +
+      '<div class="cs-big-ic">' + I.plus + '</div>' +
+      '<div class="cs-big-t">إضافة مستفيد</div>' +
+      '<div class="cs-big-s">تسجيل مستفيد جديد في قاعدة البيانات</div>' +
+      '<div class="cs-big-ar">' + I.fwd + '</div></button>' +
+    '<button class="cs-big" data-act="go" data-h="#/pt-new?step=1">' +
+      '<div class="cs-big-ic">' + I.notes + '</div>' +
+      '<div class="cs-big-t">بدء تقييم</div>' +
+      '<div class="cs-big-s">فتح تقييم بورتج خطوة بخطوة</div>' +
+      '<div class="cs-big-ar">' + I.fwd + '</div></button>' +
+    '<button class="cs-big cs-big-count" data-act="go" data-h="#/pt-list">' +
+      '<div class="cs-big-t">تقييمات بورتج</div>' +
+      '<div class="cs-big-n">' + db.portage.length + '</div>' +
+      '<div class="cs-big-s">' + (open ? open + ' تقييم قيد الإعداد' : 'مفيش تقييمات مفتوحة') + '</div></button>';
+};
+FAB.portage = () => '';
+
+/* ---------- list / results ---------- */
+VIEWS['pt-list'] = function () {
+  if (!db.portage) db.portage = [];
+  const list = db.portage.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/pt-new?step=1">' + I.plus + 'تقييم جديد</button></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">تقييمات بورتج (' + list.length + ')</div>' +
+    (list.length ? '<div class="list">' + list.map(r => {
+      const p = patientOf(r.patientId), s = ptScore(r);
+      return '<button class="item" data-act="go" data-h="#/pt-new?step=3&id=' + r.id + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (s.passed) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+          '<div class="item-s"><span>فئة ' + esc(r.ageGroup || '—') + '</span><span>· ' + s.passed + ' من ' + s.total + ' اجتاز</span>' +
+          '<span>· ' + fmtDateShort(r.date || r.createdAt) + '</span></div></div>' +
+        '<div class="item-end">' + (r.status === 'done' ? '<span class="chip ok">خلصت</span>' : '<span class="chip">مسودة</span>') + '</div>' +
+      '</button>';
+    }).join('') + '</div>' : emptyHTML('chart', 'مفيش تقييمات بعد', 'ابدأ تقييم بورتج جديد')) + '</div>';
+};
+FAB['pt-list'] = () => '';
+
+VIEWS['pt-results'] = function () {
+  const done = (db.portage || []).filter(r => r.status === 'done');
+  return '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">النتائج (' + done.length + ')</div>' +
+    (done.length ? '<div class="list">' + done.map(r => {
+      const p = patientOf(r.patientId), s = ptScore(r);
+      return '<button class="item" data-act="go" data-h="#/ptreport/' + r.id + '">' +
+        '<div class="av">' + s.passed + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+          '<div class="item-s"><span>فئة ' + esc(r.ageGroup) + '</span><span>· ' + fmtDateShort(r.date) + '</span></div></div>' +
+        '<div class="item-end">' + I.fwd + '</div></button>';
+    }).join('') + '</div>' : emptyHTML('chart', 'مفيش نتائج مكتملة', 'افتح تقييم واضغط «إنهاء» في تاب الملخص')) + '</div>';
+};
+FAB['pt-results'] = () => '';
+
+/* ---------- wizard ---------- */
+function ptStepsHTML(step, rec) {
+  const tabs = [
+    { n: 1, t: 'بيانات الحالة' }, { n: 2, t: 'الفئة العمرية' }, { n: 3, t: 'البنود' },
+    { n: 4, t: 'التحليل' }, { n: 5, t: 'الخطة' }, { n: 6, t: 'الملخص' }
+  ];
+  return '<div class="cs-steps">' + tabs.map(t => {
+    const on = t.n === step;
+    const dis = t.n > 1 && !rec;
+    const h = '#/pt-new?step=' + t.n + (rec ? '&id=' + rec.id : '');
+    return '<button class="cs-step' + (on ? ' on' : '') + (dis ? ' dis' : '') + '"' +
+      (dis ? ' disabled' : ' data-act="go" data-h="' + h + '"') + '>' +
+      '<span class="cs-step-n">' + t.n + '</span><span class="cs-step-t">' + t.t + '</span></button>';
+  }).join('') + '</div>';
+}
+
+VIEWS['pt-new'] = function (r) {
+  const d = ptLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  if (!db.portage) db.portage = [];
+  const step = Number(r.params.step || 1);
+  const rec = r.params.id ? ptOf(r.params.id) : null;
+
+  if (step === 1) {
+    const patients = db.patients.filter(p => !p.archived).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const sel = rec ? rec.patientId : (route.name === 'patient' ? route.id : '');
+    const p0 = sel ? patientOf(sel) : null;
+    return ptStepsHTML(1, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:10px">اختر المستفيد</div>' +
+        (patients.length ? '<div class="cs-radio-list">' + patients.map(p =>
+          '<label class="cs-radio"><input type="radio" name="ptPatient" value="' + p.id + '"' + (p.id === sel ? ' checked' : '') + '>' +
+          '<span class="cs-radio-name">' + esc(p.name) + '</span>' +
+          '<span class="cs-radio-age">' + esc(csAgeLabel(p.birth) || '—') + '</span></label>').join('') + '</div>'
+          : '<div class="sm dim">مفيش مستفيدين مسجلين.</div>') +
+        '<button class="btn btn-sm btn-ghost mt8" data-act="newPatient">' + I.plus + 'إضافة مستفيد</button></div>' +
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">بيانات الحالة</div>' +
+        csField('caseNo', 'رقم الحالة', rec ? rec.caseNo : '', 'text', 'مثال: 1042') +
+        csField('caseName', 'اسم الحالة', rec ? rec.caseName : (p0 ? p0.name : ''), 'text', '') +
+        csField('guardian', 'ولي الأمر', rec ? rec.guardian : (p0 ? (p0.guardian || '') : ''), 'text', '') +
+        csField('relation', 'صلة القرابة', rec ? rec.relation : '', 'text', 'مثال: الأم') +
+        csField('phone', 'الهاتف', rec ? rec.phone : (p0 ? (p0.phone || '') : ''), 'tel', '01xxxxxxxxx') +
+        csField('school', 'المدرسة', rec ? rec.school : '', 'text', '') +
+        csField('diagnosis', 'التشخيص المعروف', rec ? rec.diagnosis : '', 'text', 'إن وُجد') +
+      '</div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="ptNext1" data-id="' + (rec ? rec.id : '') + '">التالي</button>';
+  }
+
+  if (!rec) return ptStepsHTML(1, null) + '<div class="card"><div class="sm">ابدأ من الخطوة الأولى.</div></div>';
+
+  if (step === 2) {
+    return ptStepsHTML(2, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:10px">الفئة العمرية</div>' +
+        '<div class="cs-radio-list">' + PT.age_groups.map(g =>
+          '<label class="cs-radio"><input type="radio" name="ptAge" value="' + g + '"' + (rec.ageGroup === g ? ' checked' : '') + '>' +
+          '<span class="cs-radio-name">من ' + g.replace('-', ' إلى ') + ' سنة</span>' +
+          '<span class="cs-radio-age">' + ptItems(g).length + ' بند</span></label>').join('') + '</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="ptNext2" data-id="' + rec.id + '">التالي</button>';
+  }
+
+  if (step === 3) {
+    const items = ptItems(rec.ageGroup);
+    const s = ptScore(rec);
+    return ptStepsHTML(3, rec) +
+      '<div class="card"><div style="font-weight:800;font-size:15px">بورتج — فئة ' + esc(rec.ageGroup) + '</div>' +
+        '<div class="sm dim">' + esc(rec.caseName || '') + ' · ' + s.passed + ' اجتاز من ' + s.total + '</div></div>' +
+      PT.domains.map(dom => {
+        const list = items.filter(i => i.d === dom.code);
+        if (!list.length) return '';
+        return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px">' +
+          '<div style="font-weight:800;font-size:14px">' + esc(dom.name) + '</div>' +
+          '<div class="sm dim">' + list.filter(i => (rec.responses || {})[i.id] === 1).length + ' من ' + list.length + '</div></div>' +
+          '<div class="mt12">' + list.map((it, ix) => {
+            const v = (rec.responses || {})[it.id];
+            return '<div style="border-top:1px solid var(--line);padding:10px 0">' +
+              '<div style="font-size:13px;font-weight:600">' + (ix + 1) + '. ' + esc(it.t) + '</div>' +
+              '<div class="pill-row" style="margin-top:8px">' +
+                '<button class="tab' + (v === 1 ? ' on' : '') + '" data-act="ptScore" data-r="' + rec.id + '" data-i="' + it.id + '" data-v="1">اجتاز</button>' +
+                '<button class="tab' + (v === 0 ? ' on' : '') + '" data-act="ptScore" data-r="' + rec.id + '" data-i="' + it.id + '" data-v="0">لم يجتز</button>' +
+              '</div></div>';
+          }).join('') + '</div></div>';
+      }).join('') +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/pt-new?step=4&id=' + rec.id + '">التالي</button>';
+  }
+
+  if (step === 4) {
+    const items = ptItems(rec.ageGroup);
+    return ptStepsHTML(4, rec) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">التحليل حسب المجالات</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+        '<thead><tr style="color:var(--muted);font-size:11.5px">' +
+        '<th style="text-align:right;padding:6px 4px;font-weight:600">المجال</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">اجتاز</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">من</th>' +
+        '<th style="text-align:center;padding:6px 4px;font-weight:600">%</th></tr></thead><tbody>' +
+        PT.domains.map(dom => {
+          const list = items.filter(i => i.d === dom.code);
+          const passed = list.filter(i => (rec.responses || {})[i.id] === 1).length;
+          const max = ptMax(dom.code, rec.ageGroup);
+          const pct = max ? Math.round(passed / max * 100) : 0;
+          return '<tr style="border-top:1px solid var(--line)">' +
+            '<td style="padding:7px 4px">' + esc(dom.name) + '</td>' +
+            '<td style="padding:7px 4px;text-align:center;font-weight:700">' + passed + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + max + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + pct + '%</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+      '<div class="card">' +
+        '<div class="field"><label>نقاط القوة</label><textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="strengths">' + esc(rec.strengths || '') + '</textarea></div>' +
+        '<div class="field"><label>أبرز الاحتياجات</label><textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="needs">' + esc(rec.needs || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/pt-new?step=5&id=' + rec.id + '">التالي</button>';
+  }
+
+  if (step === 5) {
+    return ptStepsHTML(5, rec) +
+      '<div class="card">' +
+        '<div class="field"><label>سبب الإحالة</label><textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="referral">' + esc(rec.referral || '') + '</textarea></div>' +
+        '<div class="field"><label>مصادر المعلومات</label><textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="sources">' + esc(rec.sources || '') + '</textarea></div>' +
+        '<div class="field"><label>الخطة المبدئية</label><textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="plan">' + esc(rec.plan || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div></div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/pt-new?step=6&id=' + rec.id + '">التالي</button>';
+  }
+
+  const s = ptScore(rec);
+  const items = ptItems(rec.ageGroup);
+  const needs = PT.domains.map(dom => {
+    const list = items.filter(i => i.d === dom.code);
+    const passed = list.filter(i => (rec.responses || {})[i.id] === 1).length;
+    const max = ptMax(dom.code, rec.ageGroup) || 1;
+    return { name: dom.name, pct: Math.round(passed / max * 100) };
+  }).sort((a, b) => a.pct - b.pct);
+  return ptStepsHTML(6, rec) +
+    '<div class="card"><div style="font-weight:800;font-size:15px">بورتج — فئة ' + esc(rec.ageGroup) + '</div>' +
+      '<div class="sm dim">' + esc(rec.caseName || '') + ' · ' + fmtDateShort(rec.date) + '</div>' +
+      '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
+        '<div style="font-size:26px;font-weight:800">' + s.passed + ' من ' + s.total + '</div>' +
+        '<div class="sm dim">بند اجتازه</div></div></div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:6px">ملخص مهني وصفي</div>' +
+      '<div class="sm" style="line-height:1.9">تم تقييم ' + s.done + ' بندًا من ' + s.total + ' في فئة ' + esc(rec.ageGroup) + ' سنة، واجتاز المستفيد ' + s.passed + ' بندًا. ' +
+      'أقل المجالات نسبةً: ' + esc(needs.slice(0, 2).map(x => x.name + ' (' + x.pct + '%)').join('، ')) + '. ' +
+      'هذا التقرير يصف نتائج تقييم بورتج كما سجّلها الأخصائي، وليس تشخيصًا، والحكم النهائي للأخصائي المسؤول.</div></div>' +
+    '<div class="card"><div class="field"><label>ملاحظات الأخصائي</label>' +
+      '<textarea class="inp pt-txt" data-r="' + rec.id + '" data-k="notes">' + esc(rec.notes || '') + '</textarea></div></div>' +
+    '<div class="btn-row">' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/ptreport/' + rec.id + '">' + I.notes + 'التقرير</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="printPT" data-id="' + rec.id + '">طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="finishPT" data-id="' + rec.id + '">' + I.check + 'إنهاء</button>' +
+    '</div>';
+};
+
+/* ---------- actions ---------- */
+onAct('ptNext1', el => {
+  const vals = csReadFields();
+  const picked = document.querySelector('input[name=ptPatient]:checked');
+  if (!picked) { toast('اختار المستفيد الأول', 'bad'); return; }
+  let rec = el.dataset.id ? ptOf(el.dataset.id) : null;
+  if (!rec) {
+    rec = { id: uid(), patientId: picked.value, ageGroup: '', date: todayStr(), examiner: (db.staff[0] || {}).name || '',
+      status: 'draft', responses: {}, referral: '', sources: '', diagnosis: '', strengths: '', needs: '', notes: '', plan: '',
+      createdAt: nowISO(), updatedAt: nowISO() };
+    if (!db.portage) db.portage = [];
+    db.portage.push(rec);
+  }
+  rec.patientId = picked.value;
+  ['caseNo', 'caseName', 'guardian', 'relation', 'phone', 'school', 'diagnosis'].forEach(k => { rec[k] = vals[k] || ''; });
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  go('#/pt-new?step=2&id=' + rec.id);
+});
+
+onAct('ptNext2', el => {
+  const rec = ptOf(el.dataset.id);
+  if (!rec) return;
+  const picked = document.querySelector('input[name=ptAge]:checked');
+  if (!picked) { toast('اختار الفئة العمرية', 'bad'); return; }
+  if (rec.ageGroup !== picked.value) rec.responses = {};
+  rec.ageGroup = picked.value;
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  go('#/pt-new?step=3&id=' + rec.id);
+});
+
+onAct('ptScore', el => {
+  const rec = ptOf(el.dataset.r);
+  if (!rec) return;
+  if (!rec.responses) rec.responses = {};
+  const id = el.dataset.i, v = Number(el.dataset.v);
+  rec.responses[id] = rec.responses[id] === v ? undefined : v;
+  if (rec.responses[id] === undefined) delete rec.responses[id];
+  rec.updatedAt = nowISO();
+  saveDB();
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+});
+
+onAct('finishPT', el => {
+  const rec = ptOf(el.dataset.id);
+  if (!rec) return;
+  rec.status = 'done';
+  rec.updatedAt = nowISO();
+  saveDB(true);
+  toast('تم إنهاء التقييم — ظهر في النتائج', 'ok');
+  go('#/pt-results');
+});
+
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (!el || !el.classList || !el.classList.contains('pt-txt')) return;
+  const rec = ptOf(el.dataset.r);
+  if (!rec) return;
+  rec[el.dataset.k] = el.value;
+  rec.updatedAt = nowISO();
+  saveDB();
+});
+
+/* ---------- report ---------- */
+function ptReportHTML(rec) {
+  const p = patientOf(rec.patientId);
+  const st = db.settings || {};
+  const items = ptItems(rec.ageGroup);
+  const s = ptScore(rec);
+  const age = csAgeLabel(p && p.birth);
+  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">— لم يُسجَّل —</span>';
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>تقييم بورتج — فئة ' + esc(rec.ageGroup) + ' سنة</h2>' +
+    '<h3>١. بيانات الحالة</h3>' +
+    '<table class="rep-kv">' +
+      '<tr><th>اسم الحالة</th><td>' + esc(rec.caseName || (p ? p.name : '—')) + '</td><th>رقم الحالة</th><td>' + esc(rec.caseNo || '—') + '</td></tr>' +
+      '<tr><th>تاريخ الميلاد</th><td>' + (p && p.birth ? fmtDateShort(p.birth) : '—') + '</td><th>العمر</th><td>' + esc(age || '—') + '</td></tr>' +
+      '<tr><th>ولي الأمر</th><td>' + esc(rec.guardian || '—') + '</td><th>صلة القرابة</th><td>' + esc(rec.relation || '—') + '</td></tr>' +
+      '<tr><th>الهاتف</th><td>' + esc(rec.phone || '—') + '</td><th>المدرسة</th><td>' + esc(rec.school || '—') + '</td></tr>' +
+      '<tr><th>تاريخ التقييم</th><td>' + fmtDateShort(rec.date) + '</td><th>الأخصائي</th><td>' + esc(rec.examiner || '—') + '</td></tr>' +
+    '</table>' +
+    '<h3>٢. سبب الإحالة</h3><p>' + para(rec.referral) + '</p>' +
+    '<h3>٣. مصادر المعلومات</h3><p>' + para(rec.sources) + '</p>' +
+    '<h3>٤. نقاط القوة</h3><p>' + para(rec.strengths) + '</p>' +
+    '<h3>٥. أبرز الاحتياجات</h3><p>' + para(rec.needs) + '</p>' +
+    '<h3>٦. النتيجة حسب المجالات</h3>' +
+    '<table class="rep-items"><thead><tr><th>المجال</th><th>اجتاز</th><th>من</th><th>النسبة</th></tr></thead><tbody>' +
+    PT.domains.map(dom => {
+      const list = items.filter(i => i.d === dom.code);
+      const passed = list.filter(i => (rec.responses || {})[i.id] === 1).length;
+      const max = ptMax(dom.code, rec.ageGroup);
+      return '<tr><td>' + esc(dom.name) + '</td><td>' + passed + '</td><td>' + max + '</td><td>' + (max ? Math.round(passed / max * 100) : 0) + '%</td></tr>';
+    }).join('') +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + s.passed + '</b></td><td><b>' + items.length + '</b></td><td><b>' + (items.length ? Math.round(s.passed / items.length * 100) : 0) + '%</b></td></tr>' +
+    '</tbody></table>' +
+    '<h3>٧. ملاحظات الأخصائي</h3><p>' + para(rec.notes) + '</p>' +
+    '<h3>٨. الخطة المبدئية</h3><p>' + para(rec.plan) + '</p>' +
+    '<h3>البنود المسجّلة</h3>' +
+    '<table class="rep-items"><thead><tr><th>#</th><th>البند</th><th>النتيجة</th></tr></thead><tbody>' +
+    items.map((it, ix) => {
+      const v = (rec.responses || {})[it.id];
+      return '<tr><td>' + (ix + 1) + '</td><td>' + esc(it.t) + '</td><td>' + (v === 1 ? 'اجتاز' : v === 0 ? 'لم يجتز' : '—') + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<div class="rep-foot">مصدر البنود: ' + esc(PT.source || 'استمارة بورتج') + ' · تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+
+VIEWS.ptreport = function (r) {
+  const rec = ptOf(r.id);
+  if (!rec) return emptyHTML('notes', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/portage">رجوع</button>');
+  return '<div class="card" style="padding:0;overflow:auto">' + ptReportHTML(rec) + '</div>' +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="printPT" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/pt-new?step=3&id=' + rec.id + '">رجوع للبنود</button>' +
+    '</div>';
+};
+
+onAct('printPT', el => {
+  const rec = ptOf(el.dataset.id);
+  if (!rec) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = ptReportHTML(rec);
+  window.print();
+});
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
