@@ -500,8 +500,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-nav .nav-in{justify-content:space-between}
 
 /* ===== معالج دراسة الحالة ===== */
-.cs-steps{display:flex;gap:8px;margin-bottom:12px}
-.cs-step{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
+.cs-steps{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.cs-step{flex:0 0 auto;min-width:96px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
   border-radius:14px;padding:10px 6px;font-family:inherit;cursor:pointer}
 .cs-step-n{width:24px;height:24px;border-radius:50%;background:var(--line-2,#eef0f6);color:var(--ink-2);
   display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800}
@@ -966,6 +966,11 @@ function render() {
     '<main class="wrap">' + body + '</main>' +
     (!locked && FAB[name] ? FAB[name]() : '') +
     ((typeof CS_NAV_KEYS !== 'undefined' && CS_NAV_KEYS[name]) ? csNavHTML(name) : navHTML(navKey));
+  const onStep = app.querySelector('.cs-step.on');
+  if (onStep && onStep.parentElement) {
+    const strip = onStep.parentElement;
+    strip.scrollLeft = onStep.offsetLeft - Math.max(0, (strip.clientWidth - onStep.offsetWidth) / 2);
+  }
 }
 
 function navHTML(navKey) {
@@ -4033,15 +4038,19 @@ function csAgeLabel(birth) {
 
 function csStepsHTML(step, cs) {
   const tabs = [
-    { n: 1, t: 'بيانات الحالة', h: '#/cs-new?step=1' + (cs ? '&id=' + cs.id : '') },
-    { n: 2, t: 'نوع دراسة الحالة', h: '#/cs-new?step=2' + (cs ? '&id=' + cs.id : '') },
-    { n: 3, t: 'البنود', h: '#/cs-new?step=3' + (cs ? '&id=' + cs.id : '') }
+    { n: 1, t: 'بيانات الحالة' },
+    { n: 2, t: 'نوع دراسة الحالة' },
+    { n: 3, t: 'البنود' },
+    { n: 4, t: 'التحليل' },
+    { n: 5, t: 'الخطة' },
+    { n: 6, t: 'الملخص' }
   ];
   return '<div class="cs-steps">' + tabs.map(t => {
     const on = t.n === step;
-    const dis = (t.n === 2 || t.n === 3) && !cs;
+    const dis = t.n > 1 && !cs;
+    const h = '#/cs-new?step=' + t.n + (cs ? '&id=' + cs.id : '');
     return '<button class="cs-step' + (on ? ' on' : '') + (dis ? ' dis' : '') + '"' +
-      (dis ? ' disabled' : ' data-act="go" data-h="' + t.h + '"') + '>' +
+      (dis ? ' disabled' : ' data-act="go" data-h="' + h + '"') + '>' +
       '<span class="cs-step-n">' + t.n + '</span><span class="cs-step-t">' + t.t + '</span></button>';
   }).join('') + '</div>';
 }
@@ -4078,6 +4087,7 @@ VIEWS['cs-new'] = function (r) {
         csField('relation', 'صلة القرابة', cs ? cs.relation : '', 'text', 'مثال: الأم') +
         csField('phone', 'الهاتف', cs ? (cs.phone || '') : (p0 ? (p0.phone || '') : ''), 'tel', '01xxxxxxxxx') +
         csField('school', 'المدرسة', cs ? cs.school : '', 'text', 'اسم المدرسة أو الحضانة') +
+        csField('diagnosis', 'التشخيص المعروف', cs ? cs.diagnosis : '', 'text', 'إن وُجد') +
       '</div>' +
       '<button class="btn btn-primary btn-block cs-next" data-act="csNext1" data-id="' + (cs ? cs.id : '') + '">التالي</button>';
   }
@@ -4095,17 +4105,92 @@ VIEWS['cs-new'] = function (r) {
 
   if (!cs) return csStepsHTML(1, null) + '<div class="card"><div class="sm">ابدأ من الخطوة الأولى.</div></div>';
   const st = csItems(cs);
-  return csStepsHTML(3, cs) +
+
+  if (step === 3) {
+    return csStepsHTML(3, cs) +
+      '<div class="card">' +
+        '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
+        '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' + st.rated + ' من ' + st.total + ' بند</div>' +
+      '</div>' +
+      csDomainsHTML(cs) +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/cs-new?step=4&id=' + cs.id + '">التالي</button>';
+  }
+
+  if (step === 4) {
+    const stats = csDomainStats(cs).slice().sort((a, b) => b.need - a.need);
+    return csStepsHTML(4, cs) +
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">التحليل حسب المجالات</div>' +
+        (stats.length ? '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+          '<thead><tr style="color:var(--muted);font-size:11.5px">' +
+          '<th style="text-align:right;padding:6px 4px;font-weight:600">المجال</th>' +
+          '<th style="text-align:center;padding:6px 4px;font-weight:600">مسجّل</th>' +
+          '<th style="text-align:center;padding:6px 4px;font-weight:600">يحتاج دعم</th>' +
+          '<th style="text-align:center;padding:6px 4px;font-weight:600">غير موجود</th>' +
+          '<th style="text-align:center;padding:6px 4px;font-weight:600">موجود</th></tr></thead><tbody>' +
+          stats.map(x => '<tr style="border-top:1px solid var(--line)">' +
+            '<td style="padding:7px 4px">' + esc(x.d.name) + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + x.rated + ' من ' + x.total + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + x.support + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + x.absent + '</td>' +
+            '<td style="padding:7px 4px;text-align:center">' + x.present + '</td></tr>').join('') +
+          '</tbody></table>' : '<div class="sm dim">مفيش مجالات بعد.</div>') +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="field"><label>نقاط القوة</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="strengths" placeholder="اكتب نقاط القوة الملاحظة">' + esc(cs.strengths || '') + '</textarea></div>' +
+        '<div class="field"><label>أبرز الاحتياجات</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="needs" placeholder="أهم الاحتياجات اللي طلعت من البنود">' + esc(cs.needs || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/cs-new?step=5&id=' + cs.id + '">التالي</button>';
+  }
+
+  if (step === 5) {
+    return csStepsHTML(5, cs) +
+      '<div class="card">' +
+        '<div class="field"><label>سبب الإحالة</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="referral" placeholder="سبب الإحالة">' + esc(cs.referral || '') + '</textarea></div>' +
+        '<div class="field"><label>مصادر المعلومات</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="sources" placeholder="الأسرة، المدرسة، الملاحظة المباشرة...">' + esc(cs.sources || '') + '</textarea></div>' +
+        '<div class="field"><label>الخطة المبدئية</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="plan" placeholder="الجلسات، الأدوات، دور الأسرة...">' + esc(cs.plan || '') + '</textarea></div>' +
+        '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/cs-new?step=6&id=' + cs.id + '">التالي</button>';
+  }
+
+  /* step 6: الملخص */
+  const stats2 = csDomainStats(cs).slice().sort((a, b) => b.need - a.need);
+  const needLines = stats2.filter(x => x.need > 0).map(x => x.d.name + ' (' + x.need + ' من ' + x.total + ')');
+  return csStepsHTML(6, cs) +
     '<div class="card">' +
       '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
-      '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' + st.rated + ' من ' + st.total + ' بند</div>' +
+      '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' + fmtDateShort(cs.date) + '</div>' +
+      '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
+        '<div style="font-size:26px;font-weight:800">' + st.rated + ' من ' + st.total + '</div>' +
+        '<div class="sm dim">بند مسجّل · ' + (st.total ? Math.round(st.rated / st.total * 100) : 0) + '%</div>' +
+        (st.need ? '<span class="chip warn" style="margin-inline-start:auto">' + st.need + ' احتياج</span>' : '') +
+      '</div>' +
     '</div>' +
-    csDomainsHTML(cs) +
-    '<div class="btn-row mt12">' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:6px">ملخص مهني وصفي</div>' +
+      '<div class="sm" style="line-height:1.9">تم تسجيل ' + st.rated + ' بندًا من إجمالي ' + st.total + ' في ' + ((cs.domains || []).length === 1 ? 'مجال واحد' : (cs.domains || []).length + ' مجالات') + '. ' +
+        (needLines.length ? 'أكثر المجالات احتياجًا حسب ما تم رصده: ' + esc(needLines.join('، ')) + '. ' : '') +
+        'هذا التقرير يصف ما سجّله الأخصائي في دراسة الحالة، وليس تقييمًا معياريًا ولا تشخيصًا، والحكم النهائي للأخصائي المسؤول.</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="field"><label>ملاحظات الأخصائي</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="notes" placeholder="ملاحظات ختامية">' + esc(cs.notes || '') + '</textarea></div>' +
+    '</div>' +
+    '<div class="btn-row">' +
       '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
-      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/cs/' + cs.id + '">كل بيانات الدراسة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="printCS" data-id="' + cs.id + '">طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="finishCS" data-id="' + cs.id + '">' + I.check + 'إنهاء الدراسة</button>' +
     '</div>';
-};
+}
+
+onAct('finishCS', el => {
+  const cs = csOf(el.dataset.id);
+  if (!cs) return;
+  cs.status = 'done';
+  cs.updatedAt = nowISO();
+  saveDB(true);
+  toast('تم إنهاء الدراسة — ظهرت في النتائج', 'ok');
+  go('#/cs-results');
+});
 
 function csReadFields() {
   const out = {};
@@ -4133,6 +4218,7 @@ onAct('csNext1', el => {
   cs.relation = vals.relation || '';
   cs.phone = vals.phone || '';
   cs.school = vals.school || '';
+  cs.diagnosis = vals.diagnosis || '';
   cs.updatedAt = nowISO();
   saveDB(true);
   go('#/cs-new?step=2&id=' + cs.id);
