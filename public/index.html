@@ -2812,7 +2812,7 @@ function clearCache(keys) { keys.forEach(k => { CACHE[k] = null; }); }
 
 /* ---------------- public shell ---------------- */
 function authShell() {
-  const name = ['landing', 'login', 'register', 'parent'].indexOf(route.name) > -1 ? route.name : 'landing';
+  const name = ['landing', 'login', 'register', 'parent'].indexOf(route.name) > -1 ? route.name : 'login';
   const app = document.getElementById('app');
   if (name === 'login') { app.innerHTML = loginPage(); return; }
   if (name === 'parent') { app.innerHTML = parentPage(); return; }
