@@ -2460,12 +2460,13 @@ function settingsForm() {
       { k: 'address', label: 'العنوان', type: 'text', value: s.address },
       { k: 'phones', label: 'التليفونات', type: 'text', value: s.phones },
       { k: 'defaultFee', label: 'سعر الجلسة الافتراضي', type: 'number', value: s.defaultFee },
+      { k: 'planThreshold', label: 'حد الاعتبار في الخطة الفردية (٪)', type: 'number', value: s.planThreshold != null ? s.planThreshold : 80, hint: 'أي مجال إتقانه أقل من النسبة دي يدخل الخطة تلقائيًا (ABLLS-R / بورتج)' },
       { k: 'workStart', label: 'بداية العمل', type: 'time', value: s.workStart },
       { k: 'workEnd', label: 'نهاية العمل', type: 'time', value: s.workEnd }
     ],
     submitText: 'حفظ',
     submit: d => {
-      Object.assign(db.settings, { name: d.name, fullName: d.fullName, address: d.address, phones: d.phones, defaultFee: Number(d.defaultFee) || 0, workStart: d.workStart, workEnd: d.workEnd });
+      Object.assign(db.settings, { name: d.name, fullName: d.fullName, address: d.address, phones: d.phones, defaultFee: Number(d.defaultFee) || 0, planThreshold: Math.min(100, Math.max(1, Number(d.planThreshold) || 80)), workStart: d.workStart, workEnd: d.workEnd });
       saveDB(true); toast('تم حفظ بيانات المركز', 'ok'); render();
     }
   });
@@ -6426,6 +6427,7 @@ VIEWS.ptreport = function (r) {
   return '<div class="card" style="padding:0;overflow:auto">' + ptReportHTML(rec) + '</div>' +
     '<div class="btn-row mt12">' +
       '<button class="btn btn-primary btn-sm" data-act="printPT" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm" data-act="go" data-h="#/plan/' + rec.id + '">الخطة الفردية</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/pt-new?step=3&id=' + rec.id + '">رجوع للبنود</button>' +
     '</div>';
 };
@@ -6817,6 +6819,7 @@ VIEWS.abreport = function (r) {
   return '<div class="card" style="padding:0;overflow:auto">' + abReportHTML(rec) + '</div>' +
     '<div class="btn-row mt12">' +
       '<button class="btn btn-primary btn-sm" data-act="printAB" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm" data-act="go" data-h="#/plan/' + rec.id + '">الخطة الفردية</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/ab-new?step=3&id=' + rec.id + '">رجوع للمهام</button>' +
     '</div>';
 };
@@ -7022,94 +7025,213 @@ function plPlanFor(label) {
   return rk ? { key: rk, data: null, rec: PL.recommend[rk] } : null;
 }
 
+/* ---------- الخطة الموحّدة: كل التقييمات → خطة واحدة للمستفيد ---------- */
+function plThreshold() {
+  const v = Number((db.settings || {}).planThreshold);
+  return v > 0 && v <= 100 ? v : 80;
+}
+function plRecOf(id) {
+  const e = (db.evaluations || []).find(x => x.id === id);
+  if (e) return { kind: 'eval', rec: e };
+  const a = (db.ablls || []).find(x => x.id === id);
+  if (a) return { kind: 'ablls', rec: a };
+  const p = (db.portage || []).find(x => x.id === id);
+  if (p) return { kind: 'portage', rec: p };
+  const c = (db.caseStudies || []).find(x => x.id === id);
+  if (c) return { kind: 'case', rec: c };
+  return null;
+}
+function plAbRows(rec) {
+  const doms = (rec.domains && rec.domains.length) ? rec.domains : abDomains().map(d => d.c);
+  return doms.map(code => {
+    const d = abDomains().find(x => x.c === code) || { c: code, n: code };
+    const max = abDomainMax(rec, code) || 0, sc = abDomainScore(rec, code);
+    return { code: code, label: d.n, score: sc, max: max, pct: max ? Math.round(sc / max * 100) : 0 };
+  });
+}
+function plPtRows(rec) {
+  const items = (PT.items || []).filter(i => i.ag === rec.ageGroup);
+  return ((PT.domains) || []).map(d => {
+    const its = items.filter(i => i.d === d.code);
+    let passed = 0;
+    its.forEach(i => { if ((rec.responses || {})[i.id] === 1) passed++; });
+    return { code: d.code, label: d.name, score: passed, max: its.length, pct: its.length ? Math.round(passed / its.length * 100) : 0 };
+  }).filter(x => x.max > 0);
+}
+function plMapFor(kind, code) {
+  const m = (PL && PL.map && PL.map[kind]) || {};
+  return m[code] || [];
+}
+
+/* كل مصادر التقييم للمستفيد، وكل مصدر بيرجّع أهداف بنسب ضعف ٠-١٠٠ */
+function plSourcesFor(patientId) {
+  const out = [];
+  const thresh = plThreshold();
+  (db.evaluations || []).filter(e => e.patientId === patientId && (e.scaleId === 'scale-cars2' || e.scaleId === 'scale-gars3')).forEach(e => {
+    const sc = scaleOf(e.scaleId);
+    if (!sc) return;
+    const isCars = e.scaleId === 'scale-cars2';
+    const total = evalTotal(e), interp = interpret(sc, total);
+    const cut = isCars ? 2 : 1;
+    const items = [];
+    (sc.items || []).forEach((it, i) => {
+      const s = Number(e.scores[i]) || 0;
+      if (!(s >= cut)) return;
+      const m = plPlanFor(it.t);
+      if (!m || !m.key) return;
+      const max = Math.max.apply(null, it.opts.map(o => o.s)) || 4;
+      items.push({ block: m.key, weakness: Math.round(s / max * 100),
+        detail: it.t + ' — الدرجة ' + s + ' من ' + max });
+    });
+    out.push({ label: isCars ? 'CARS-2' : 'GARS-3', date: e.testDate,
+      head: num(total) + (interp ? ' · ' + interp.label : ''), items: items });
+  });
+  (db.ablls || []).filter(r => r.patientId === patientId).forEach(rec => {
+    if (!AB) return;
+    const rows = plAbRows(rec);
+    const items = [];
+    rows.forEach(r => {
+      if (r.pct >= thresh) return;
+      plMapFor('ablls', r.code).forEach(block => items.push({ block: block, weakness: 100 - r.pct,
+        detail: r.label + ' — ' + r.score + ' من ' + r.max + ' (' + r.pct + '٪)' }));
+    });
+    out.push({ label: 'ABLLS-R', date: rec.date, head: rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items: items });
+  });
+  (db.portage || []).filter(r => r.patientId === patientId).forEach(rec => {
+    if (!PT) return;
+    const rows = plPtRows(rec);
+    const items = [];
+    rows.forEach(r => {
+      if (r.pct >= thresh) return;
+      plMapFor('portage', r.code).forEach(block => items.push({ block: block, weakness: 100 - r.pct,
+        detail: r.label + ' — ' + r.score + ' من ' + r.max + ' (' + r.pct + '٪)' }));
+    });
+    out.push({ label: 'بورتج', date: rec.date, head: 'فئة ' + (rec.ageGroup || '—') + ' · ' + rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items: items });
+  });
+  (db.caseStudies || []).filter(r => r.patientId === patientId).forEach(rec => {
+    const items = [];
+    (rec.domains || []).forEach(d => {
+      const its = d.items || [];
+      const absent = its.filter(i => i.state === 'absent').length;
+      const support = its.filter(i => i.state === 'needsSupport').length;
+      const need = absent + support;
+      if (!need || !its.length) return;
+      const weakness = Math.round((absent + support * 0.5) / its.length * 100);
+      const blocks = plMapFor('casestudy', d.name);
+      blocks.forEach(block => items.push({ block: block, weakness: weakness,
+        detail: d.name + ' — ' + need + ' احتياج من ' + its.length + (absent ? ' (' + absent + ' غير موجود)' : '') }));
+    });
+    out.push({ label: 'دراسة حالة', date: rec.date,
+      head: (csTypeName ? csTypeName(rec.studyKey) : '') || '', items: items });
+  });
+  return out;
+}
+
+/* دمج الأهداف: بند واحد لكل خطة، أخطر نسبة، وكل مصادره */
+function plMerge(patientId) {
+  const srcs = plSourcesFor(patientId);
+  const byBlock = {};
+  srcs.forEach(s => (s.items || []).forEach(it => {
+    const k = plNorm(it.block);
+    if (!byBlock[k]) byBlock[k] = { block: it.block, weakness: 0, sources: [] };
+    const g = byBlock[k];
+    if (it.weakness > g.weakness) g.weakness = it.weakness;
+    g.sources.push({ src: s.label, detail: it.detail, date: s.date });
+  }));
+  const goals = Object.keys(byBlock).map(k => byBlock[k]).sort((a, b) => b.weakness - a.weakness);
+  return { srcs: srcs, goals: goals };
+}
+
+function plUnifiedHTML(patientId) {
+  const st = db.settings || {};
+  const p = patientOf(patientId);
+  const thresh = plThreshold();
+  const m = plMerge(patientId);
+  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">—</span>';
+  const srcRows = m.srcs.filter(s => (s.items || []).length || s.head);
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>الخطة الفردية — ' + esc(p ? p.name : '—') + '</h2>' +
+    '<table class="rep-kv">' +
+      '<tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ الخطة</th><td>' + fmtDateShort(todayStr()) + '</td></tr>' +
+      '<tr><th>عدد المصادر</th><td>' + m.srcs.length + '</td><th>حد الاعتبار</th><td>أقل من ' + thresh + '٪ (ABLLS/بورتج) · أقل من ' + thresh + '٪ (دراسة الحالة)</td></tr>' +
+    '</table>' +
+    '<h3>مصادر الخطة</h3>' +
+    (srcRows.length ? '<table class="rep-kv"><tr><th>المصدر</th><th>التاريخ</th><th>النتيجة</th><th>أهداف</th></tr>' +
+      srcRows.map(s => '<tr><td>' + esc(s.label) + '</td><td>' + fmtDateShort(s.date) + '</td><td>' + esc(s.head || '—') + '</td><td>' + (s.items || []).length + '</td></tr>').join('') +
+      '</table>'
+      : '<p class="dim">مفيش تقييمات مسجّلة للمستفيد ده.</p>') +
+    '<h3>الأهداف (من الأضعف للأقوى)</h3>' +
+    (m.goals.length ? m.goals.map((g, ix) => {
+      const pd = (PL.plan[g.block] || {});
+      return '<div style="border-top:1px solid #ccc;padding:8px 0">' +
+        '<div style="font-weight:bold">' + (ix + 1) + '. ' + esc(g.block) + ' <span class="dim">— ' + g.weakness + '٪ احتياج</span></div>' +
+        '<div class="dim" style="font-size:11px">المصدر: ' + esc(g.sources.map(s => s.src + ' (' + s.detail + ')').join(' · ')) + '</div>' +
+        '<div>الهدف: ' + para(pd.goal) + '</div>' +
+        '<div>الجلسة: ' + para(pd.session) + '</div>' +
+        '<div>البيت: ' + para(pd.home) + '</div>' +
+        '<div>الأدوات: ' + para(pd.tools) + '</div>' +
+        '<div>التوصية: ' + para(pd.recommendation) + '</div>' +
+      '</div>';
+    }).join('') : '<p class="dim">مفيش أهداف — كل النتائج فوق حد الاعتبار.</p>') +
+    '<div class="rep-foot">خطة موحّدة مولّدة من كل تقييمات المستفيد على المنصة (CARS-2 / GARS-3 / ABLLS-R / بورتج / دراسة الحالة) · ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+
+function plPatients() {
+  const map = {};
+  const add = (pid, kind) => { if (!pid) return; if (!map[pid]) map[pid] = { id: pid, kinds: {} }; map[pid].kinds[kind] = 1; };
+  (db.evaluations || []).forEach(e => {
+    if (e.scaleId === 'scale-cars2') add(e.patientId, 'CARS-2');
+    else if (e.scaleId === 'scale-gars3') add(e.patientId, 'GARS-3');
+  });
+  (db.ablls || []).forEach(r => add(r.patientId, 'ABLLS-R'));
+  (db.portage || []).forEach(r => add(r.patientId, 'بورتج'));
+  (db.caseStudies || []).forEach(r => add(r.patientId, 'دراسة حالة'));
+  return Object.keys(map).map(k => map[k]).filter(x => patientOf(x.id));
+}
+
 /* ---------- view: list ---------- */
 VIEWS.plan = function (r) {
   const d = plLoad();
   if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
-  ensurePlanScales();
+  ensurePlanScales(); abLoad(); ptLoad();
   if (r && r.id) {
-    const e0 = byId(db.evaluations, r.id);
-    if (!e0) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
-    return '<div class="card" style="padding:0;overflow:auto">' + planHTML(e0) + '</div>' +
+    let pid = r.id;
+    if (!byId(db.patients, pid)) {
+      const f = plRecOf(r.id);
+      pid = f ? f.rec.patientId : '';
+    }
+    if (!pid) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
+    return '<div class="card" style="padding:0;overflow:auto">' + plUnifiedHTML(pid) + '</div>' +
       '<div class="btn-row mt12">' +
-        '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + e0.id + '">' + I.notes + 'طباعة / PDF</button>' +
+        '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + pid + '">' + I.notes + 'طباعة / PDF</button>' +
         '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/plan">رجوع</button></div>';
   }
-  const evals = (db.evaluations || []).filter(e => e.scaleId === 'scale-cars2' || e.scaleId === 'scale-gars3')
-    .sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
+  const ps = plPatients();
+  const thresh = plThreshold();
   return '<div class="banner info" style="margin-bottom:12px">' + I.info +
-      '<div>الخطة بتتولد من نتيجة CARS-2 أو GARS-3: شريط الشدة حسب الدرجة، وبعدها هدف/جلسة/بيت/أدوات/توصية لكل بند مرتفع.</div></div>' +
-    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">الخطط (' + evals.length + ')</div>' +
-    (evals.length ? '<div class="list">' + evals.map(e => {
-      const p = patientOf(e.patientId);
-      const sc = scaleOf(e.scaleId);
-      const total = evalTotal(e), interp = interpret(sc, total);
-      return '<button class="item" data-act="go" data-h="#/plan/' + e.id + '">' +
-        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + num(total) + '</div>' +
-        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
-          '<div class="item-s"><span>' + esc(sc ? sc.nameEn || sc.name : '') + '</span><span>· ' + fmtDateShort(e.testDate) + '</span></div></div>' +
-        '<div class="item-end">' + (interp ? '<span class="chip ' + toneChip(interp.tone) + '">' + esc(interp.label.slice(0, 14)) + '</span>' : '') + '</div></button>';
+      '<div>الخطة الفردية بتتجمّع تلقائيًا من كل تقييمات المستفيد: CARS-2، GARS-3، ABLLS-R، بورتج، ودراسة الحالة — من الأضعف للأقوى، ومن غير تكرار، وكل هدف مكتوب جنبه مصدره.</div></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">خطط المستفيدين (' + ps.length + ')</div>' +
+    (ps.length ? '<div class="list">' + ps.map(x => {
+      const p = patientOf(x.id);
+      const kinds = Object.keys(x.kinds);
+      const m = (AB && PT) ? plMerge(x.id) : { goals: [] };
+      return '<button class="item" data-act="go" data-h="#/plan/' + x.id + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (m.goals.length || '—') + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : '—') + '</div>' +
+          '<div class="item-s"><span>' + esc(kinds.join(' · ')) + '</span></div></div>' +
+        '<div class="item-end"><span class="chip">أهداف</span></div></button>';
     }).join('') + '</div>'
-      : emptyHTML('chart', 'مفيش تقييمات CARS-2 أو GARS-3', 'ابدأ تقييم من «المقاييس والتقييمات» الأول')) +
+      : emptyHTML('chart', 'مفيش تقييمات مسجّلة', 'ابدأ تقييم أو دراسة حالة من الأقسام، والخطة هتتولد لوحدها')) +
     '</div>';
 };
 
-/* ---------- view: plan detail ---------- */
-function planHTML(e) {
-  const p = patientOf(e.patientId), sc = scaleOf(e.scaleId), st = db.settings || {};
-  const total = evalTotal(e);
-  const bands = (e.scaleId === 'scale-cars2' ? PL.cars.bands : PL.gars.bands);
-  const band = bands.find(b => total >= b.min_score - 0.001 && total <= b.max_score + 0.001);
-  const rows = (sc.items || []).map((it, i) => ({ t: it.t, s: Number(e.scores[i]) || 0, max: Math.max.apply(null, it.opts.map(o => o.s)) }))
-    .filter(x => x.s > 0).sort((a, b) => b.s - a.s);
-  const thresh = e.scaleId === 'scale-cars2' ? 2 : 1;
-  const needs = rows.filter(x => x.s >= thresh);
-  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">—</span>';
-  return '<div class="rep">' +
-    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
-    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
-    '<h2>خطة فردية — ' + esc(sc.nameEn || sc.name) + '</h2>' +
-    '<table class="rep-kv">' +
-      '<tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ التقييم</th><td>' + fmtDateShort(e.testDate) + '</td></tr>' +
-      '<tr><th>الدرجة الخام</th><td><b>' + num(total) + '</b></td><th>التفسير</th><td>' + esc(band ? band.label_ar : '—') + '</td></tr>' +
-    '</table>' +
-    (band ? '<p class="rep-result">' + esc(band.interpretation_ar || '') + '</p>' : '') +
-    '<h3>أهداف الخطة حسب البنود</h3>' +
-    (needs.length ? needs.map((x, ix) => {
-      const m = plPlanFor(x.t);
-      const pd = m && m.data;
-      return '<div style="border-top:1px solid #ccc;padding:8px 0">' +
-        '<div style="font-weight:bold">' + (ix + 1) + '. ' + esc(x.t) + ' — الدرجة ' + x.s + ' من ' + x.max + '</div>' +
-        (pd ? '<div>الهدف: ' + para(pd.goal) + '</div>' +
-              '<div>الجلسة: ' + para(pd.session) + '</div>' +
-              '<div>البيت: ' + para(pd.home) + '</div>' +
-              '<div>الأدوات: ' + para(pd.tools) + '</div>' +
-              '<div>التوصية: ' + para(pd.recommendation) + '</div>'
-            : (m && m.rec ? '<div>التوصية: ' + para(m.rec) + '</div>' : '<div class="dim">مفيش خطة جاهزة لهذا البند في المصدر.</div>')) +
-      '</div>';
-    }).join('') : '<p class="dim">مفيش بنود مرتفعة.</p>') +
-    '<div class="rep-foot">الخطة مولّدة من نتيجة التقييم وقواعد وخطط برنامج التقييم الذكي · ' + fmtDate(todayStr()) + '</div>' +
-  '</div>';
-}
-
-VIEWS['plan-detail'] = function (r) {
-  const d = plLoad();
-  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
-  ensurePlanScales();
-  const e = byId(db.evaluations, r.id);
-  if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
-  return '<div class="card" style="padding:0;overflow:auto">' + planHTML(e) + '</div>' +
-    '<div class="btn-row mt12">' +
-      '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + e.id + '">' + I.notes + 'طباعة / PDF</button>' +
-      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/plan">رجوع</button>' +
-    '</div>';
-};
-
+/* ---------- طباعة ---------- */
 onAct('printPlan', el => {
-  const e = byId(db.evaluations, el.dataset.id);
-  if (!e) return;
   const area = document.getElementById('printarea');
-  area.innerHTML = planHTML(e);
+  area.innerHTML = plUnifiedHTML(el.dataset.id);
   window.print();
 });
 </script>
