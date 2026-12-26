@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'sensory', 'sensory-item', 'sensory-plans', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -6959,6 +6959,159 @@ VIEWS['sensory-plans'] = function () {
     }).join('') : emptyHTML('chart', 'مفيش أنشطة مضافة', 'افتح نشاط من المكتبة واضغط «إضافة لخطة مستفيد»')) + '</div>';
 };
 FAB['sensory-plans'] = () => '';
+
+
+/* ===== 22-plans.js ===== */
+/* ================= الخطة الفردية التلقائية (CARS-2 / GARS-3) ================= */
+'use strict';
+
+let PL = null, PL_WAIT = false;
+function plLoad() {
+  if (PL || PL_WAIT) return PL;
+  PL_WAIT = true;
+  fetch('/plans.json').then(r => r.json()).then(d => { PL = d; PL_WAIT = false; ensurePlanScales(); render(); })
+    .catch(() => { PL_WAIT = false; });
+  return null;
+}
+
+function plOptsFor(resp, scale) {
+  return scale.map(v => {
+    const txt = (resp && resp[String(v)]) || '';
+    return { l: String(v) + (txt ? ' — ' + txt.slice(0, 60) : ''), s: v };
+  });
+}
+
+function ensurePlanScales() {
+  if (!PL || !db.scales) return;
+  if (!db.scales.some(s => s.id === 'scale-cars2')) {
+    db.scales.push({
+      id: 'scale-cars2', name: 'مقياس تقييم التوحد في الطفولة — النسخة الثانية', nameEn: 'CARS-2',
+      desc: '١٥ بندًا بدرجات من ١ إلى ٤ بخطوات نصف درجة، منقولة من برنامج التقييم الذكي.',
+      items: PL.cars.items.map(i => ({ t: i.l, opts: plOptsFor(i.r, [1, 1.5, 2, 2.5, 3, 3.5, 4]) })),
+      ranges: PL.cars.bands.slice(0, 3).map((b, ix) => ({
+        min: b.min_score, max: b.max_score, label: b.label_ar,
+        tone: ix === 0 ? 'ok' : ix === 1 ? 'warn' : 'bad', note: b.interpretation_ar
+      })),
+      builtin: true,
+      note: 'للعمر ٢-١٢ سنة. للأعمار ١٣+ استخدم شرائح التفسير في شاشة الخطة الفردية.'
+    });
+  }
+  if (!db.scales.some(s => s.id === 'scale-gars3')) {
+    db.scales.push({
+      id: 'scale-gars3', name: 'مقياس جيليام لتقدير التوحد — النسخة الثالثة', nameEn: 'GARS-3',
+      desc: '٥٨ بندًا في ٦ مجالات، كل بند من ٠ إلى ٣.',
+      items: PL.gars.items.map(i => ({ t: i.l, opts: [{ l: '0', s: 0 }, { l: '1', s: 1 }, { l: '2', s: 2 }, { l: '3', s: 3 }] })),
+      ranges: PL.gars.bands.map((b, ix) => ({
+        min: b.min_score, max: b.max_score, label: b.label_ar,
+        tone: ix === 0 ? 'ok' : ix === 1 ? 'warn' : 'bad', note: b.interpretation_ar
+      })),
+      builtin: true
+    });
+  }
+}
+
+function plNorm(s) { return (s || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function plPlanFor(label) {
+  if (!PL) return null;
+  const L = plNorm(label);
+  const keys = Object.keys(PL.plan);
+  let k = keys.find(x => plNorm(x) === L);
+  if (!k) k = keys.find(x => L.indexOf(plNorm(x)) > -1 || plNorm(x).indexOf(L) > -1);
+  if (k) return { key: k, data: PL.plan[k] };
+  const rk = Object.keys(PL.recommend).find(x => plNorm(x) === L);
+  return rk ? { key: rk, data: null, rec: PL.recommend[rk] } : null;
+}
+
+/* ---------- view: list ---------- */
+VIEWS.plan = function (r) {
+  const d = plLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  ensurePlanScales();
+  if (r && r.id) {
+    const e0 = byId(db.evaluations, r.id);
+    if (!e0) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
+    return '<div class="card" style="padding:0;overflow:auto">' + planHTML(e0) + '</div>' +
+      '<div class="btn-row mt12">' +
+        '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + e0.id + '">' + I.notes + 'طباعة / PDF</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/plan">رجوع</button></div>';
+  }
+  const evals = (db.evaluations || []).filter(e => e.scaleId === 'scale-cars2' || e.scaleId === 'scale-gars3')
+    .sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
+  return '<div class="banner info" style="margin-bottom:12px">' + I.info +
+      '<div>الخطة بتتولد من نتيجة CARS-2 أو GARS-3: شريط الشدة حسب الدرجة، وبعدها هدف/جلسة/بيت/أدوات/توصية لكل بند مرتفع.</div></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">الخطط (' + evals.length + ')</div>' +
+    (evals.length ? '<div class="list">' + evals.map(e => {
+      const p = patientOf(e.patientId);
+      const sc = scaleOf(e.scaleId);
+      const total = evalTotal(e), interp = interpret(sc, total);
+      return '<button class="item" data-act="go" data-h="#/plan/' + e.id + '">' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + num(total) + '</div>' +
+        '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مستفيد') + '</div>' +
+          '<div class="item-s"><span>' + esc(sc ? sc.nameEn || sc.name : '') + '</span><span>· ' + fmtDateShort(e.testDate) + '</span></div></div>' +
+        '<div class="item-end">' + (interp ? '<span class="chip ' + toneChip(interp.tone) + '">' + esc(interp.label.slice(0, 14)) + '</span>' : '') + '</div></button>';
+    }).join('') + '</div>'
+      : emptyHTML('chart', 'مفيش تقييمات CARS-2 أو GARS-3', 'ابدأ تقييم من «المقاييس والتقييمات» الأول')) +
+    '</div>';
+};
+
+/* ---------- view: plan detail ---------- */
+function planHTML(e) {
+  const p = patientOf(e.patientId), sc = scaleOf(e.scaleId), st = db.settings || {};
+  const total = evalTotal(e);
+  const bands = (e.scaleId === 'scale-cars2' ? PL.cars.bands : PL.gars.bands);
+  const band = bands.find(b => total >= b.min_score - 0.001 && total <= b.max_score + 0.001);
+  const rows = (sc.items || []).map((it, i) => ({ t: it.t, s: Number(e.scores[i]) || 0, max: Math.max.apply(null, it.opts.map(o => o.s)) }))
+    .filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  const thresh = e.scaleId === 'scale-cars2' ? 2 : 1;
+  const needs = rows.filter(x => x.s >= thresh);
+  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">—</span>';
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>خطة فردية — ' + esc(sc.nameEn || sc.name) + '</h2>' +
+    '<table class="rep-kv">' +
+      '<tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ التقييم</th><td>' + fmtDateShort(e.testDate) + '</td></tr>' +
+      '<tr><th>الدرجة الخام</th><td><b>' + num(total) + '</b></td><th>التفسير</th><td>' + esc(band ? band.label_ar : '—') + '</td></tr>' +
+    '</table>' +
+    (band ? '<p class="rep-result">' + esc(band.interpretation_ar || '') + '</p>' : '') +
+    '<h3>أهداف الخطة حسب البنود</h3>' +
+    (needs.length ? needs.map((x, ix) => {
+      const m = plPlanFor(x.t);
+      const pd = m && m.data;
+      return '<div style="border-top:1px solid #ccc;padding:8px 0">' +
+        '<div style="font-weight:bold">' + (ix + 1) + '. ' + esc(x.t) + ' — الدرجة ' + x.s + ' من ' + x.max + '</div>' +
+        (pd ? '<div>الهدف: ' + para(pd.goal) + '</div>' +
+              '<div>الجلسة: ' + para(pd.session) + '</div>' +
+              '<div>البيت: ' + para(pd.home) + '</div>' +
+              '<div>الأدوات: ' + para(pd.tools) + '</div>' +
+              '<div>التوصية: ' + para(pd.recommendation) + '</div>'
+            : (m && m.rec ? '<div>التوصية: ' + para(m.rec) + '</div>' : '<div class="dim">مفيش خطة جاهزة لهذا البند في المصدر.</div>')) +
+      '</div>';
+    }).join('') : '<p class="dim">مفيش بنود مرتفعة.</p>') +
+    '<div class="rep-foot">الخطة مولّدة من نتيجة التقييم وقواعد وخطط برنامج التقييم الذكي · ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+
+VIEWS['plan-detail'] = function (r) {
+  const d = plLoad();
+  if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
+  ensurePlanScales();
+  const e = byId(db.evaluations, r.id);
+  if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
+  return '<div class="card" style="padding:0;overflow:auto">' + planHTML(e) + '</div>' +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + e.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/plan">رجوع</button>' +
+    '</div>';
+};
+
+onAct('printPlan', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = planHTML(e);
+  window.print();
+});
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
