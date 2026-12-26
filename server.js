@@ -18,6 +18,7 @@ const ROOT = __dirname;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'platform.db');
 const PUBLIC = path.join(ROOT, 'public');
+const LIBRARY_FILE = path.join(PUBLIC, 'library.json');
 const SESSION_DAYS = 30;
 const MAX_BODY = 12 * 1024 * 1024;
 
@@ -432,6 +433,29 @@ function bookRateOk(ip) {
   return hit.n <= 8;
 }
 
+/* ------------------------------------------------------------------ مكتبة الأنشطة */
+let LIBRARY = { total: 0, counts: {}, domains: {}, note: '', source: '', items: [], byId: new Map() };
+function libNorm(x) {
+  return String(x == null ? '' : x)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function loadLibrary() {
+  try {
+    const d = JSON.parse(fs.readFileSync(LIBRARY_FILE, 'utf8'));
+    const items = (d.items || []).map(x => ({ id: x.id, t: x.t, ty: x.ty || 'أخرى', tyl: x.tyl || 'نصوص أخرى', dm: x.dm || '', hay: libNorm(x.t) }));
+    LIBRARY = {
+      total: d.total || items.length, counts: d.counts || {}, domains: d.domains || {},
+      note: d.note || '', source: d.source || '', items: items,
+      byId: new Map(items.map(x => [x.id, x]))
+    };
+    console.log('مكتبة الأنشطة: ' + items.length + ' نص');
+  } catch (e) {
+    console.log('مكتبة الأنشطة غير متاحة: ' + e.message);
+  }
+}
+
 /* ------------------------------------------------------------------ routing */
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -711,6 +735,34 @@ async function api(req, res, url) {
       .run(nowISO(), user.id, apptId, r.id);
     db.prepare('UPDATE centers SET rev = rev + 1 WHERE id = ?').run(center.id);
     return send(res, 200, { ok: true, status: 'confirmed', appointment_id: apptId });
+  }
+
+  if (p === '/api/library/meta' && method === 'GET') {
+    return send(res, 200, {
+      total: LIBRARY.total, counts: LIBRARY.counts, domains: LIBRARY.domains,
+      note: LIBRARY.note, source: LIBRARY.source
+    });
+  }
+
+  if (p === '/api/library' && method === 'GET') {
+    const q = libNorm(url.searchParams.get('q') || '');
+    const ty = String(url.searchParams.get('ty') || '');
+    const dm = String(url.searchParams.get('dm') || '');
+    const limit = Math.min(100, Math.max(10, Number(url.searchParams.get('limit') || 30)));
+    const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
+    let list = LIBRARY.items;
+    if (ty) list = list.filter(x => x.tyl === ty);
+    if (dm) list = list.filter(x => x.dm === dm);
+    if (q) list = list.filter(x => x.hay.indexOf(q) > -1);
+    const page = list.slice(offset, offset + limit).map(x => ({ id: x.id, t: x.t, ty: x.ty, tyl: x.tyl, dm: x.dm }));
+    return send(res, 200, { total: list.length, offset: offset, limit: limit, items: page });
+  }
+
+  let libItem = /^\/api\/library\/item\/([\w-]+)$/.exec(p);
+  if (libItem && method === 'GET') {
+    const it = LIBRARY.byId.get(libItem[1]);
+    if (!it) return fail(res, 404, 'النص غير موجود');
+    return send(res, 200, { item: { id: it.id, t: it.t, ty: it.ty, tyl: it.tyl, dm: it.dm } });
   }
 
   if (p === '/api/data' && method === 'PUT') {
@@ -1081,6 +1133,7 @@ function seedDemoCenter() {
 }
 
 try { seedDemoCenter(); } catch (e) { console.error('demo seed failed:', e.message); }
+loadLibrary();
 
 server.listen(PORT, () => {
   console.log(`قادرون باختلاف شغالة على http://localhost:${PORT}`);
