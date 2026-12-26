@@ -1983,12 +1983,13 @@ function toneChip(tone) { return tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' :
 
 /* ---- library ---- */
 VIEWS.scales = function () {
-  ensureSeeds();
+  ensureSeeds(); cnLoad();
   const evals = db.evaluations.slice().sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   return '<div class="btn-row" style="margin-bottom:12px">' +
       '<button class="btn btn-primary btn-sm" data-act="newScale">' + I.plus + 'إضافة مقياس</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/reports">التقارير</button>' +
     '</div>' +
+    cnStatusHTML() +
     '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">المقاييس المتاحة (' + db.scales.length + ')</div>' +
       '<div class="list">' + db.scales.map(s =>
         '<button class="item" data-act="go" data-h="#/scale/' + s.id + '">' +
@@ -7234,6 +7235,57 @@ onAct('printPlan', el => {
   area.innerHTML = plUnifiedHTML(el.dataset.id);
   window.print();
 });
+
+
+/* ===== 23-conners.js ===== */
+/* ================= كونرز CPRS-R:L — مقياس تقدير الوالدين ================= */
+'use strict';
+
+let CN = null, CN_WAIT = false;
+function cnLoad() {
+  if (CN || CN_WAIT) return CN;
+  CN_WAIT = true;
+  fetch('/conners.json').then(r => r.json()).then(d => { CN = d; CN_WAIT = false; ensureConnersScale(); render(); })
+    .catch(() => { CN_WAIT = false; });
+  return null;
+}
+
+function cnTone(ix, band) {
+  if (band.max == null) return 'bad';
+  if (band.min && band.min >= 66) return 'bad';
+  if (band.min && band.min >= 56) return 'warn';
+  return 'ok';
+}
+
+function ensureConnersScale() {
+  if (!CN || !db.scales) return;
+  if (db.scales.some(s => s.id === 'scale-conners')) return;
+  db.scales.push({
+    id: 'scale-conners',
+    name: 'مقياس كونرز لتقدير الوالدين — النسخة المطوّلة (L)',
+    nameEn: 'CPRS-R:L',
+    desc: '٨٠ بندًا بدرجات ٠–٣، منقولة حرفيًا من استمارة المركز. الدرجة الكلية تتحوّل لتصنيف من جدول «مبين درجات الاختبار».',
+    items: CN.items.map(i => ({
+      t: i.n + '. ' + i.t,
+      opts: CN.response_options.map(o => ({ l: o.v + ' — ' + o.l, s: o.v }))
+    })),
+    ranges: CN.bands.map(b => ({
+      min: b.min || 0, max: b.max != null ? b.max : 999, label: b.l, tone: cnTone(0, b), note: ''
+    })),
+    builtin: true,
+    note: 'المقاييس الفرعية A–N وجداول T المعيارية لسه مش مضافة — محتاجة خريطة البند → المقياس الفرعي وصور أوضح للجداول.'
+  });
+  saveDB(true);
+}
+
+/* زر/تنبيه في شاشة المقاييس */
+function cnStatusHTML() {
+  if (!CN) return '';
+  const missing = (CN.tables_missing || []).length;
+  return '<div class="banner info" style="margin-bottom:12px">' + I.info +
+    '<div>كونرز CPRS-R:L: ' + CN.items.length + ' بندًا مسجّلًا. التصنيف شغال من الدرجة الكلية. ' +
+    'المقاييس الفرعية A–N' + (missing ? ' و' + missing + ' جداول معيارية' : '') + ' لسه مش مضافة.</div></div>';
+}
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
