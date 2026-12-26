@@ -7286,6 +7286,40 @@ function cnStatusHTML() {
     '<div>كونرز CPRS-R:L: ' + CN.items.length + ' بندًا مسجّلًا. التصنيف شغال من الدرجة الكلية. ' +
     'المقاييس الفرعية A–N' + (missing ? ' و' + missing + ' جداول معيارية' : '') + ' لسه مش مضافة.</div></div>';
 }
+
+/* ---------- اختيار الجدول المعياري تلقائيًا من الجنس والسن ---------- */
+function cnAgeYears(dob, atDate) {
+  if (!dob) return null;
+  const d = new Date(dob), r = new Date(atDate || todayStr());
+  if (isNaN(d.getTime())) return null;
+  let a = r.getFullYear() - d.getFullYear();
+  const m = r.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && r.getDate() < d.getDate())) a--;
+  return a;
+}
+function cnAgeBand(age) {
+  if (age == null) return null;
+  if (age >= 3 && age <= 5) return '3-5';
+  if (age >= 6 && age <= 8) return '6-8';
+  if (age >= 9 && age <= 11) return '9-11';
+  if (age >= 12 && age <= 14) return '12-14';
+  if (age >= 15 && age <= 17) return '15-17';
+  return null;
+}
+function cnTableKey(sex, age) {
+  const band = cnAgeBand(age);
+  if (!band || !sex) return null;
+  const s = (sex === 'female' || sex === 'أنثى' || sex === 'F') ? 'female' : 'male';
+  return s + '-' + band;
+}
+/* T-score من الجدول المنقول: cnTable(tableKey, subscale, rawScore) */
+function cnTScore(key, sub, raw) {
+  if (!CN || !CN.tables || !CN.tables[key]) return null;
+  const t = CN.tables[key];
+  const col = t.cols && t.cols[sub];
+  if (!col) return null;
+  return col[String(raw)] != null ? col[String(raw)] : null;
+}
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */

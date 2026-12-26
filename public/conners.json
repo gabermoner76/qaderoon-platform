@@ -487,15 +487,45 @@
   {
    "sex": "male",
    "age": "12-14"
+  },
+  {
+   "sex": "male",
+   "age": "15-17"
+  },
+  {
+   "sex": "female",
+   "age": "3-5"
+  },
+  {
+   "sex": "female",
+   "age": "6-8"
+  },
+  {
+   "sex": "female",
+   "age": "9-11"
+  },
+  {
+   "sex": "female",
+   "age": "12-14"
+  },
+  {
+   "sex": "female",
+   "age": "15-17"
   }
  ],
- "tables_missing": [
-  "male 15-17",
-  "female 3-5",
-  "female 6-8",
-  "female 9-11",
-  "female 12-14",
-  "female 15-17"
- ],
- "notes": "الصور الأصلية: /downloads/image-b387fa02.jpg (١-٣٧) و image-4d625767.jpg (٣٨-٧٩) و image-fc43a0ce.jpg (البند ٨٠ + التصنيف + المقاييس) و image-01877134.jpg (الغلاف) و image-ddd77575.jpg / image-8f58d0b6.jpg / image-68ba675e.jpg / image-cf08e6ce.jpg (جداول T للذكور)"
+ "tables_missing": [],
+ "notes": "صور المصدر محفوظة في /workspace/conners-src/ (بنود 1-37، 38-79، البند 80 + التصنيف + المقاييس، الغلاف، شبكة البند الى المقياس، و10 جداول T). الجداول لسه مش منقولة لبيانات.",
+ "tables_sources": {
+  "male-3-5": "/workspace/conners-src/t-male-3-5.jpg",
+  "male-6-8": "/workspace/conners-src/t-male-6-8.jpg",
+  "male-9-11": "/workspace/conners-src/t-male-9-11.jpg",
+  "male-12-14": "/workspace/conners-src/t-male-12-14.jpg",
+  "male-15-17": "/workspace/conners-src/t-male-15-17.jpg",
+  "female-3-5": "/workspace/conners-src/t-female-3-5.jpg",
+  "female-6-8": "/workspace/conners-src/t-female-6-8.jpg",
+  "female-9-11": "/workspace/conners-src/t-female-9-11.jpg",
+  "female-12-14": "/workspace/conners-src/t-female-12-14.jpg",
+  "female-15-17": "/workspace/conners-src/t-female-15-17.jpg"
+ },
+ "tables": {}
 }
