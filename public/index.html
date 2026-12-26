@@ -646,12 +646,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', abuhasiba: 'assessments', 'ah-form': 'assessments', 'ah-report': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'abuhasiba', 'ah-form', 'ah-report', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -1157,7 +1157,7 @@ VIEWS.home = function () {
       '<button class="qa-btn" data-act="newPayment">' + I.cash + '<span>تسجيل دفعة</span></button>' +
     '</div></div>' +
     '<div class="sec"><div class="sec-head"><div class="sec-title">أقسام المنصة</div></div><div class="btn-row" style="flex-wrap:wrap">' +
-      [['#/commlab','مختبر التواصل'],['#/sensory','الأنشطة الحسية'],['#/portage','بورتج'],['#/ablls','ABLLS-R'],['#/case-study','دراسة حالة'],['#/plan','الخطة الفردية'],['#/scales','المقاييس'],['#/library','مكتبة الأنشطة']]
+      [['#/abuhasiba','اختبار أبو حسية'],['#/commlab','مختبر التواصل'],['#/sensory','الأنشطة الحسية'],['#/portage','بورتج'],['#/ablls','ABLLS-R'],['#/case-study','دراسة حالة'],['#/plan','الخطة الفردية'],['#/scales','المقاييس'],['#/library','مكتبة الأنشطة']]
         .map(x => '<button class="btn btn-sm btn-ghost" data-act="go" data-h="' + x[0] + '">' + x[1] + '</button>').join('') +
     '</div></div>' +
 
@@ -7450,6 +7450,227 @@ VIEWS['commlab-games'] = function () {
         '<div class="item-end"><span class="chip">' + esc(CL_CATS[g.cat] || g.cat || '') + '</span></div></div>').join('') +
     '</div>';
 };
+
+
+/* ===== 25-abuhasiba.js ===== */
+/* ================= أبو حسية — اختبار اللغة ================= */
+'use strict';
+
+let AH = null, AH_WAIT = false;
+function ahLoad() {
+  if (AH || AH_WAIT) return AH;
+  AH_WAIT = true;
+  fetch('/abuhasiba.json').then(r => r.json()).then(d => { AH = d; AH_WAIT = false; render(); })
+    .catch(() => { AH_WAIT = false; });
+  return null;
+}
+function ahDB() { if (!db.ah) db.ah = []; return db.ah; }
+function ahRec(id) { return ahDB().find(x => x.id === id); }
+function ahSlots(sec) {
+  const n = sec.items_seen || 0;
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const code = sec.code + String(i).padStart(2, '0');
+    const it = (sec.items || []).find(x => x.code === code);
+    out.push({ code: code, t: it ? it.t : null });
+  }
+  return out;
+}
+function ahSectionScore(rec, sec) {
+  const slots = ahSlots(sec);
+  let raw = 0, max = 0, answered = 0;
+  slots.forEach(s => {
+    const v = rec.scores[s.code];
+    max += 2;
+    if (v != null) { raw += Number(v); answered++; }
+  });
+  return { raw: raw, max: max, answered: answered, total: slots.length, pct: max ? Math.round(raw / max * 1000) / 10 : 0 };
+}
+function ahOverall(rec) {
+  let raw = 0, max = 0;
+  (AH ? AH.sections : []).forEach(sec => { const s = ahSectionScore(rec, sec); raw += s.raw; max += s.max; });
+  return { raw: raw, max: max, pct: max ? Math.round(raw / max * 1000) / 10 : 0 };
+}
+
+/* ---------- قائمة التقييمات ---------- */
+VIEWS['abuhasiba'] = function () {
+  const D = ahLoad();
+  if (!D) return '<div class="card"><p class="muted">بيتحمّل…</p></div>';
+  const list = ahDB().slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return '<div class="card">' +
+    '<div class="row" style="justify-content:space-between;align-items:center">' +
+      '<h2 style="margin:0">اختبار اللغة — أبو حسية</h2>' +
+      '<button class="btn" data-act="ahNew">+ تقييم جديد</button>' +
+    '</div>' +
+    '<p class="muted" style="margin:8px 0 0">' + esc(D.title) + ' — ٩ أقسام، درجة كل بند ٠ / ١ / ٢.</p>' +
+  '</div>' +
+  (list.length ? '<div class="card">' + list.map(r => {
+    const o = ahOverall(r);
+    return '<div class="listrow" data-act="ahOpen" data-id="' + r.id + '">' +
+      '<div><b>' + esc(patientName(r.patientId) || r.fields['اسم الطفل'] || 'بدون اسم') + '</b>' +
+      '<div class="muted">' + esc(r.date || '') + ' — ' + o.raw + ' / ' + o.max + ' (' + o.pct + '٪)</div></div>' +
+      '<span class="chip">تقرير</span></div>';
+  }).join('') + '</div>'
+  : '<div class="card"><p class="muted">مفيش تقييمات لسه. اضغط «تقييم جديد».</p></div>');
+};
+
+/* ---------- استمارة التقييم ---------- */
+VIEWS['ah-form'] = function (r) {
+  const D = ahLoad();
+  const rec = ahRec(r.id);
+  if (!rec) return '<div class="card"><p class="muted">التقييم مش موجود.</p></div>';
+  if (!D) return '<div class="card"><p class="muted">بيتحمّل…</p></div>';
+  const fields = D.patient_fields.map(f =>
+    '<label class="field"><span>' + esc(f) + '</span>' +
+    '<input data-ahf="' + esc(f) + '" value="' + esc(rec.fields[f] || '') + '"></label>').join('');
+  const tabs = D.sections.map(s =>
+    '<button class="tab' + (rec.tab === s.code ? ' on' : '') + '" data-act="ahTab" data-code="' + s.code + '">' +
+    s.code + ' — ' + esc(s.name) + '</button>').join('');
+  const sec = D.sections.find(s => s.code === (rec.tab || D.sections[0].code)) || D.sections[0];
+  const slots = ahSlots(sec);
+  const body = slots.length ? slots.map(s => {
+    const v = rec.scores[s.code];
+    const opts = [0, 1, 2].map(n => '<option value="' + n + '"' + (String(v) === String(n) ? ' selected' : '') + '>' + n + '</option>').join('');
+    return '<div class="ah-item' + (s.t ? '' : ' missing') + '">' +
+      '<span class="ah-code">' + s.code + '</span>' +
+      '<span class="ah-txt">' + (s.t ? esc(s.t) : '<i class="need">محتاج المصدر — البند مش مقروء من الفيديو</i>') + '</span>' +
+      '<select class="ah-sel" data-ahs="' + s.code + '"' + (s.t ? '' : ' disabled') + '><option value="">—</option>' + opts + '</select>' +
+    '</div>';
+  }).join('') : '<p class="muted">عدد بنود القسم ده لسه مش معروف من المصدر.</p>';
+  const sc = ahSectionScore(rec, sec);
+  return '<style>' +
+    '.ah-item{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line,#eee)}' +
+    '.ah-item.missing{background:#fff5f5}' +
+    '.ah-code{font-weight:700;min-width:44px;color:#0d6b5f}' +
+    '.ah-txt{flex:1;font-size:14px}' +
+    '.ah-sel{width:64px}' +
+    '.need{color:#b42318;font-style:normal;font-size:12px}' +
+    '.ah-tabs{display:flex;gap:6px;overflow:auto;padding:6px 0}' +
+    '.tab{white-space:nowrap;padding:6px 10px;border-radius:999px;border:1px solid #d8e3e0;background:#fff;font-size:12px}' +
+    '.tab.on{background:#0d6b5f;color:#fff;border-color:#0d6b5f}' +
+  '</style>' +
+  '<div class="card">' +
+    '<div class="row" style="justify-content:space-between;align-items:center">' +
+      '<h2 style="margin:0">تقييم جديد — أبو حسية</h2>' +
+      '<button class="btn ghost" data-act="ahReport" data-id="' + rec.id + '">التقرير</button>' +
+    '</div>' +
+    '<div class="ah-tabs">' + tabs + '</div>' +
+    (sec.code === D.sections[0].code ? '<div style="margin-top:8px">' + fields + '</div>' : '') +
+    '<div style="margin-top:12px"><b>' + esc(sec.name) + '</b> <span class="muted">— ' +
+      sc.raw + ' / ' + sc.max + ' (' + sc.pct + '٪) — مفتاح الدرجات: ' + esc(D.scoring.legend) + '</span></div>' +
+    body +
+  '</div>';
+};
+
+/* ---------- التقرير ---------- */
+function ahSectionRows(rec) {
+  if (!AH) return [];
+  return AH.sections.map(s => {
+    const sc = ahSectionScore(rec, s);
+    return { name: s.name, code: s.code, pct: sc.pct, raw: sc.raw, max: sc.max };
+  }).sort((a, b) => b.pct - a.pct);
+}
+function ahRadarSVG(rows) {
+  const n = rows.length || 1, R = 90, cx = 110, cy = 110;
+  const pt = (i, v) => {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v];
+  };
+  let g = '';
+  [0.25, 0.5, 0.75, 1].forEach(k => {
+    const p = rows.map((_, i) => pt(i, k).join(',')).join(' ');
+    g += '<polygon points="' + p + '" fill="none" stroke="#dfe9e6"/>';
+  });
+  const poly = rows.map((r, i) => pt(i, Math.max(0.02, r.pct / 100)).join(',')).join(' ');
+  g += '<polygon points="' + poly + '" fill="rgba(13,107,95,.18)" stroke="#0d6b5f" stroke-width="2"/>';
+  rows.forEach((r, i) => {
+    const p = pt(i, 1.14);
+    g += '<text x="' + p[0] + '" y="' + p[1] + '" font-size="8" text-anchor="middle" fill="#5b6b68">' + r.code + '</text>';
+  });
+  return '<svg viewBox="0 0 220 220" width="220" height="220">' + g + '</svg>';
+}
+function ahDonutSVG(rows) {
+  const cols = ['#0d6b5f', '#1f7a8c', '#6a4c93', '#b5179e', '#e07a5f', '#f2a541', '#8ab17d', '#2a9d8f', '#264653'];
+  const total = rows.reduce((a, r) => a + Math.max(r.pct, 0.5), 0) || 1;
+  let off = 0, arcs = '', legend = '';
+  const R = 70, C = 2 * Math.PI * R;
+  rows.forEach((r, i) => {
+    const len = Math.max(r.pct, 0.5) / total * C;
+    arcs += '<circle cx="90" cy="90" r="' + R + '" fill="none" stroke="' + cols[i % cols.length] +
+      '" stroke-width="28" stroke-dasharray="' + len + ' ' + (C - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 90 90)"/>';
+    off += len;
+    legend += '<div style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0">' +
+      '<i style="width:10px;height:10px;border-radius:2px;background:' + cols[i % cols.length] + ';display:inline-block"></i>' +
+      esc(r.name) + ' — ' + r.pct + '٪</div>';
+  });
+  return '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">' +
+    '<svg viewBox="0 0 180 180" width="180" height="180">' + arcs + '</svg>' +
+    '<div>' + legend + '</div></div>';
+}
+
+VIEWS['ah-report'] = function (r) {
+  const D = ahLoad();
+  const rec = ahRec(r.id);
+  if (!D || !rec) return '<div class="card"><p class="muted">بيتحمّل…</p></div>';
+  const rows = ahSectionRows(rec);
+  const o = ahOverall(rec);
+  const fld = f => esc(rec.fields[f] || '—');
+  const patientTable = '<table class="tbl"><tbody>' + D.patient_fields.map(f =>
+    '<tr><th style="width:40%">' + esc(f) + '</th><td>' + fld(f) + '</td></tr>').join('') + '</tbody></table>';
+  const secTable = '<table class="tbl"><thead><tr><th>القسم</th><th>الدرجة</th><th>النسبة</th><th>الوصف</th></tr></thead><tbody>' +
+    rows.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + x.raw + ' / ' + x.max + '</td><td>' + x.pct + '٪</td>' +
+      '<td class="muted">محتاج حدود التصنيف</td></tr>').join('') + '</tbody></table>';
+  const html =
+    '<div class="ah-print" id="ahPrint">' +
+      '<div style="text-align:center;margin-bottom:12px">' +
+        '<h2 style="margin:0">' + esc(D.report.header) + '</h2>' +
+        '<div class="muted">' + esc(D.center_line) + '</div>' +
+      '</div>' +
+      '<h3>' + esc(D.report.patient_table_title) + '</h3>' + patientTable +
+      '<h3 style="margin-top:16px">الملخص</h3>' +
+      '<p>الدرجة الكلية: <b>' + o.raw + ' من ' + o.max + '</b> — النسبة المئوية: <b>' + o.pct + '</b><br>' +
+      'التصنيف: <i class="need">محتاج حدود التصنيف من المصدر</i></p>' +
+      '<div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin:10px 0">' +
+        ahRadarSVG(rows) + ahDonutSVG(rows) + '</div>' +
+      '<h3>' + esc(D.report.sections_block_title) + '</h3>' + secTable +
+      '<h3 style="margin-top:16px">التفسير</h3>' +
+      '<p class="muted">فقرة التفسير بتتكوّن من أضعف الأقسام وأقواها — نص الصياغة الأصلي محتاج المصدر.</p>' +
+    '</div>';
+  return '<style>@media print{.nav,.hdr,.fab,.planstrip{display:none!important}#ahPrint{box-shadow:none;border:0}}</style>' +
+    '<div class="card">' +
+      '<div class="row" style="justify-content:space-between;align-items:center">' +
+        '<button class="btn ghost" data-act="ahOpen" data-id="' + rec.id + '">رجوع للاستمارة</button>' +
+        '<button class="btn" data-act="ahPrint">' + esc(D.report.print_button) + '</button>' +
+      '</div>' +
+      '<div style="margin-top:12px;padding:12px;border:1px solid #e3ece9;border-radius:12px;background:#fff">' + html + '</div>' +
+    '</div>';
+};
+
+/* ---------- actions ---------- */
+onAct('ahNew', function () {
+  const rec = { id: 'ah-' + Date.now().toString(36), patientId: '', date: new Date().toISOString().slice(0, 10), fields: {}, scores: {}, tab: AH ? AH.sections[0].code : 'A', createdAt: new Date().toISOString() };
+  ahDB().push(rec); saveDB(true); go('#/ah-form/' + rec.id);
+});
+onAct('ahOpen', function (el) { go('#/ah-form/' + el.dataset.id); });
+onAct('ahReport', function (el) { go('#/ah-report/' + el.dataset.id); });
+onAct('ahTab', function (el) {
+  const rec = ahRec(route.id); if (!rec) return;
+  rec.tab = el.dataset.code; saveDB(true); render();
+});
+onAct('ahPrint', function () { window.print(); });
+document.addEventListener('change', function (e) {
+  const sel = e.target.closest('[data-ahs]');
+  if (sel) {
+    const rec = ahRec(route.id); if (!rec) return;
+    if (sel.value === '') delete rec.scores[sel.dataset.ahs]; else rec.scores[sel.dataset.ahs] = Number(sel.value);
+    saveDB(true); render(); return;
+  }
+  const f = e.target.closest('[data-ahf]');
+  if (f) {
+    const rec = ahRec(route.id); if (!rec) return;
+    rec.fields[f.dataset.ahf] = f.value; saveDB(true);
+  }
+});
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
