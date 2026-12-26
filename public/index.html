@@ -598,13 +598,14 @@ const VIEW_FEATURE = {
   patients: 'patients', patient: 'patients', appointments: 'booking', sessions: 'sessions',
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
-  bookings: 'booking'
+  bookings: 'booking',
+  casestudies: 'assessments', cs: 'assessments', csreport: 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'store', 'billing', 'settings'],
-  specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'cs', 'csreport', 'store', 'billing', 'settings'],
+  specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'cs', 'csreport', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
 function hasFeature(f) { return state.features.indexOf(f) > -1; }
@@ -631,7 +632,7 @@ function defaultDB() {
       address: (state.center && state.center.address) || '', phones: (state.center && state.center.phones) || '',
       currency: state.currency || 'ج.م', defaultFee: 0, workStart: '10:00', workEnd: '20:00'
     },
-    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [],
+    patients: [], staff: [], appointments: [], sessions: [], payments: [], expenses: [], scales: [], evaluations: [], caseStudies: [],
     meta: { seeded: false, updatedAt: nowISO() }
   };
 }
@@ -680,7 +681,7 @@ async function flushSave() {
     settings: db.settings,
     data: {
       patients: db.patients, staff: db.staff, appointments: db.appointments, sessions: db.sessions,
-      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || []
+      payments: db.payments, expenses: db.expenses, scales: db.scales, evaluations: db.evaluations || [], caseStudies: db.caseStudies || []
     },
     deleted
   };
@@ -735,6 +736,7 @@ const I = {
   warn: svg('<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   sparkle: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>'),
+  trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
 };
 
@@ -2561,6 +2563,7 @@ onAct('menu', () => {
     { h: '#/sessions', t: 'الجلسات والحضور', i: 'notes', v: 'sessions' },
     { h: '#/accounts', t: 'الحسابات والمدفوعات', i: 'cash', v: 'accounts' },
     { h: '#/scales', t: 'المقاييس والتقييمات', i: 'chart', v: 'scales' },
+    { h: '#/casestudies', t: 'دراسة الحالة', i: 'notes', v: 'casestudies' },
     { h: '#/staff', t: 'الموظفين والأخصائيين', i: 'staff', v: 'staff' },
     { h: '#/library', t: 'مكتبة الأنشطة', i: 'notes', v: 'library' },
     { h: '#/reports', t: 'التقارير', i: 'chart', v: 'reports' },
@@ -3860,6 +3863,402 @@ document.addEventListener('input', e => {
   const pos = el.selectionStart;
   clearTimeout(libTimer);
   libTimer = setTimeout(() => { libLoad(false); const again = document.getElementById('libq'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) { } } }, 350);
+});
+
+
+/* ===== 12-casestudy.js ===== */
+/* ================= views: case study (دراسة الحالة) ================= */
+'use strict';
+
+/* الحالات الخمسة كما هي في تطبيق دراسة الحالة الأصلي */
+const CS_STATES = [
+  { k: 'present', l: 'موجود', tone: 'ok' },
+  { k: 'needsSupport', l: 'يحتاج دعم', tone: 'warn' },
+  { k: 'absent', l: 'غير موجود', tone: 'bad' },
+  { k: 'unknown', l: 'غير معروف', tone: 'mute' },
+  { k: 'notApplicable', l: 'لا ينطبق', tone: 'mute' }
+];
+
+/* أنواع دراسات الحالة (١٩) — أسماء مأخوذة من تطبيق دراسة الحالة */
+const CS_TYPES = [
+  { k: 'visual', n: 'دراسة حالة الإعاقة البصرية' },
+  { k: 'cp', n: 'دراسة حالة الشلل الدماغي' },
+  { k: 'adhd', n: 'دراسة حالة اضطراب فرط الحركة وتشتت الانتباه' },
+  { k: 'social', n: 'دراسة حالة المهارات الاجتماعية' },
+  { k: 'asd', n: 'دراسة حالة اضطراب طيف التوحد' },
+  { k: 'comm', n: 'دراسة حالة اضطرابات التواصل' },
+  { k: 'gifted', n: 'دراسة حالة الموهبة والتفوق' },
+  { k: 'multiple', n: 'دراسة حالة الإعاقات المتعددة' },
+  { k: 'motor', n: 'دراسة حالة الإعاقة الحركية' },
+  { k: 'dev', n: 'دراسة حالة اضطرابات النمو' },
+  { k: 'langdelay', n: 'دراسة حالة اضطرابات اللغة والتأخر اللغوي' },
+  { k: 'adaptive', n: 'دراسة حالة المهارات التكيفية والاستقلالية' },
+  { k: 'hearing', n: 'دراسة حالة الإعاقة السمعية' },
+  { k: 'down', n: 'دراسة حالة متلازمة داون' },
+  { k: 'behavioral', n: 'دراسة حالة الاضطرابات السلوكية والانفعالية' },
+  { k: 'intellectual', n: 'دراسة حالة الإعاقة الفكرية' },
+  { k: 'sld', n: 'دراسة حالة اضطراب التعلم المحدد وصعوبات التعلم' },
+  { k: 'functional', n: 'دراسة حالة وظيفية' },
+  { k: 'general', n: 'دراسة حالة عامة' }
+];
+
+function csTypes() { return CS_TYPES; }
+function csTypeName(k) { const t = CS_TYPES.find(x => x.k === k); return t ? t.n : 'دراسة حالة'; }
+function csOf(id) { return (db.caseStudies || []).find(x => x.id === id); }
+function csState(k) { return CS_STATES.find(s => s.k === k) || null; }
+
+function csItems(cs) {
+  let n = 0, rated = 0, need = 0;
+  (cs.domains || []).forEach(d => (d.items || []).forEach(it => {
+    n++; if (it.state) rated++;
+    if (it.state === 'absent' || it.state === 'needsSupport') need++;
+  }));
+  return { total: n, rated: rated, need: need };
+}
+
+function csDomainStats(cs) {
+  return (cs.domains || []).map(d => {
+    let rated = 0, need = 0, absent = 0, support = 0, present = 0;
+    (d.items || []).forEach(it => {
+      if (it.state) rated++;
+      if (it.state === 'absent') { absent++; need++; }
+      if (it.state === 'needsSupport') { support++; need++; }
+      if (it.state === 'present') present++;
+    });
+    return { d: d, rated: rated, need: need, absent: absent, support: support, present: present, total: (d.items || []).length };
+  });
+}
+
+/* ---------- list ---------- */
+VIEWS.casestudies = function () {
+  if (!db.caseStudies) db.caseStudies = [];
+  const list = db.caseStudies.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  return '<div class="btn-row" style="margin-bottom:12px">' +
+      '<button class="btn btn-primary btn-sm" data-act="newCS">' + I.plus + 'دراسة حالة جديدة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/scales">المقاييس</button>' +
+    '</div>' +
+    '<div class="banner info" style="margin-bottom:12px">' + I.info +
+      '<div>المجالات والبنود في هذا القسم <b>إدخال يدوي</b> من الأخصائي — بتتضاف وتتعدل من غير كود، ولسه محتاجة البيانات الأصلية من تطبيق دراسة الحالة.</div></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">دراسات الحالة (' + list.length + ')</div>' +
+      (list.length ? '<div class="list">' + list.map(cs => {
+        const st = csItems(cs), p = patientOf(cs.patientId);
+        return '<button class="item" data-act="go" data-h="#/cs/' + cs.id + '">' +
+          '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (st.rated ? st.rated : '0') + '</div>' +
+          '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مريض') + '</div>' +
+            '<div class="item-s"><span>' + esc(csTypeName(cs.studyKey)) + '</span>' +
+            '<span>· ' + st.rated + ' من ' + st.total + ' بند</span>' +
+            '<span>· ' + fmtDateShort(cs.date || cs.createdAt) + '</span></div></div>' +
+          '<div class="item-end">' + (cs.status === 'done' ? '<span class="chip ok">خلصت</span>' : '<span class="chip">مسودة</span>') + '</div>' +
+        '</button>';
+      }).join('') + '</div>' : emptyHTML('notes', 'مفيش دراسات حالة بعد', 'ابدأ دراسة حالة واختار نوعها والمريض')) +
+    '</div>';
+};
+FAB.casestudies = () => '<button class="fab" data-act="newCS" aria-label="دراسة حالة جديدة">' + I.plus + '</button>';
+
+/* ---------- create ---------- */
+onAct('newCS', () => {
+  openForm({
+    title: 'دراسة حالة جديدة',
+    intro: 'اختار المريض ونوع دراسة الحالة. المجالات والبنود بتتضاف بعد كده يدويًا.',
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(route.name === 'patient' ? route.id : ''), placeholder: '— اختر المريض —', value: route.name === 'patient' ? route.id : '' },
+      { k: 'studyKey', label: 'نوع دراسة الحالة', type: 'select', required: true, options: CS_TYPES.map(t => ({ v: t.k, t: t.n })), value: CS_TYPES[0].k },
+      { k: 'date', label: 'تاريخ الدراسة', type: 'date', required: true, value: todayStr() },
+      { k: 'examiner', label: 'اسم الأخصائي', type: 'text', value: (db.staff[0] || {}).name || '' }
+    ],
+    submitText: 'ابدأ',
+    submit: d => {
+      const cs = {
+        id: uid(), patientId: d.patientId, studyKey: d.studyKey, date: d.date, examiner: d.examiner || '',
+        status: 'draft', referral: '', sources: '', diagnosis: '', strengths: '', needs: '', notes: '', plan: '',
+        domains: [], createdAt: nowISO(), updatedAt: nowISO()
+      };
+      if (!db.caseStudies) db.caseStudies = [];
+      db.caseStudies.push(cs);
+      saveDB(true);
+      go('#/cs/' + cs.id);
+    }
+  });
+});
+
+/* ---------- detail ---------- */
+VIEWS.cs = function (r) {
+  const cs = csOf(r.id);
+  if (!cs) return emptyHTML('notes', 'دراسة الحالة غير موجودة', '', '<button class="btn btn-primary" data-act="go" data-h="#/casestudies">رجوع</button>');
+  const p = patientOf(cs.patientId);
+  const st = csItems(cs);
+  const pct = st.total ? Math.round(st.rated / st.total * 100) : 0;
+
+  const txtBlock = (k, label, hint) =>
+    '<div class="field"><label>' + label + '</label>' +
+    '<textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="' + k + '" placeholder="' + (hint || '') + '">' + esc(cs[k] || '') + '</textarea></div>';
+
+  return '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+        '<div><div style="font-size:15px;font-weight:800">' + esc(csTypeName(cs.studyKey)) + '</div>' +
+          '<div class="sm dim">' + esc(p ? p.name : 'بدون مريض') + ' · ' + fmtDateShort(cs.date) + '</div></div>' +
+        '<button class="btn btn-sm btn-ghost" data-act="editCS" data-id="' + cs.id + '">' + I.edit + '</button>' +
+      '</div>' +
+      '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
+        '<div style="font-size:26px;font-weight:800">' + st.rated + ' من ' + st.total + '</div>' +
+        '<div class="sm dim">بند مسجّل · ' + pct + '%</div>' +
+        (st.need ? '<span class="chip warn" style="margin-inline-start:auto">' + st.need + ' احتياج</span>' : '') +
+      '</div>' +
+      '<div class="sub-note">الحالات الخمسة: موجود · يحتاج دعم · غير موجود · غير معروف · لا ينطبق.</div>' +
+    '</div>' +
+
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">بيانات الدراسة</div>' +
+      txtBlock('referral', 'سبب الإحالة', 'اكتب سبب الإحالة') +
+      txtBlock('sources', 'مصادر المعلومات', 'الأسرة، المدرسة، الملاحظة المباشرة...') +
+      txtBlock('diagnosis', 'التشخيص المعروف', 'التشخيص الطبي/النمائي المعروف إن وُجد') +
+      txtBlock('strengths', 'نقاط القوة', '') +
+      txtBlock('needs', 'أبرز الاحتياجات', '') +
+      txtBlock('notes', 'ملاحظات الأخصائي', '') +
+      txtBlock('plan', 'الخطة المبدئية', '') +
+      '<div class="sub-note">الكتابة بتتحفظ تلقائيًا.</div>' +
+    '</div>' +
+
+    (cs.domains || []).map((d, di) => {
+      const ds = csDomainStats(cs)[di];
+      return '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+          '<div style="flex:1"><div style="font-weight:800;font-size:14px">' + esc(d.name) + '</div>' +
+            '<div class="sm dim">' + ds.rated + ' من ' + ds.total + ' بند · ' + ds.need + ' احتياج</div></div>' +
+          '<button class="btn btn-sm btn-ghost" data-act="delDomain" data-cs="' + cs.id + '" data-d="' + d.id + '">' + I.trash + '</button>' +
+        '</div>' +
+        '<div class="mt12">' + (d.items || []).map((it, ii) => {
+          const cur = it.state;
+          return '<div style="border-top:1px solid var(--line);padding:10px 0">' +
+            '<div style="display:flex;gap:8px;align-items:flex-start">' +
+              '<div style="flex:1;font-size:13px;font-weight:600">' + (ii + 1) + '. ' + esc(it.text) + '</div>' +
+              '<button class="btn btn-sm btn-ghost" data-act="delItem" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '">' + I.trash + '</button>' +
+            '</div>' +
+            (it.hint ? '<div class="sm dim" style="margin-top:2px">تلميح الرصد: ' + esc(it.hint) + '</div>' : '') +
+            '<div class="pill-row" style="margin-top:8px">' + CS_STATES.map(s =>
+              '<button class="tab' + (cur === s.k ? ' on' : '') + '" data-act="csState" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + s.k + '">' + s.l + '</button>').join('') +
+            '</div>' +
+            '<input class="inp sm-inp" style="margin-top:8px" placeholder="ملاحظة على البند (اختياري)" data-csnote="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
+          '</div>';
+        }).join('') + '</div>' +
+        '<button class="btn btn-sm btn-ghost btn-block mt8" data-act="addItem" data-cs="' + cs.id + '" data-d="' + d.id + '">' + I.plus + 'إضافة بند (إدخال يدوي)</button>' +
+      '</div>';
+    }).join('') +
+
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-sm" data-act="addDomain" data-cs="' + cs.id + '">' + I.plus + 'إضافة مجال (إدخال يدوي)</button>' +
+      '<button class="btn btn-sm btn-primary" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
+      '<button class="btn btn-sm btn-danger" data-act="deleteCS" data-id="' + cs.id + '">حذف</button>' +
+    '</div>';
+};
+
+/* save free-text fields on blur */
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (!el || !el.classList) return;
+  if (el.classList.contains('cs-txt')) {
+    const cs = csOf(el.dataset.cs);
+    if (!cs) return;
+    cs[el.dataset.k] = el.value;
+    cs.updatedAt = nowISO();
+    saveDB();
+  }
+  if (el.dataset && el.dataset.csnote) {
+    const cs = csOf(el.dataset.csnote);
+    if (!cs) return;
+    const d = (cs.domains || []).find(x => x.id === el.dataset.d);
+    const it = d && (d.items || []).find(x => x.id === el.dataset.i);
+    if (!it) return;
+    it.note = el.value;
+    cs.updatedAt = nowISO();
+    saveDB();
+  }
+});
+
+onAct('csState', el => {
+  const cs = csOf(el.dataset.cs);
+  if (!cs) return;
+  const d = (cs.domains || []).find(x => x.id === el.dataset.d);
+  const it = d && (d.items || []).find(x => x.id === el.dataset.i);
+  if (!it) return;
+  it.state = it.state === el.dataset.s ? '' : el.dataset.s;
+  cs.updatedAt = nowISO();
+  saveDB();
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+});
+
+onAct('addDomain', el => {
+  const cs = csOf(el.dataset.cs);
+  if (!cs) return;
+  openForm({
+    title: 'إضافة مجال',
+    intro: 'المجال ده إدخال يدوي — البيانات الأصلية للمجالات لسه محتاجة توصل من التطبيق.',
+    fields: [{ k: 'name', label: 'اسم المجال', type: 'text', required: true, value: '' }],
+    submitText: 'إضافة',
+    submit: d => {
+      cs.domains = cs.domains || [];
+      cs.domains.push({ id: uid(), name: d.name, items: [] });
+      cs.updatedAt = nowISO();
+      saveDB(true); render();
+    }
+  });
+});
+
+onAct('delDomain', el => {
+  const cs = csOf(el.dataset.cs);
+  if (!cs) return;
+  confirmSheet({
+    title: 'حذف المجال', okText: 'حذف', danger: true,
+    onOk: () => {
+      cs.domains = (cs.domains || []).filter(x => x.id !== el.dataset.d);
+      cs.updatedAt = nowISO(); saveDB(true); render();
+    }
+  });
+});
+
+onAct('addItem', el => {
+  const cs = csOf(el.dataset.cs);
+  if (!cs) return;
+  const d = (cs.domains || []).find(x => x.id === el.dataset.d);
+  if (!d) return;
+  openForm({
+    title: 'إضافة بند',
+    intro: 'البند ده إدخال يدوي من الأخصائي.',
+    fields: [
+      { k: 'text', label: 'نص البند', type: 'textarea', required: true, value: '' },
+      { k: 'hint', label: 'تلميح الرصد (اختياري)', type: 'text', value: '' }
+    ],
+    submitText: 'إضافة',
+    submit: x => {
+      d.items = d.items || [];
+      d.items.push({ id: uid(), text: x.text, hint: x.hint || '', state: '', note: '' });
+      cs.updatedAt = nowISO();
+      saveDB(true); render();
+    }
+  });
+});
+
+onAct('delItem', el => {
+  const cs = csOf(el.dataset.cs);
+  if (!cs) return;
+  const d = (cs.domains || []).find(x => x.id === el.dataset.d);
+  if (!d) return;
+  d.items = (d.items || []).filter(x => x.id !== el.dataset.i);
+  cs.updatedAt = nowISO(); saveDB(true); render();
+});
+
+onAct('editCS', el => {
+  const cs = csOf(el.dataset.id);
+  if (!cs) return;
+  openForm({
+    title: 'تعديل بيانات الدراسة',
+    fields: [
+      { k: 'patientId', label: 'المريض', type: 'select', required: true, options: patientOptions(cs.patientId), value: cs.patientId },
+      { k: 'studyKey', label: 'نوع دراسة الحالة', type: 'select', required: true, options: CS_TYPES.map(t => ({ v: t.k, t: t.n })), value: cs.studyKey },
+      { k: 'date', label: 'تاريخ الدراسة', type: 'date', required: true, value: cs.date },
+      { k: 'examiner', label: 'اسم الأخصائي', type: 'text', value: cs.examiner || '' },
+      { k: 'status', label: 'الحالة', type: 'select', options: [{ v: 'draft', t: 'مسودة' }, { v: 'done', t: 'خلصت' }], value: cs.status || 'draft' }
+    ],
+    submitText: 'حفظ',
+    submit: d => {
+      Object.assign(cs, { patientId: d.patientId, studyKey: d.studyKey, date: d.date, examiner: d.examiner || '', status: d.status || 'draft', updatedAt: nowISO() });
+      saveDB(true); render();
+    }
+  });
+});
+
+onAct('deleteCS', el => {
+  const cs = csOf(el.dataset.id);
+  if (!cs) return;
+  confirmSheet({
+    title: 'حذف دراسة الحالة', okText: 'حذف', danger: true,
+    onOk: () => {
+      markDeleted('caseStudies', cs.id);
+      db.caseStudies = db.caseStudies.filter(x => x.id !== cs.id);
+      saveDB(true); toast('تم الحذف'); go('#/casestudies');
+    }
+  });
+});
+
+/* ---------- report ---------- */
+function csReportHTML(cs) {
+  const p = patientOf(cs.patientId);
+  const stt = db.settings;
+  const st = csItems(cs);
+  const stats = csDomainStats(cs).slice().sort((a, b) => b.need - a.need);
+  const age = ageFrom(p && p.birth);
+  const needLines = stats.filter(x => x.need > 0).map(x => x.d.name + ' (' + x.need + ' من ' + x.total + ')');
+  const para = s => (s || '').trim() ? esc(s).replace(/\n/g, '<br>') : '<span class="dim">— لم يُسجَّل —</span>';
+
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(stt.fullName || stt.name) + '</div>' +
+    '<div class="rep-sub">' + esc(stt.address || '') + ' — ت: ' + esc(stt.phones || '') + '</div></div>' +
+    '<h2>' + esc(csTypeName(cs.studyKey)) + '</h2>' +
+
+    '<h3>١. بيانات الحالة</h3>' +
+    '<table class="rep-kv">' +
+      '<tr><th>اسم الحالة</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ الميلاد</th><td>' + (p && p.birth ? fmtDateShort(p.birth) : '—') + '</td></tr>' +
+      '<tr><th>العمر</th><td>' + (age != null ? age + ' سنة' : '—') + '</td><th>تاريخ الدراسة</th><td>' + fmtDateShort(cs.date) + '</td></tr>' +
+      '<tr><th>ولي الأمر</th><td>' + esc(p && p.guardian ? p.guardian : '—') + '</td><th>الهاتف</th><td>' + esc(p && p.phone ? p.phone : '—') + '</td></tr>' +
+      '<tr><th>الأخصائي</th><td>' + esc(cs.examiner || '—') + '</td><th>التشخيص المعروف</th><td>' + para(cs.diagnosis).replace(/<br>/g, ' ') + '</td></tr>' +
+    '</table>' +
+
+    '<h3>٢. سبب الإحالة</h3><p>' + para(cs.referral) + '</p>' +
+    '<h3>٣. مصادر المعلومات</h3><p>' + para(cs.sources) + '</p>' +
+    '<h3>٤. نقاط القوة</h3><p>' + para(cs.strengths) + '</p>' +
+    '<h3>٥. أبرز الاحتياجات</h3><p>' + para(cs.needs) + '</p>' +
+
+    '<h3>٦. المجالات الأكثر احتياجًا</h3>' +
+    (stats.length ? '<table class="rep-items"><thead><tr><th>المجال</th><th>بنود مسجّلة</th><th>غير موجود</th><th>يحتاج دعم</th><th>موجود</th></tr></thead><tbody>' +
+      stats.map(x => '<tr><td>' + esc(x.d.name) + '</td><td>' + x.rated + ' من ' + x.total + '</td><td>' + x.absent + '</td><td>' + x.support + '</td><td>' + x.present + '</td></tr>').join('') +
+      '</tbody></table>' : '<p class="dim">لم تُضف مجالات بعد.</p>') +
+
+    '<h3>٧. ملاحظات الأخصائي</h3><p>' + para(cs.notes) + '</p>' +
+
+    '<h3>٨. ملخص مهني وصفي</h3>' +
+    '<p>تم تسجيل ' + st.rated + ' بندًا من إجمالي ' + st.total + ' في ' + ((cs.domains || []).length === 1 ? 'مجال واحد. ' : (cs.domains || []).length + ' مجالات. ') +
+      (needLines.length ? 'أكثر المجالات احتياجًا حسب ما تم رصده: ' + esc(needLines.join('، ')) + '. ' : '') +
+      'هذا التقرير يصف ما سجّله الأخصائي في دراسة الحالة، وليس تقييمًا معياريًا ولا تشخيصًا، والحكم النهائي للأخصائي المسؤول.</p>' +
+
+    '<h3>الخطة المبدئية</h3><p>' + para(cs.plan) + '</p>' +
+    '<div class="rep-foot">تم استخراج التقرير من نظام ' + esc(stt.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
+  '</div>';
+}
+
+VIEWS.csreport = function (r) {
+  const cs = csOf(r.id);
+  if (!cs) return emptyHTML('notes', 'دراسة الحالة غير موجودة', '', '<button class="btn btn-primary" data-act="go" data-h="#/casestudies">رجوع</button>');
+  return '<div class="card" style="padding:0;overflow:auto">' + csReportHTML(cs) + '</div>' +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-primary btn-sm" data-act="printCS" data-id="' + cs.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="wordCS" data-id="' + cs.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/cs/' + cs.id + '">رجوع للدراسة</button>' +
+    '</div>';
+};
+
+onAct('printCS', el => {
+  const cs = csOf(el.dataset.id);
+  if (!cs) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = csReportHTML(cs);
+  window.print();
+});
+
+onAct('wordCS', el => {
+  const cs = csOf(el.dataset.id);
+  if (!cs) return;
+  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
+    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
+    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
+    '.rep-head{text-align:center;border-bottom:2px solid #4b2e9e;padding-bottom:6px;margin-bottom:10px}' +
+    '.rep-title{font-size:16px;font-weight:bold}.rep-sub{font-size:11px;color:#555}' +
+    'h2{font-size:15px;text-align:center;color:#4b2e9e}h3{font-size:13px;margin:10px 0 4px;color:#4b2e9e}' +
+    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
+    '</style></head><body>' + csReportHTML(cs) + '</body></html>';
+  const p = patientOf(cs.patientId);
+  download('دراسة-حالة-' + (p ? p.name : '') + '-' + (cs.date || '') + '.doc', html, 'application/msword');
+  toast('تم تنزيل التقرير كملف Word', 'ok');
 });
 </script>
 <script>

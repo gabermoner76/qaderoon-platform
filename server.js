@@ -299,10 +299,10 @@ function currentAdmin(req) {
 }
 
 /* ------------------------------------------------------------------ tenant data */
-const KINDS = ['patients', 'staff', 'appointments', 'sessions', 'payments', 'expenses', 'scales', 'evaluations'];
+const KINDS = ['patients', 'staff', 'appointments', 'sessions', 'payments', 'expenses', 'scales', 'evaluations', 'caseStudies'];
 const KIND_FEATURE = {
   patients: 'patients', appointments: 'booking', scales: 'assessments', evaluations: 'assessments',
-  sessions: 'sessions', payments: 'accounts', expenses: 'accounts', staff: 'staff'
+  sessions: 'sessions', payments: 'accounts', expenses: 'accounts', staff: 'staff', caseStudies: 'assessments'
 };
 
 function loadTenantData(centerId) {
