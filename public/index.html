@@ -4024,10 +4024,25 @@ const CS_TYPES = [
 function csTypes() { return CS_TYPES; }
 
 /* قالب المجالات والبنود لكل نوع دراسة (محتوى أصلي أُعدّ للمركز وقابل للتعديل) */
+/* الأنواع اللي عندها مصدر موثّق. الباقي بيتولد فاضي بحالة «محتاج المصدر». */
+const CS_SOURCED = { comm: true };
+/* مصدر: فيديو واتساب (١٦ ثانية) وصله من جابر — بنود نوع «اضطرابات التواصل» فقط */
+const CS_SOURCE_ITEMS = {
+  comm: [
+    ['الفهم السمعي — ما يفهمه الطفل من كلام الآخر', [
+      ['يفهم اسمه ونعته عند مناداته.', ''],
+      ['يفهم التعليمات القصيرة البسيطة.', '']
+    ]],
+    ['التعبير الشفهي — ما ينتجه الطفل من كلام مفهوم', [
+      ['يستنتج المعنى من جملة ناقصة أو سؤال.', '']
+    ]]
+  ]
+};
 function csTemplate(key) {
-  const t = (typeof CS_SEED !== 'undefined' && CS_SEED) ? CS_SEED[key] : null;
-  if (!t || !t.d) return [];
-  return t.d.map(function (row) {
+  if (!CS_SOURCED[key]) return [];
+  const rows = CS_SOURCE_ITEMS[key] || ((typeof CS_SEED !== 'undefined' && CS_SEED && CS_SEED[key]) ? CS_SEED[key].d : null);
+  if (!rows) return [];
+  return rows.map(function (row) {
     return {
       id: uid(), name: row[0],
       items: (row[1] || []).map(function (it) { return { id: uid(), text: it[0], hint: it[1] || '', state: '', note: '' }; })
@@ -4180,7 +4195,9 @@ VIEWS['cs-new'] = function (r) {
         '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
         '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' + st.rated + ' من ' + st.total + ' بند</div>' +
       '</div>' +
-      csDomainsHTML(cs) +
+      ((cs.domains || []).length ? csDomainsHTML(cs)
+        : '<div class="card"><div class="banner warn">' + I.info +
+          '<div>بنود النوع ده محتاجة المصدر. مفيش بنود مكتوبة من غير مصدر — ابعت مصدر النوع «' + esc(csTypeName(cs.studyKey)) + '» وهيتضاف هنا.</div></div></div>') +
       '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/cs-new?step=4&id=' + cs.id + '">التالي</button>';
   }
 
