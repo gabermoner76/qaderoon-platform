@@ -518,6 +518,20 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-next{background:var(--brand);color:#fff;font-size:15px;padding:14px}
 .cs-nav .nav-btn span{font-size:9.5px;letter-spacing:0}
 .cs-nav .nav-in{padding:0 2px}
+
+/* --- بطاقات البنود القابلة للفتح (كل المقاييس) --- */
+.ah-prog2{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:10px 2px}
+.ah-prog2-bar{flex:1;height:8px;background:#eef0f6;border-radius:99px;overflow:hidden}
+.ah-prog2-bar i{display:block;height:100%;background:var(--brand)}
+.ah-card2{background:#f4f2ff;border:1px solid #e6e2fb;border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ah-card2-h{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer}
+.ah-card2-t{flex:1;font-weight:700;font-size:13.5px;color:#241f5e}
+.ah-card2-b{padding:0 14px 14px}
+.ah-chev{color:#6b5ce7;font-size:11px}
+.ah-badge{background:#241f5e;color:#fff;border-radius:99px;min-width:22px;text-align:center;font-size:12px;padding:2px 6px}
+.ah-choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ah-card2-b .ah-chip{display:inline-block;min-height:0;height:auto;line-height:1.2;border:1px solid #d8d3f5;background:#f4f2ff;color:#5b6b68;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;box-shadow:none}
+.ah-ta{width:100%;min-height:56px;border:1px solid #d8d3f5;border-radius:10px;padding:8px;font-family:inherit;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -2099,13 +2113,28 @@ VIEWS.evalform = function (r) {
       '</div>' +
       (interp ? '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
     '</div>' +
+    '<div class="ah-prog2"><div class="ah-prog2-bar"><i style="width:' + Math.round(answered / s.items.length * 100) + '%"></i></div>' +
+      '<span>' + answered + ' من ' + s.items.length + ' بدأ</span></div>' +
     '<div class="list mt12">' + s.items.map((it, i) => {
       const cur = e.scores[i];
-      return '<div class="card" style="padding:11px 12px">' +
-        '<div style="font-weight:700;font-size:13.5px;margin-bottom:8px"><span class="dim">' + (i + 1) + '.</span> ' + esc(it.t) + '</div>' +
-        '<div class="pill-row">' + it.opts.map(o =>
-          '<button class="tab' + (Number(cur) === Number(o.s) ? ' on' : '') + '" data-act="pickScore" data-e="' + e.id + '" data-i="' + i + '" data-s="' + o.s + '">' + esc(o.l) + '</button>').join('') +
+      const open = !!(e.open && e.open[i]);
+      e.itemNotes = e.itemNotes || {}; e.itemEv = e.itemEv || {};
+      return '<div class="ah-card2' + (open ? ' open' : '') + '">' +
+        '<div class="ah-card2-h" data-act="scToggle" data-e="' + e.id + '" data-i="' + i + '">' +
+          '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
+          '<span class="ah-card2-t">' + (i + 1) + '. ' + esc(it.t) + '</span>' +
+          (cur != null ? '<span class="ah-badge">' + esc(String(cur)) + '</span>' : '') +
         '</div>' +
+        (open ? '<div class="ah-card2-b">' +
+          '<div class="pill-row">' + it.opts.map(o =>
+            '<button class="tab' + (Number(cur) === Number(o.s) ? ' on' : '') + '" data-act="pickScore" data-e="' + e.id + '" data-i="' + i + '" data-s="' + o.s + '">' + esc(o.l) + '</button>').join('') + '</div>' +
+          '<div class="ah-choices">' +
+            '<button class="ah-chip lnk" data-act="scNote" data-e="' + e.id + '" data-i="' + i + '">✎ ملاحظات الأخصائي' + (e.itemNotes[i] ? ' •' : '') + '</button>' +
+            '<button class="ah-chip lnk" data-act="scEv" data-e="' + e.id + '" data-i="' + i + '">؟ مثال أو دليل' + (e.itemEv[i] ? ' •' : '') + '</button>' +
+          '</div>' +
+          (e.openNote === i ? '<textarea class="ah-ta" data-scn="' + i + '" data-e="' + e.id + '" placeholder="ملاحظات الأخصائي">' + esc(e.itemNotes[i] || '') + '</textarea>' : '') +
+          (e.openEv === i ? '<textarea class="ah-ta" data-sce="' + i + '" data-e="' + e.id + '" placeholder="مثال أو دليل">' + esc(e.itemEv[i] || '') + '</textarea>' : '') +
+        '</div>' : '') +
       '</div>';
     }).join('') + '</div>' +
     '<div class="card mt12">' +
@@ -2119,6 +2148,27 @@ VIEWS.evalform = function (r) {
     '</div>';
 };
 
+onAct('scToggle', el => {
+  const e = byId(db.evaluations, el.dataset.e); if (!e) return;
+  e.open = e.open || {};
+  const i = Number(el.dataset.i);
+  e.open[i] = !e.open[i];
+  saveDB(); render();
+});
+onAct('scNote', el => {
+  const e = byId(db.evaluations, el.dataset.e); if (!e) return;
+  const i = Number(el.dataset.i);
+  e.openNote = e.openNote === i ? '' : i;
+  e.open = e.open || {}; e.open[i] = true;
+  saveDB(); render();
+});
+onAct('scEv', el => {
+  const e = byId(db.evaluations, el.dataset.e); if (!e) return;
+  const i = Number(el.dataset.i);
+  e.openEv = e.openEv === i ? '' : i;
+  e.open = e.open || {}; e.open[i] = true;
+  saveDB(); render();
+});
 onAct('pickScore', el => {
   const e = byId(db.evaluations, el.dataset.e);
   if (!e) return;
@@ -2294,6 +2344,13 @@ function scaleJsonForm(s) {
 }
 onAct('newScale', () => scaleJsonForm(null));
 onAct('editScale', el => scaleJsonForm(scaleOf(el.dataset.id)));
+
+document.addEventListener('change', function (ev) {
+  const tn = ev.target.closest('[data-scn]');
+  if (tn) { const e = byId(db.evaluations, tn.dataset.e); if (!e) return; e.itemNotes = e.itemNotes || {}; e.itemNotes[Number(tn.dataset.scn)] = tn.value; saveDB(); return; }
+  const te = ev.target.closest('[data-sce]');
+  if (te) { const e = byId(db.evaluations, te.dataset.e); if (!e) return; e.itemEv = e.itemEv || {}; e.itemEv[Number(te.dataset.sce)] = te.value; saveDB(); return; }
+});
 
 
 /* ===== 06-reports-settings.js ===== */
