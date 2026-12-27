@@ -7896,8 +7896,8 @@ function plBuild(patientId) {
   const pushMeasure = (label, date, kind, head, items) => {
     const added = [], covered = [];
     (items || []).forEach(it => {
-      const rec = { block: it.block, weakness: it.weakness, detail: it.detail, text: it.text || '' };
-      if (baseBlocks[plNorm(it.block)]) covered.push(rec); else added.push(rec);
+      const rec = { block: it.block || null, weakness: it.weakness, detail: it.detail, text: it.text || '' };
+      if (it.block && baseBlocks[plNorm(it.block)]) covered.push(rec); else added.push(rec);
     });
     added.sort((a, b) => b.weakness - a.weakness);
     measures.push({ label: label, date: date, kind: kind, head: head, added: added, covered: covered });
@@ -7945,6 +7945,28 @@ function plBuild(patientId) {
         detail: r.label + ' — ' + r.score + ' من ' + r.max + ' (' + r.pct + '٪)' }));
     });
     pushMeasure('بورتج', rec.date, 'portage', 'فئة ' + (rec.ageGroup || '—') + ' · ' + rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items);
+  });
+
+  (db.evaluations || []).filter(e => e.patientId === patientId && (e.scaleId === 'scale-connersraw' || e.scaleId === 'scale-conners')).forEach(e => {
+    if (e.scaleId === 'scale-connersraw') {
+      if (typeof CNP === 'undefined' || !CNP || typeof cnpDomainRows !== 'function') return;
+      const rows = cnpDomainRows(e) || [];
+      const filled = rows.filter(r => r.raw != null && r.T != null);
+      const items = filled.map(r => ({ block: null, weakness: Number(r.T) || 0,
+        text: r.code + ' — ' + r.name,
+        detail: 'درجة خام ' + r.raw + ' · T = ' + r.T + (r.plus ? '+' : '') + ' · ' + (r.band || 'محتاج المصدر') }));
+      pushMeasure('كونرز — الدرجات الخام (CPRS-R:L)', e.testDate, 'conners', filled.length + ' مجال من ١٤', items);
+    } else {
+      const sc0 = scaleOf(e.scaleId);
+      if (!sc0) return;
+      const items = [];
+      (sc0.items || []).forEach((it, i) => {
+        const v = Number(e.scores[i]) || 0;
+        if (v < 2) return;
+        items.push({ block: null, weakness: Math.round(v / 3 * 100), text: it.t, detail: 'الدرجة ' + v + ' من 3' });
+      });
+      pushMeasure('كونرز (CPRS-R:L — ٨٠ بندًا)', e.testDate, 'conners', items.length + ' بندًا مرتفعًا', items);
+    }
   });
 
   const studyGoals = [];
@@ -8035,9 +8057,10 @@ function plUnifiedHTML(patientId) {
     withAdded.forEach(m => {
       h += '<div style="margin-top:8px;font-weight:bold">' + esc(m.label) + ' <span class="dim" style="font-weight:normal">— ' + esc(m.head || '') + (m.date ? ' · ' + fmtDateShort(m.date) : '') + ' · ' + m.added.length + ' هدف مضاف</span></div>';
       m.added.forEach(g => {
+        const suf = g.block ? (g.weakness + '٪ احتياج · ' + esc(g.detail)) : esc(g.detail);
         h += '<div style="border-top:1px solid #ccc;padding:7px 0">' +
-          '<div style="font-weight:bold">' + esc(g.block) + ' <span class="dim" style="font-weight:normal">— ' + g.weakness + '٪ احتياج · ' + esc(g.detail) + '</span></div>' +
-          plSupportHTML(g.block) +
+          '<div style="font-weight:bold">' + esc(g.block || g.text) + ' <span class="dim" style="font-weight:normal">— ' + suf + '</span></div>' +
+          (g.block ? plSupportHTML(g.block) : '<div class="sm dim" style="margin-top:5px">الهدف بنص المقياس ودرجته — مفيش بلوك دعم مربوط بيه في محتوى الخطة.</div>') +
           '</div>';
       });
     });
@@ -8071,7 +8094,7 @@ function plPatients() {
 VIEWS.plan = function (r) {
   const d = plLoad();
   if (!d) return '<div class="card"><div class="sm dim">بيتحمّل…</div></div>';
-  ensurePlanScales(); abLoad(); ptLoad();
+  ensurePlanScales(); abLoad(); ptLoad(); if (typeof cnpLoad === 'function') cnpLoad(); if (typeof cnLoad === 'function') cnLoad();
   if (r && r.id) {
     let pid = r.id;
     if (!byId(db.patients, pid)) {
