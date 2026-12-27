@@ -2084,7 +2084,7 @@ function g3Interpret(e, s) {
     tone: g.tone, rows: rows, s6: s6, index: b.index, pct: b.pct, guide: g,
     note: 'الرتبة المئينية ' + b.pct + ' · مستوى الشدة ' + g.severity + ' · ' + g.class };
 }
-function interpretAny(e, s) { return g3Interpret(e, s) || interpret(s, evalTotal(e)); }
+function interpretAny(e, s) { return g3Interpret(e, s) || (typeof cn13Interpret === 'function' ? cn13Interpret(e, s) : null) || interpret(s, evalTotal(e)); }
 function g3RowsHTML(g) {
   if (!g || !g.rows) return '';
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات والدرجات المعيارية (جدول أ)</div>' +
@@ -2200,7 +2200,7 @@ VIEWS.evalform = function (r) {
         '<div class="ah-card2-h" data-act="scToggle" data-e="' + e.id + '" data-i="' + i + '">' +
           '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
           '<span class="ah-card2-t">' + (i + 1) + '. ' + esc(it.t) + '</span>' +
-          (cur != null ? '<span class="ah-badge">' + esc(String(cur)) + '</span>' : '') +
+          (cur != null ? '<span class="ah-badge">' + esc(s.custom === 'conners13' && it.opts[cur] ? it.opts[cur].l.split(' — ')[0] : String(cur)) + '</span>' : '') +
         '</div>' +
         (open ? '<div class="ah-card2-b">' +
           '<div class="ah-open-row">' +
@@ -2285,6 +2285,7 @@ VIEWS.eval = function (r) {
   const total = evalTotal(e);
   const interp = interpretAny(e, s);
   const g3v = g3Interpret(e, s);
+  const cnv = (typeof cn13Interpret === 'function') ? cn13Interpret(e, s) : null;
   const age = ageFrom(e.birthDate || (p && p.birth));
   return '<div class="card">' +
       '<div style="font-size:16px;font-weight:800">' + esc(s ? s.name : 'مقياس') + '</div>' +
@@ -2299,13 +2300,15 @@ VIEWS.eval = function (r) {
       '<div class="kv"><div class="kv-k">تاريخ التقرير</div><div class="kv-v">' + fmtDateShort(e.reportDate || e.testDate) + '</div></div>' +
     '</div>' +
     '<div class="card" style="text-align:center">' +
-      '<div class="sm dim">' + (g3v ? 'معامل التوحد' : 'الدرجة الكلية') + '</div>' +
-      '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(g3v && g3v.index != null ? g3v.index : total) + '</div>' +
-      '<div class="sm dim">' + (g3v ? 'الدرجة الخام ' + num(total) + ' من ' + num(scaleMax(s)) : 'من ' + num(scaleMax(s))) + '</div>' +
+      '<div class="sm dim">' + (g3v ? 'معامل التوحد' : cnv ? 'تصنيف المؤشر العام (K)' : 'الدرجة الكلية') + '</div>' +
+      (cnv
+        ? '<div style="font-size:26px;font-weight:800;line-height:1.25">' + esc(cnv.label) + '</div>'
+        : '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(g3v && g3v.index != null ? g3v.index : total) + '</div>') +
+      '<div class="sm dim">' + (g3v ? 'الدرجة الخام ' + num(total) + ' من ' + num(scaleMax(s)) : cnv ? 'من جدول مبين درجات الاختبار' : 'من ' + num(scaleMax(s))) + '</div>' +
       (interp ? '<div class="mt12"><span class="chip ' + toneChip(interp.tone) + '" style="font-size:13px;padding:5px 14px">' + esc(interp.label) + '</span></div>' +
         '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
     '</div>' +
-    g3RowsHTML(g3v) +
+    g3RowsHTML(g3v) + (typeof cn13RowsHTML === 'function' ? cn13RowsHTML(cn13Interpret(e, s)) : '') +
     '<div class="card">' +
       '<div class="sec-title" style="margin-bottom:8px">جدول الدرجات</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
@@ -6028,6 +6031,7 @@ function cnTone(ix, band) {
 
 function ensureConnersScale() {
   if (!CN || !db.scales) return;
+  ensureConners13Scale();
   const existing = db.scales.find(s => s.id === 'scale-conners');
   if (existing) {
     /* ترحيل: شيل ترقيم مكرر من نصوص البنود لو اتخزن قبل كده */
@@ -6098,6 +6102,93 @@ function cnTScore(key, sub, raw) {
   const col = t.cols && t.cols[sub];
   if (!col) return null;
   return col[String(raw)] != null ? col[String(raw)] : null;
+}
+
+/* ===== كونرز — المجالات الـ١٣ (A–M) بدرجات T وجدول التصنيف ===== */
+function cnBandLabel(b) {
+  if (b.max == null) return 'أعلى من ' + num(b.min - 1);
+  if (b.min == null) return 'أقل من ' + num(b.max + 1);
+  return num(b.min) + '–' + num(b.max);
+}
+function cnBandOf(ix) { return (CN && CN.bands && CN.bands[ix]) || null; }
+function cnClassOf(ix) { const b = cnBandOf(ix); return b ? b.l : null; }
+function cnBandTone(ix) {
+  const b = cnBandOf(ix);
+  if (!b) return 'muted';
+  if (b.max == null) return 'bad';
+  if (b.min == null) return 'ok';
+  if (b.min >= 66) return 'bad';
+  if (b.min >= 56) return 'warn';
+  if (b.min >= 45) return 'ok';
+  return 'ok';
+}
+function ensureConners13Scale() {
+  if (!CN || !db.scales || !CN.domains13) return;
+  const old = db.scales.findIndex(s => s.id === 'scale-conners13' && s.custom !== 'conners13');
+  if (old > -1) db.scales.splice(old, 1);
+  const cur = db.scales.find(s => s.id === 'scale-conners13');
+  if (cur && cur.custom === 'conners13') {
+    if (cur.items.length !== CN.domains13.length) {
+      cur.items = CN.domains13.map(d => ({
+        t: d.c + ' — ' + d.n, code: d.c,
+        opts: CN.bands.map((b, i) => ({ l: cnBandLabel(b) + ' — ' + b.l, s: i }))
+      }));
+      cur.name = 'كونرز — المجالات الـ١٣ (A–M) بدرجات T';
+      saveDB(true);
+    }
+    return;
+  }
+  if (cur) db.scales.splice(db.scales.indexOf(cur), 1);
+  db.scales.push({
+    id: 'scale-conners13',
+    name: 'كونرز — المجالات الـ١٣ (A–M) بدرجات T',
+    nameEn: 'Conners A–M',
+    desc: '١٣ مجالًا (A–M) + عمود N. كل مجال يُقيَّم بنطاق درجة T، والتصنيف بيتحدد من جدول «مبين درجات الاختبار». التحويل من الدرجة الخام إلى T محتاج المصدر (جريد الرصد غير مقروء)، والبنود (الأسئلة) كذلك.',
+    custom: 'conners13',
+    items: CN.domains13.map(d => ({
+      t: d.c + ' — ' + d.n,
+      code: d.c,
+      opts: CN.bands.map((b, i) => ({ l: cnBandLabel(b) + ' — ' + b.l, s: i }))
+    })),
+    ranges: [{ min: 0, max: 8, label: 'نطاق المؤشر العام', tone: 'muted', note: 'التفسير من جدول التصنيف.' }],
+    builtin: true,
+    note: 'المصدر: صفحة «مبين درجات الاختبار» — جدول ٩ صفوف للتصنيف + ١٣ مجالًا A–M (وعمود N بلا اسم مقروء). جريد الرصد (خام ← T) فيه ١٤ عمود A–N لكن غير مقروء، فمفيش تحويل خام→T على المنصة: محتاج المصدر.'
+  });
+  saveDB(true);
+}
+function cn13Interpret(e, s) {
+  if (!CN || !s || s.custom !== 'conners13') return null;
+  const answered = (e.scores || []).filter(x => x != null && x !== '').length;
+  if (!answered) return null;
+  const rows = [];
+  let overall = null;
+  (s.items || []).forEach((it, i) => {
+    const v = e.scores[i];
+    const has = v != null && v !== '';
+    const b = has ? cnBandOf(Number(v)) : null;
+    const row = { code: it.code || it.t.split(' ')[0], name: (it.t.split('—')[1] || '').trim(), band: b ? cnBandLabel(b) : '—', cls: b ? b.l : '—', tone: has ? cnBandTone(Number(v)) : 'muted' };
+    rows.push(row);
+    if ((it.code || '') === 'K' && has) overall = row;
+  });
+  if (!overall) {
+    return { label: 'التصنيف محتاج المؤشر العام', tone: 'muted', rows: rows,
+      note: 'اختار نطاق المجال K (المؤشر العام) عشان يطلع التصنيف الكلي. باقي المجالات بتتصنّف كل واحدة لوحدها في الجدول.' };
+  }
+  return { label: overall.cls, tone: overall.tone, rows: rows, index: null,
+    note: 'المؤشر العام (K): درجة T ' + overall.band + ' — ' + overall.cls };
+}
+function cn13RowsHTML(g) {
+  if (!g || !g.rows) return '';
+  return '<div class="card"><div class="sec-title" style="margin-bottom:8px">تصنيف المجالات الـ١٣ (جدول مبين درجات الاختبار)</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:var(--muted);font-size:11.5px">' +
+    '<th style="text-align:right;padding:6px 4px;font-weight:600">المجال</th>' +
+    '<th style="text-align:center;padding:6px 4px;font-weight:600;width:78px">درجة T</th>' +
+    '<th style="text-align:right;padding:6px 4px;font-weight:600">التصنيف</th></tr></thead><tbody>' +
+    g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
+      '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;font-weight:800">' + esc(r.band) + '</td>' +
+      '<td style="padding:7px 4px"><span class="chip ' + toneChip(r.tone) + '">' + esc(r.cls) + '</span></td></tr>').join('') +
+    '</tbody></table></div>';
 }
 
 
