@@ -2001,7 +2001,7 @@ function toneChip(tone) { return tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' :
 
 /* ---- library ---- */
 VIEWS.scales = function () {
-  ensureSeeds(); cnLoad();
+  ensureSeeds(); cnLoad(); plLoad();
   const evals = db.evaluations.slice().sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   return '<div class="btn-row" style="margin-bottom:12px">' +
       '<button class="btn btn-primary btn-sm" data-act="newScale">' + I.plus + 'إضافة مقياس</button>' +
@@ -2039,7 +2039,7 @@ function evalItem(e) {
 
 /* ---- scale detail ---- */
 VIEWS.scale = function (r) {
-  ensureSeeds();
+  ensureSeeds(); plLoad();
   const s = scaleOf(r.id);
   if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
   const used = db.evaluations.filter(e => e.scaleId === s.id);
@@ -2054,11 +2054,11 @@ VIEWS.scale = function (r) {
       '<div class="kv"><div class="kv-k">المدى الكلي</div><div class="kv-v">' + num(scaleMin(s)) + ' — ' + num(scaleMax(s)) + '</div></div>' +
       '<div class="kv"><div class="kv-k">عدد التقييمات</div><div class="kv-v">' + used.length + '</div></div>' +
       (s.note ? '<div class="banner info mt12">' + I.info + '<div>' + esc(s.note) + '</div></div>' : '') +
-      '<div class="mt12"><button class="btn btn-primary btn-block" data-act="startEval" data-id="' + s.id + '">' + I.plus + 'تقييم جديد</button></div>' + +
+      '<div class="mt12"><button class="btn btn-primary btn-block" data-act="startEval" data-id="' + s.id + '">' + I.plus + 'تقييم جديد</button></div>' +
     '</div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">التفسير حسب المدى</div>' +
-      s.ranges.map(rg => '<div class="kv"><div class="kv-k"><span class="chip ' + toneChip(rg.tone) + '">' + esc(rg.label) + '</span></div>' +
-        '<div class="kv-v">' + num(rg.min) + ' — ' + num(rg.max) + '</div></div>').join('') +
+      s.ranges.map(rg => '<div class="kv"><div class="kv-k" style="flex:1;white-space:normal"><span class="chip ' + toneChip(rg.tone) + '" style="white-space:normal;height:auto;padding:4px 8px;text-align:right;line-height:1.6">' + esc(rg.label) + '</span></div>' +
+        '<div class="kv-v" style="flex:0 0 auto">' + num(rg.min) + ' — ' + num(rg.max) + '</div></div>').join('') +
     '</div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">البنود</div>' +
       s.items.map((it, i) => '<div class="kv"><div class="kv-k" style="flex:1">' + (i + 1) + '. ' + esc(it.t) + '</div>' +
@@ -5646,7 +5646,7 @@ function ensurePlanScales() {
   if (!db.scales.some(s => s.id === 'scale-cars2')) {
     db.scales.push({
       id: 'scale-cars2', name: 'مقياس تقييم التوحد في الطفولة — النسخة الثانية', nameEn: 'CARS-2',
-      desc: '١٥ بندًا بدرجات من ١ إلى ٤ بخطوات نصف درجة، منقولة من برنامج التقييم الذكي.',
+      desc: '١٥ بندًا بدرجات من ١ إلى ٤ بخطوات نصف درجة. النموذج القياسي فقط (CARS-2-ST) — منقول من برنامج التقييم الذكي.',
       items: PL.cars.items.map(i => ({ t: i.l, opts: plOptsFor(i.r, [1, 1.5, 2, 2.5, 3, 3.5, 4]) })),
       ranges: PL.cars.bands.slice(0, 3).map((b, ix) => ({
         min: b.min_score, max: b.max_score, label: b.label_ar,
