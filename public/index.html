@@ -2031,7 +2031,7 @@ function toneChip(tone) { return tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' :
 
 /* ---- library ---- */
 VIEWS.scales = function () {
-  ensureSeeds(); cnLoad(); plLoad(); g3Load();
+  ensureSeeds(); cnLoad(); cnpLoad(); plLoad(); g3Load();
   const evals = db.evaluations.slice().sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   return '<div class="btn-row" style="margin-bottom:12px">' +
       '<button class="btn btn-primary btn-sm" data-act="newScale">' + I.plus + 'إضافة مقياس</button>' +
@@ -2084,7 +2084,7 @@ function g3Interpret(e, s) {
     tone: g.tone, rows: rows, s6: s6, index: b.index, pct: b.pct, guide: g,
     note: 'الرتبة المئينية ' + b.pct + ' · مستوى الشدة ' + g.severity + ' · ' + g.class };
 }
-function interpretAny(e, s) { return g3Interpret(e, s) || (typeof cn13Interpret === 'function' ? cn13Interpret(e, s) : null) || interpret(s, evalTotal(e)); }
+function interpretAny(e, s) { return g3Interpret(e, s) || (typeof cn13Interpret === 'function' ? cn13Interpret(e, s) : null) || (typeof cnpInterpret === 'function' ? cnpInterpret(e, s) : null) || interpret(s, evalTotal(e)); }
 function g3RowsHTML(g) {
   if (!g || !g.rows) return '';
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات والدرجات المعيارية (جدول أ)</div>' +
@@ -2308,7 +2308,7 @@ VIEWS.eval = function (r) {
       (interp ? '<div class="mt12"><span class="chip ' + toneChip(interp.tone) + '" style="font-size:13px;padding:5px 14px">' + esc(interp.label) + '</span></div>' +
         '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
     '</div>' +
-    g3RowsHTML(g3v) + (typeof cn13RowsHTML === 'function' ? cn13RowsHTML(cn13Interpret(e, s)) : '') +
+    g3RowsHTML(g3v) + (typeof cn13RowsHTML === 'function' ? cn13RowsHTML(cn13Interpret(e, s)) : '') + (typeof cnpRowsHTML === 'function' ? cnpRowsHTML(cnpInterpret(e, s)) : '') +
     '<div class="card">' +
       '<div class="sec-title" style="margin-bottom:8px">جدول الدرجات</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
@@ -2338,6 +2338,7 @@ VIEWS.eval = function (r) {
 /* ---- report builders ---- */
 function evalReportHTML(e) {
   const s = scaleOf(e.scaleId), p = patientOf(e.patientId);
+  if (s && s.custom === 'connersprs' && typeof cnpReportHTML === 'function') return cnpReportHTML(e, s, p);
   const total = evalTotal(e), interp = interpretAny(e, s), age = ageFrom(e.birthDate || (p && p.birth));
   const st = db.settings;
   return '<div class="rep">' +
@@ -6189,6 +6190,166 @@ function cn13RowsHTML(g) {
       '<td style="padding:7px 4px;text-align:center;font-weight:800">' + esc(r.band) + '</td>' +
       '<td style="padding:7px 4px"><span class="chip ' + toneChip(r.tone) + '">' + esc(r.cls) + '</span></td></tr>').join('') +
     '</tbody></table></div>';
+}
+
+/* ---- كونرز CPRS-R:L — البنود الـ٨٠ وجداول T من ملف الـ PDF ---- */
+let CNP = null, CNP_WAIT = false;
+function cnpLoad() {
+  if (CNP || CNP_WAIT) return CNP;
+  CNP_WAIT = true;
+  fetch('/conners-cprs.json').then(r => r.json()).then(d => { CNP = d; CNP_WAIT = false; ensureConnersPrsScale(); render(); })
+    .catch(() => { CNP_WAIT = false; });
+  return null;
+}
+function ensureConnersPrsScale() {
+  if (!CNP || !db.scales || !CNP.items) return;
+  const items = CNP.items.map(i => ({ t: i.n + '. ' + i.t, opts: CNP.response_options.map(o => ({ l: o.l, s: o.v })) }));
+  const cur = db.scales.find(s => s.id === 'scale-connerscprs');
+  if (cur) { if (cur.items.length !== items.length) { cur.items = items; saveDB(true); } return; }
+  db.scales.push({
+    id: 'scale-connerscprs',
+    name: 'كونرز — مقياس الوالدين CPRS-R:L (٨٠ بندًا)',
+    nameEn: 'CPRS-R:L',
+    desc: '٨٠ بندًا بدرجات ٠–٣ منقولة حرفيًا من ملف كونرز (صفحات ٢–٤). توزيع البنود على المجالات الـ١٤ (A–N) محتاج المصدر — المفتاح مش في الملف — فدرجات المجالات مش بتتحسب.',
+    custom: 'connersprs',
+    items: items,
+    ranges: [{ min: 0, max: 240, label: 'الدرجة الخام الكلية', tone: 'muted', note: 'المدى النظري ٠–٢٤٠.' }],
+    builtin: true,
+    note: 'المصدر: conners.pdf. جداول التحويل من الخام إلى T (١٠ جداول حسب النوع والسن) محمّلة في الملف، ومستنية مفتاح التصحيح.'
+  });
+  saveDB(true);
+}
+function cnpInterpret(e, s) {
+  if (!CNP || !s || s.custom !== 'connersprs') return null;
+  const answered = (e.scores || []).filter(x => x != null && x !== '').length;
+  if (!answered) return null;
+  const total = (e.scores || []).reduce((a, x) => a + (x == null || x === '' ? 0 : Number(x)), 0);
+  const rows = (CNP.domains || []).map(d => ({ code: d.c, name: d.n, band: '—', cls: 'محتاج المصدر', tone: 'muted' }));
+  return { label: 'محتاج المصدر', tone: 'muted', rows: rows, index: null,
+    note: 'الدرجة الخام الكلية ' + total + ' من ' + (s.items.length * 3) + '. درجة كل مجال محتاجة مفتاح التصحيح (توزيع البنود الـ٨٠ على A–N) اللي مش في الملف، فمش بتتحسب.' };
+}
+function cnpRowsHTML(g) {
+  if (!g || !g.rows) return '';
+  const tabs = (CNP && CNP.t_tables) ? CNP.t_tables : [];
+  return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات الـ١٤ (A–N)</div>' +
+    '<div class="sm dim" style="margin-bottom:10px">توزيع البنود على المجالات محتاج المصدر، فكل مجال واقف على «محتاج المصدر» لحد ما مفتاح التصحيح يوصل.</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' +
+    g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
+      '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
+      '<td style="padding:7px 4px;text-align:left"><span class="chip ' + toneChip(r.tone) + '">' + esc(r.cls) + '</span></td></tr>').join('') +
+    '</tbody></table></div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:8px">جداول التحويل من الخام إلى T (من الملف)</div>' +
+    '<div class="sm dim" style="margin-bottom:8px">عشرة جداول، صفوفها درجة T (٩٠…٣٨) وخلاياها أقل درجة خام تقابلها. محمّلة وجاهزة، وهتشتغل أول ما مفتاح التصحيح يوصل.</div>' +
+    tabs.map(t => '<span class="chip" style="margin:3px 3px 0 0">' + esc((t.sex === 'male' ? 'ذكور' : 'إناث') + ' ' + t.age_min + '–' + t.age_max + ' سنة') + '</span>').join('') +
+    '</div>';
+}
+
+/* ---- تقرير كونرز بالشكل المعتمد (تقرير مركز قادرون) ---- */
+function cnpDate(d){ if(!d) return '—'; const x=new Date(d); if(isNaN(x)) return '—'; const p2=n=>String(n).padStart(2,'0'); return p2(x.getDate())+'/'+p2(x.getMonth()+1)+'/'+x.getFullYear(); }
+function cnpBandByLabel(lbl) { return ((CNP && CNP.bands) || []).find(b => b.l === lbl) || null; }
+function cnpLevelOf(bandLabel) {
+  const lv = ((CNP && CNP.report && CNP.report.levels) || []);
+  for (const L of lv) { if ((L.bands || []).indexOf(bandLabel) > -1) return L; }
+  return null;
+}
+function cnpTableFor(sex, age) {
+  const tabs = (CNP && CNP.t_tables) || [];
+  return tabs.find(t => t.sex === sex && age >= t.age_min && age <= t.age_max) || null;
+}
+function cnpTFor(tbl, col, raw) {
+  if (!tbl || raw == null) return null;
+  const keys = Object.keys(tbl.rows).map(Number).sort((a, b) => b - a);
+  for (const T of keys) {
+    const v = tbl.rows[String(T)][col];
+    if (!v) continue;
+    if (v[0] <= raw) return { T: T, plus: !!v[1] };
+  }
+  return null;
+}
+function cnpAgeParts(birth, test) {
+  if (!birth) return null;
+  const b = new Date(birth), t = test ? new Date(test) : new Date();
+  if (isNaN(b) || isNaN(t)) return null;
+  let y = t.getFullYear() - b.getFullYear(), m = t.getMonth() - b.getMonth(), d = t.getDate() - b.getDate();
+  if (d < 0) { m--; d += new Date(t.getFullYear(), t.getMonth(), 0).getDate(); }
+  if (m < 0) { y--; m += 12; }
+  return { y: y, m: m, d: d };
+}
+function cnpAgeStr(birth, test) {
+  const a = cnpAgeParts(birth, test);
+  if (!a) return '—';
+  return a.y + ' سنة و ' + a.m + ' شهر و ' + a.d + ' يوم';
+}
+function cnpScores(e, s) {
+  const map = CNP && CNP.item_domain;
+  if (!map) return null;
+  const raw = {};
+  (CNP.domains || []).forEach(d => { raw[d.c] = 0; });
+  let missing = 0;
+  (s.items || []).forEach((it, i) => {
+    const v = e.scores[i];
+    const col = map[String(i + 1)];
+    if (v == null || v === '' || !col) { missing++; return; }
+    raw[col] = (raw[col] || 0) + Number(v);
+  });
+  return { raw: raw, missing: missing };
+}
+function cnpReportHTML(e, s, p) {
+  const R = (CNP && CNP.report) || {};
+  const st = db.settings || {};
+  const sc = cnpScores(e, s);
+  const sex = (p && (p.gender === 'أنثى' || p.gender === 'female')) ? 'female' : 'male';
+  const ageP = cnpAgeParts(e.birthDate || (p && p.birth), e.testDate);
+  const tbl = ageP ? cnpTableFor(sex, ageP.y) : null;
+  const rows = [];
+  ((CNP && CNP.domains) || []).forEach(d => {
+    let raw = null, T = null, band = null;
+    if (sc && tbl) {
+      raw = sc.raw[d.c];
+      const r = cnpTFor(tbl, d.c, raw);
+      if (r) { T = r.T; const b = cnp.bandForT ? cnp.bandForT(T) : null; band = b ? b.l : null; }
+    }
+    rows.push({ code: d.disp || d.c, name: d.n, raw: raw, T: T, band: band });
+  });
+  const cellRaw = r => r.raw == null ? '<span class="chip muted">محتاج المصدر</span>' : num(r.raw);
+  const cellT = r => r.T == null ? '<span class="chip muted">محتاج المصدر</span>' : num(r.T);
+  const cellB = r => r.band == null ? '<span class="chip muted">محتاج المصدر</span>' : '<span class="chip ' + toneChip(cnpBandTone2(r.band)) + '">' + esc(r.band) + '</span>';
+  const levels = (R.levels || []).map(L => {
+    const doms = rows.filter(r => r.band && (L.bands || []).indexOf(r.band) > -1);
+    const lbls = doms.map(r => r.name + (r.T != null ? ' (' + r.T + ')' : '')).join(' ، ');
+    return '<div class="cnp-lv" style="border-right:4px solid var(--brand);background:#fafafa;border-radius:8px;padding:10px;margin:8px 0">' +
+      '<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">' + esc(L.title) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">' + (sc ? esc(lbls || '—') : '<span class="chip muted">محتاج المصدر</span>') + '</div>' +
+      '<ul style="margin:0;padding-inline-start:16px;font-size:12px;line-height:1.7">' + (L.items || []).map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+  }).join('');
+  return '<div class="rep" dir="rtl">' +
+    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:2px solid var(--brand);padding-bottom:8px">' +
+      '<div style="font-weight:800;font-size:13px;color:var(--brand)">' + esc(st.fullName || st.name || '') + '<div style="font-size:10.5px;font-weight:500;color:var(--muted)">للتأهيل والاستشارات النفسية والسلوكية</div></div>' +
+      '<div style="border:1.5px solid var(--brand);border-radius:6px;padding:6px 10px;font-weight:800;font-size:12.5px;color:var(--brand);text-align:center">' + esc(R.title || s.name) + '</div>' +
+    '</div>' +
+    '<table class="rep-kv" style="margin-top:8px">' +
+      '<tr><th>اسم الطفل</th><td>' + esc(p ? p.name : '') + '</td><th>تاريخ الاختبار</th><td>' + esc(cnpDate(e.testDate)) + '</td><th>العمر المكافئ</th><td>' + esc(cnpAgeStr(e.birthDate || (p && p.birth), e.testDate)) + '</td></tr>' +
+      '<tr><th>تاريخ الميلاد</th><td>' + esc(cnpDate(e.birthDate || (p && p.birth))) + '</td><th>النوع / الصف</th><td>' + esc((p && p.gender ? p.gender : (sex === 'male' ? 'ذكر' : 'أنثى')) + (p && p.grade ? ' / ' + p.grade : '')) + '</td><th>القائم بالاختبار</th><td>' + esc(e.examiner || '—') + '</td></tr>' +
+    '</table>' +
+    '<h3 style="text-align:center">' + esc(R.table_title || 'نتائج الاختبارات الفرعية والدرجات المعيارية') + '</h3>' +
+    '<table class="rep-items"><thead><tr><th>م</th><th>الاختبار الفرعي</th><th>الدرجة الخام</th><th>الدرجة المعيارية</th><th>التصنيف ودرجة الشدة</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + cellRaw(r) + '</td><td>' + cellT(r) + '</td><td>' + cellB(r) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    (tbl ? '' : '<div class="sm dim" style="margin:4px 0 8px">جدول التحويل مش متحدد: لازم تاريخ ميلاد وتاريخ اختبار وسن بين ٣ و١٧ سنة.</div>') +
+    '<h3 style="text-align:center">' + esc(R.rec_title || 'التوصيات المخصصة وفق درجات الشدة') + '</h3>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start">' + levels + '</div>' +
+    '<div style="margin-top:10px;padding:8px;border:1px dashed var(--line);border-radius:8px;font-size:11.5px"><b>توصية المتابعة العامة:</b> ' + esc(R.followup || '') + '</div>' +
+    '<div class="rep-foot">' + esc(R.footer || '') + ' — صفحة ١ من ١</div>' +
+  '</div>';
+}
+function cnpBandTone2(label) {
+  const b = cnpBandByLabel(label);
+  if (!b) return 'muted';
+  if (b.max == null) return 'bad';
+  if (b.min == null) return 'ok';
+  if (b.min >= 66) return 'bad';
+  if (b.min >= 56) return 'warn';
+  return 'ok';
 }
 
 
