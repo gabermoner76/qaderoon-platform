@@ -8279,36 +8279,12 @@ function cnTone(ix, band) {
 }
 
 function ensureConnersScale() {
-  if (!CN || !db.scales) return;
-  ensureConners13Scale();
-  if (typeof ensureConnersRawScale === 'function') ensureConnersRawScale();
-  const existing = db.scales.find(s => s.id === 'scale-conners');
-  if (existing) {
-    /* ترحيل: شيل ترقيم مكرر من نصوص البنود لو اتخزن قبل كده */
-    let changed = false;
-    existing.items.forEach((it, i) => {
-      const fixed = String(it.t || '').replace(/^\s*\d+\s*\.\s*(?=\d+\s*\.)/, '');
-      if (fixed !== it.t) { it.t = fixed; changed = true; }
-    });
-    if (changed) saveDB(true);
-    return;
-  }
-  db.scales.push({
-    id: 'scale-conners',
-    name: 'مقياس كونرز لتقدير الوالدين — النسخة المطوّلة (L)',
-    nameEn: 'CPRS-R:L',
-    desc: '٨٠ بندًا بدرجات ٠–٣، منقولة حرفيًا من استمارة المركز. الدرجة الكلية تتحوّل لتصنيف من جدول «مبين درجات الاختبار».',
-    items: CN.items.map(i => ({
-      t: i.t,
-      opts: CN.response_options.map(o => ({ l: o.v + ' — ' + o.l, s: o.v }))
-    })),
-    ranges: CN.bands.map(b => ({
-      min: b.min || 0, max: b.max != null ? b.max : 999, label: b.l, tone: cnTone(0, b), note: ''
-    })),
-    builtin: true,
-    note: 'المقاييس الفرعية A–N وجداول T المعيارية لسه مش مضافة — محتاجة خريطة البند → المقياس الفرعي وصور أوضح للجداول.'
-  });
-  saveDB(true);
+  /* تنضيف ٢٧ ديسمبر ٢٠٢٦ — بموافقة جابر: نسخة الصور (٨٠ بند) ونسخة الـ١٣ مجال
+     مش من ملفه (conners.pdf)، فاتشالوا. الباقي: CPRS-R:L (ص ٢–٤) + الدرجات الخام (ص ٥ + جداول T ص ٧–١٦). */
+  if (!db.scales) return;
+  const before = db.scales.length;
+  db.scales = db.scales.filter(sc => sc.id !== 'scale-conners' && sc.id !== 'scale-conners13');
+  if (db.scales.length !== before) saveDB(true);
 }
 
 /* زر/تنبيه في شاشة المقاييس */
