@@ -4359,7 +4359,10 @@ VIEWS['cs-new'] = function (r) {
     return csStepsHTML(3, cs) +
       '<div class="card">' +
         '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
-        '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' + st.rated + ' من ' + st.total + ' بند</div>' +
+        '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' +
+          (st.total ? (st.rated + ' من ' + st.total + ' بند') : '<span style="color:#b45309;font-weight:700">البنود محتاجة المصدر</span>') + '</div>' +
+        (CS_PLAN[cs.studyKey] ? '<div class="sm" style="margin-top:6px"><b style="color:var(--brand)">الخطة: ' + num(CS_PLAN[cs.studyKey][0]) + ' مجالات · ' + num(CS_PLAN[cs.studyKey][1]) + ' بندًا</b>' +
+          '<span class="dim"> · الموجود: ' + num((cs.domains || []).length) + ' مجالات · ' + num(st.total) + ' بندًا</span></div>' : '') +
       '</div>' +
       ((cs.domains || []).length ? csDomainsHTML(cs)
         : '<div class="card"><div class="banner warn">' + I.info +
