@@ -563,6 +563,20 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-plan{font-weight:800;color:var(--brand)}
 .cs-plan.need{color:#b45309}
 .cs-actual{color:var(--muted)}
+
+/* ===== دراسة الحالة — شاشة البنود ===== */
+.cs-counter{font-size:13px;font-weight:800;color:var(--brand);margin-top:6px}
+.cs-dom{padding:0;overflow:hidden}
+.cs-dom-h{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;background:#f7f7fb}
+.cs-dom-n{font-weight:800;font-size:13.5px;flex:1}
+.cs-dom-c{font-size:11.5px;color:var(--muted);font-weight:700}
+.cs-dom-b{padding:6px 12px 12px}
+.cs-item{padding:12px 0;border-top:1px solid var(--line)}
+.cs-item-t{font-size:13px;line-height:1.8;font-weight:600}
+.cs-opts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.cs-opt{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#444;cursor:pointer}
+.cs-opt.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.cs-mini{min-height:auto;width:100%;margin-top:6px;font-size:12px}
 </style>
 </head>
 <body>
@@ -4097,8 +4111,8 @@ document.addEventListener('input', e => {
 /* الحالات الخمسة كما هي في تطبيق دراسة الحالة الأصلي */
 const CS_STATES = [
   { k: 'present', l: 'موجود', tone: 'ok' },
-  { k: 'needsSupport', l: 'يحتاج دعم', tone: 'warn' },
   { k: 'absent', l: 'غير موجود', tone: 'bad' },
+  { k: 'needsSupport', l: 'يحتاج دعمًا', tone: 'warn' },
   { k: 'unknown', l: 'غير معروف', tone: 'mute' },
   { k: 'notApplicable', l: 'لا ينطبق', tone: 'mute' }
 ];
@@ -4359,15 +4373,18 @@ VIEWS['cs-new'] = function (r) {
     return csStepsHTML(3, cs) +
       '<div class="card">' +
         '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
-        '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + ' · ' +
-          (st.total ? (st.rated + ' من ' + st.total + ' بند') : '<span style="color:#b45309;font-weight:700">البنود محتاجة المصدر</span>') + '</div>' +
+        '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + '</div>' +
+        '<div class="cs-counter">' + num(st.rated) + ' من ' + num(CS_PLAN[cs.studyKey] ? CS_PLAN[cs.studyKey][1] : st.total) + ' بندًا</div>' +
         (CS_PLAN[cs.studyKey] ? '<div class="sm" style="margin-top:6px"><b style="color:var(--brand)">الخطة: ' + num(CS_PLAN[cs.studyKey][0]) + ' مجالات · ' + num(CS_PLAN[cs.studyKey][1]) + ' بندًا</b>' +
           '<span class="dim"> · الموجود: ' + num((cs.domains || []).length) + ' مجالات · ' + num(st.total) + ' بندًا</span></div>' : '') +
       '</div>' +
       ((cs.domains || []).length ? csDomainsHTML(cs)
         : '<div class="card"><div class="banner warn">' + I.info +
           '<div>بنود النوع ده محتاجة المصدر. مفيش بنود مكتوبة من غير مصدر — ابعت مصدر النوع «' + esc(csTypeName(cs.studyKey)) + '» وهيتضاف هنا.</div></div></div>') +
-      '<button class="btn btn-primary btn-block cs-next" data-act="go" data-h="#/cs-new?step=4&id=' + cs.id + '">التالي</button>';
+      '<div class="btn-row" style="margin-top:12px">' +
+        '<button class="btn btn-ghost" data-act="go" data-h="#/cs-new?step=4&id=' + cs.id + '">التحليل</button>' +
+        '<button class="btn btn-primary" data-act="csFinish" data-id="' + cs.id + '">إنهاء دراسة الحالة</button>' +
+      '</div>';
   }
 
   if (step === 4) {
@@ -4504,41 +4521,29 @@ onAct('newCS', () => { go('#/cs-new?step=1'); });
 /* ---------- detail ---------- */
 /* كروت المجالات والبنود */
 function csDomainsHTML(cs) {
+  const stats = csDomainStats(cs);
+  cs.openD = cs.openD || {};
   return (cs.domains || []).map((d, di) => {
-      const ds = csDomainStats(cs)[di];
-      return '<div class="card">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
-          '<div style="flex:1"><div style="font-weight:800;font-size:14px">' + esc(d.name) + '</div>' +
-            '<div class="sm dim">' + ds.rated + ' من ' + ds.total + ' بند · ' + ds.need + ' احتياج</div></div>' +
-          '<button class="btn btn-sm btn-ghost" data-act="delDomain" data-cs="' + cs.id + '" data-d="' + d.id + '">' + I.trash + '</button>' +
-        '</div>' +
-        '<div class="mt12">' + (d.items || []).map((it, ii) => {
-          const cur = it.state;
-          cs.openI = cs.openI || {};
-          const open = !!cs.openI[it.id];
-          const curL = cur ? ((CS_STATES.find(s => s.k === cur) || {}).l || '') : '';
-          return '<div class="ah-card2' + (open ? ' open' : '') + '">' +
-            '<div class="ah-card2-h" data-act="csToggle" data-cs="' + cs.id + '" data-i="' + it.id + '">' +
-              '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
-              '<span class="ah-card2-t">' + (ii + 1) + '. ' + esc(it.text) + '</span>' +
-              (curL ? '<span class="ah-badge">' + esc(curL) + '</span>' : '') +
-            '</div>' +
-            (open ? '<div class="ah-card2-b">' +
-              '<div class="ah-open-row">' +
-                '<div class="ah-open-text">' + esc(it.text) +
-                  (it.hint ? '<div class="sm dim" style="margin-top:4px">تلميح الرصد: ' + esc(it.hint) + '</div>' : '') + '</div>' +
-                '<div class="ah-open-opts">' +
-                  '<div class="ah-choices">' + CS_STATES.map(s =>
-                    '<button class="ah-chip' + (cur === s.k ? ' on' : '') + '" data-act="csState" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + s.k + '">' + (cur === s.k ? '✓ ' : '') + s.l + '</button>').join('') + '</div>' +
-                  '<div class="ah-choices"><button class="ah-chip lnk" data-act="delItem" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '">🗑 حذف البند</button></div>' +
-                '</div>' +
-              '</div>' +
-              '<input class="ah-ta" style="min-height:auto" placeholder="ملاحظة على البند (اختياري)" data-csnote="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
-            '</div>' : '') +
-          '</div>';
-        }).join('') + '</div>' +
-        '<button class="btn btn-sm btn-ghost btn-block mt8" data-act="addItem" data-cs="' + cs.id + '" data-d="' + d.id + '">' + I.plus + 'إضافة بند (إدخال يدوي)</button>' +
-      '</div>';
+    const ds = stats[di] || { rated: 0, total: (d.items || []).length, need: 0 };
+    const open = cs.openD[d.id] !== false;
+    return '<div class="card cs-dom">' +
+      '<div class="cs-dom-h" data-act="csToggleD" data-cs="' + cs.id + '" data-d="' + d.id + '">' +
+        '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
+        '<span class="cs-dom-n">' + esc(d.name) + '</span>' +
+        '<span class="cs-dom-c">' + num(ds.rated) + ' من ' + num(ds.total) + '</span>' +
+      '</div>' +
+      (open ? '<div class="cs-dom-b">' + (d.items || []).map((it, ii) => {
+        const cur = it.state;
+        return '<div class="cs-item">' +
+          '<div class="cs-item-t">' + num(ii + 1) + '. ' + esc(it.text) +
+            (it.hint ? '<div class="sm dim" style="margin-top:4px">تلميح الرصد: ' + esc(it.hint) + '</div>' : '') + '</div>' +
+          '<div class="cs-opts">' + CS_STATES.map(st =>
+            '<button class="cs-opt' + (cur === st.k ? ' on' : '') + '" data-act="csState" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + st.k + '">' + esc(st.l) + '</button>').join('') + '</div>' +
+          '<input class="ah-ta cs-mini" placeholder="ملاحظات..." data-csnote="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
+          '<input class="ah-ta cs-mini" placeholder="مثال أو دليل..." data-csev="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.ev || '') + '">' +
+        '</div>';
+      }).join('') + '</div>' : '') +
+    '</div>';
   }).join('');
 }
 
@@ -4608,8 +4613,33 @@ document.addEventListener('change', ev => {
     cs.updatedAt = nowISO();
     saveDB();
   }
+  if (el.dataset && el.dataset.csev) {
+    const cs = csOf(el.dataset.csev);
+    if (!cs) return;
+    const d = (cs.domains || []).find(x => x.id === el.dataset.d);
+    const it = d && (d.items || []).find(x => x.id === el.dataset.i);
+    if (!it) return;
+    it.ev = el.value;
+    cs.updatedAt = nowISO();
+    saveDB();
+  }
 });
 
+onAct('csToggleD', el => {
+  const cs = csOf(el.dataset.cs); if (!cs) return;
+  cs.openD = cs.openD || {};
+  const id = el.dataset.d;
+  cs.openD[id] = cs.openD[id] === false ? true : false;
+  saveDB(); render();
+});
+onAct('csFinish', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  cs.status = 'completed';
+  cs.updatedAt = nowISO();
+  saveDB(true);
+  toast('تم إنهاء دراسة الحالة', 'ok');
+  go('#/cs/' + cs.id);
+});
 onAct('csToggle', el => {
   const cs = csOf(el.dataset.cs); if (!cs) return;
   cs.openI = cs.openI || {};
