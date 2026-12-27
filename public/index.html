@@ -2014,7 +2014,7 @@ function toneChip(tone) { return tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' :
 
 /* ---- library ---- */
 VIEWS.scales = function () {
-  ensureSeeds(); cnLoad(); plLoad();
+  ensureSeeds(); cnLoad(); plLoad(); g3Load();
   const evals = db.evaluations.slice().sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   return '<div class="btn-row" style="margin-bottom:12px">' +
       '<button class="btn btn-primary btn-sm" data-act="newScale">' + I.plus + 'إضافة مقياس</button>' +
@@ -2038,10 +2038,57 @@ VIEWS.scales = function () {
 };
 FAB.scales = () => '<button class="fab" data-act="newScale" aria-label="إضافة مقياس">' + I.plus + '</button>';
 
+/* ---------- GARS-3: تحويل الدرجات الخام إلى معامل توحد (جدولا أ و ب من المصدر) ---------- */
+function g3Data() { return window.G3 || null; }
+function g3Interpret(e, s) {
+  const G = g3Data();
+  if (!G || !s || s.custom !== 'gars3') return null;
+  const answered = (e.scores || []).filter(x => x != null && x !== '').length;
+  if (answered < s.items.length) return null;
+  const raw = {};
+  (s.items || []).forEach((it, i) => { raw[it.sub] = (raw[it.sub] || 0) + (Number(e.scores[i]) || 0); });
+  const std = {}, rows = [], out = [];
+  G.subscales.forEach(d => {
+    const r = raw[d.code] || 0;
+    const hit = (G.tableA.ranges[d.code] || []).find(x => r >= x.min && r <= x.max);
+    std[d.code] = hit ? hit.std : null;
+    rows.push({ code: d.code, name: d.name, raw: r, max: d.max, std: hit ? hit.std : null });
+    if (!hit) out.push(d.name);
+  });
+  const s6 = G.subscales.reduce((a, d) => a + (std[d.code] || 0), 0);
+  const b = (G.tableB || []).find(x => x.s6 === s6);
+  if (out.length || !b) {
+    return { label: 'محتاج المصدر', tone: 'warn', rows: rows, s6: s6, index: null,
+      note: (out.length ? 'مجالات خارج حدود جدول أ: ' + out.join('، ') + '. ' : '') +
+            (b ? '' : 'مجموع الدرجات المعيارية ' + s6 + ' خارج حدود جدول ب (' + G.tableB[G.tableB.length - 1].s6 + '–' + G.tableB[0].s6 + ').') };
+  }
+  const g = G.guide.find(x => b.index <= x.max) || G.guide[G.guide.length - 1];
+  return { label: (g.prob === '—' ? 'بدون تصنيف احتمالي' : g.prob) + ' · معامل التوحد ' + b.index,
+    tone: g.tone, rows: rows, s6: s6, index: b.index, pct: b.pct, guide: g,
+    note: 'الرتبة المئينية ' + b.pct + ' · مستوى الشدة ' + g.severity + ' · ' + g.class };
+}
+function interpretAny(e, s) { return g3Interpret(e, s) || interpret(s, evalTotal(e)); }
+function g3RowsHTML(g) {
+  if (!g || !g.rows) return '';
+  return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات والدرجات المعيارية (جدول أ)</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:var(--muted);font-size:11.5px">' +
+    '<th style="text-align:right;padding:6px 4px;font-weight:600">المجال</th>' +
+    '<th style="text-align:center;padding:6px 4px;font-weight:600;width:70px">خام</th>' +
+    '<th style="text-align:center;padding:6px 4px;font-weight:600;width:70px">من</th>' +
+    '<th style="text-align:center;padding:6px 4px;font-weight:600;width:70px">معياري</th></tr></thead><tbody>' +
+    g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
+      '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;font-weight:800">' + num(r.raw) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;color:var(--muted)">' + num(r.max) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;font-weight:800">' + (r.std == null ? '—' : num(r.std)) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    '<div class="sm dim mt8">مجموع المعياري (٦ مجالات): ' + num(g.s6) + (g.pct ? ' · الرتبة المئينية ' + esc(g.pct) : '') + '</div></div>';
+}
+
 function evalItem(e) {
   const sc = scaleOf(e.scaleId);
   const total = evalTotal(e);
-  const interp = interpret(sc, total);
+  const interp = interpretAny(e, sc);
   return '<button class="item" data-act="go" data-h="#/eval/' + e.id + '">' +
     '<div class="av" style="background:var(--line-2);color:var(--ink-2)">' + num(total) + '</div>' +
     '<div class="item-main"><div class="item-t">' + esc(patientName(e.patientId)) + '</div>' +
@@ -2052,7 +2099,7 @@ function evalItem(e) {
 
 /* ---- scale detail ---- */
 VIEWS.scale = function (r) {
-  ensureSeeds(); plLoad();
+  ensureSeeds(); plLoad(); g3Load();
   const s = scaleOf(r.id);
   if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
   const used = db.evaluations.filter(e => e.scaleId === s.id);
@@ -2115,13 +2162,13 @@ VIEWS.evalform = function (r) {
   const s = scaleOf(e.scaleId);
   if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
   const total = evalTotal(e), answered = evalAnswered(e);
-  const interp = answered === s.items.length ? interpret(s, total) : null;
+  const interp = answered === s.items.length ? interpretAny(e, s) : null;
   return '<div class="card">' +
       '<div style="font-weight:800;font-size:15px">' + esc(s.name) + '</div>' +
       '<div class="sm dim">' + esc(patientName(e.patientId)) + ' · فحص ' + fmtDateShort(e.testDate) + '</div>' +
       '<div class="mt12" style="display:flex;align-items:baseline;gap:8px">' +
-        '<div style="font-size:30px;font-weight:800;letter-spacing:-1px">' + num(total) + '</div>' +
-        '<div class="sm dim">من ' + num(scaleMax(s)) + ' · ' + answered + '/' + s.items.length + ' بند</div>' +
+        '<div style="font-size:30px;font-weight:800;letter-spacing:-1px">' + num((g3Interpret(e, s) && g3Interpret(e, s).index != null) ? g3Interpret(e, s).index : total) + '</div>' +
+        '<div class="sm dim">' + (g3Interpret(e, s) ? 'معامل التوحد · خام ' + num(total) + ' من ' + num(scaleMax(s)) : 'من ' + num(scaleMax(s))) + ' · ' + answered + '/' + s.items.length + ' بند</div>' +
         (interp ? '<span class="chip ' + toneChip(interp.tone) + '" style="margin-inline-start:auto">' + esc(interp.label) + '</span>' : '') +
       '</div>' +
       (interp ? '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
@@ -2219,7 +2266,8 @@ VIEWS.eval = function (r) {
   const s = scaleOf(e.scaleId);
   const p = patientOf(e.patientId);
   const total = evalTotal(e);
-  const interp = interpret(s, total);
+  const interp = interpretAny(e, s);
+  const g3v = g3Interpret(e, s);
   const age = ageFrom(e.birthDate || (p && p.birth));
   return '<div class="card">' +
       '<div style="font-size:16px;font-weight:800">' + esc(s ? s.name : 'مقياس') + '</div>' +
@@ -2234,12 +2282,13 @@ VIEWS.eval = function (r) {
       '<div class="kv"><div class="kv-k">تاريخ التقرير</div><div class="kv-v">' + fmtDateShort(e.reportDate || e.testDate) + '</div></div>' +
     '</div>' +
     '<div class="card" style="text-align:center">' +
-      '<div class="sm dim">الدرجة الكلية</div>' +
-      '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(total) + '</div>' +
-      '<div class="sm dim">من ' + num(scaleMax(s)) + '</div>' +
+      '<div class="sm dim">' + (g3v ? 'معامل التوحد' : 'الدرجة الكلية') + '</div>' +
+      '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(g3v && g3v.index != null ? g3v.index : total) + '</div>' +
+      '<div class="sm dim">' + (g3v ? 'الدرجة الخام ' + num(total) + ' من ' + num(scaleMax(s)) : 'من ' + num(scaleMax(s))) + '</div>' +
       (interp ? '<div class="mt12"><span class="chip ' + toneChip(interp.tone) + '" style="font-size:13px;padding:5px 14px">' + esc(interp.label) + '</span></div>' +
         '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
     '</div>' +
+    g3RowsHTML(g3v) +
     '<div class="card">' +
       '<div class="sec-title" style="margin-bottom:8px">جدول الدرجات</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
@@ -2269,7 +2318,7 @@ VIEWS.eval = function (r) {
 /* ---- report builders ---- */
 function evalReportHTML(e) {
   const s = scaleOf(e.scaleId), p = patientOf(e.patientId);
-  const total = evalTotal(e), interp = interpret(s, total), age = ageFrom(e.birthDate || (p && p.birth));
+  const total = evalTotal(e), interp = interpretAny(e, s), age = ageFrom(e.birthDate || (p && p.birth));
   const st = db.settings;
   return '<div class="rep">' +
     '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
@@ -2819,7 +2868,7 @@ VIEWS.patient = function (r) {
   const block = '<div class="card"><div class="sec-head" style="margin:0 0 8px"><div class="sec-title">تقييمات المقاييس (' + evals.length + ')</div>' +
     '<button class="sec-more" data-act="startEvalFor" data-id="' + p.id + '">+ تقييم جديد</button></div>' +
     (evals.length ? evals.map(e => {
-      const sc = scaleOf(e.scaleId), total = evalTotal(e), interp = interpret(sc, total);
+      const sc = scaleOf(e.scaleId), total = evalTotal(e), interp = interpretAny(e, sc);
       return '<button class="item" style="box-shadow:none;background:var(--bg-2);margin-bottom:6px" data-act="go" data-h="#/eval/' + e.id + '">' +
         '<div class="av" style="background:#fff;color:var(--brand)">' + num(total) + '</div>' +
         '<div class="item-main"><div class="item-t">' + esc(sc ? sc.name : 'مقياس') + '</div>' +
@@ -5662,6 +5711,13 @@ FAB['sensory-plans'] = () => '';
 'use strict';
 
 let PL = null, PL_WAIT = false;
+function g3Load() {
+  if (window.G3 || window.__g3w) return window.G3 || null;
+  window.__g3w = true;
+  fetch('/gars3.json').then(r => r.json()).then(d => { window.G3 = d; window.__g3w = false; ensurePlanScales(); render(); })
+    .catch(() => { window.__g3w = false; });
+  return null;
+}
 function plLoad() {
   if (PL || PL_WAIT) return PL;
   PL_WAIT = true;
@@ -5692,16 +5748,20 @@ function ensurePlanScales() {
       note: 'للعمر ٢-١٢ سنة. للأعمار ١٣+ استخدم شرائح التفسير في شاشة الخطة الفردية.'
     });
   }
-  if (!db.scales.some(s => s.id === 'scale-gars3')) {
+  if (window.G3) {
+    const old = db.scales.findIndex(s => s.id === 'scale-gars3' && s.custom !== 'gars3');
+    if (old > -1) db.scales.splice(old, 1);
+  }
+  const G3 = window.G3;
+  if (G3 && !db.scales.some(s => s.id === 'scale-gars3')) {
     db.scales.push({
-      id: 'scale-gars3', name: 'مقياس جيليام لتقدير التوحد — النسخة الثالثة', nameEn: 'GARS-3',
-      desc: '٥٨ بندًا في ٦ مجالات، كل بند من ٠ إلى ٣.',
-      items: PL.gars.items.map(i => ({ t: i.l, opts: [{ l: '0', s: 0 }, { l: '1', s: 1 }, { l: '2', s: 2 }, { l: '3', s: 3 }] })),
-      ranges: PL.gars.bands.map((b, ix) => ({
-        min: b.min_score, max: b.max_score, label: b.label_ar,
-        tone: ix === 0 ? 'ok' : ix === 1 ? 'warn' : 'bad', note: b.interpretation_ar
-      })),
-      builtin: true
+      id: 'scale-gars3', name: G3.name, nameEn: 'GARS-3',
+      desc: '٥٨ بندًا في ٦ مجالات (السلوكيات التكرارية ١٣، التفاعل الاجتماعي ١٤، التواصل الاجتماعي ٩، الاستجابة العاطفية ٨، النمط المعرفي ٧، اللغة اللاكيفية ٧)، كل بند من ٠ إلى ٣. الدرجة الخام تُحوَّل إلى درجة معيارية من جدول أ، ومجموعها إلى معامل توحد من جدول ب.',
+      custom: 'gars3',
+      items: G3.items.map(i => ({ t: i.t, sub: i.sub, opts: G3.scoring.map(o => ({ l: o.l, s: o.s })) })),
+      ranges: [{ min: 0, max: 174, label: 'الدرجة الخام', tone: 'muted', note: 'التفسير بمعامل التوحد من جدول ب.' }],
+      builtin: true,
+      note: 'المصدر: ملف GARS-3 (٩ صفحات). التفسير: معامل التوحد ≤٥٤ غير محتمل، ٥٥-٧٠ محتمل، ٧١-١٠٠ بلا تصنيف احتمالي في المصدر، ≥١٠١ ملائم جدًا.'
     });
   }
 }
@@ -5764,7 +5824,7 @@ function plSourcesFor(patientId) {
     const sc = scaleOf(e.scaleId);
     if (!sc) return;
     const isCars = e.scaleId === 'scale-cars2';
-    const total = evalTotal(e), interp = interpret(sc, total);
+    const total = evalTotal(e), interp = interpretAny(e, sc);
     const cut = isCars ? 2 : 1;
     const items = [];
     (sc.items || []).forEach((it, i) => {
