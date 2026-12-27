@@ -547,6 +547,18 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .ah-card2.open .ah-card2-t{white-space:normal;overflow:visible}
 .ah-card2-h{padding:10px 12px}
 .ah-card2-b{padding:0 12px 12px}
+
+/* ===== دراسة الحالة — كروت نوع الدراسة ===== */
+.cs-type-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.cs-type-card{display:block;position:relative;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.cs-type-card.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(45,32,153,.08)}
+.cs-type-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.cs-type-name{font-weight:800;font-size:13.5px;line-height:1.5}
+.cs-type-check{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;opacity:0}
+.cs-type-card.on .cs-type-check{opacity:1}
+.cs-type-desc{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
+.cs-type-desc.need{color:#b45309;font-weight:600}
+.cs-type-meta{font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600}
 </style>
 </head>
 <body>
@@ -4123,6 +4135,24 @@ function csTypes() { return CS_TYPES; }
 
 /* قالب المجالات والبنود لكل نوع دراسة (محتوى أصلي أُعدّ للمركز وقابل للتعديل) */
 /* الأنواع اللي عندها مصدر موثّق. الباقي بيتولد فاضي بحالة «محتاج المصدر». */
+/* أوصاف الأنواع — منقولة حرفيًا من سلاسل تطبيق جابر (u16.jsonl).
+   الناقص: cp / multiple / down (مالهاش وصف في السلاسل)، وdev / functional (الوصف الوحيد
+   المتاح يصلح للاتنين فمسيبناه فاضي لحد ما يتحدد). */
+const CS_DESC = {
+  comm: 'وصف وظيفي للتواصل في الاستقبال والتعبير والبراغماتيات وإدارة الأدوار والتواصل المعزّز، أيًا كان التشخيص الطبي المصاحب.',
+  asd: 'وصف وظيفي لمستوى التوحد في التواصل والتفاعل الاجتماعي والمرونة واللعب والانتباه والاستقلالية، مع رصد البيئة الأسرية ونقاط القوة.',
+  hearing: 'وصف وظيفي لمهارات التواصل مع اعتبار حالة السمع والجهاز السمعي والتدريب السمعي وخيارات التواصل المتاحة.',
+  sld: 'وصف وظيفي للمهارات الأكاديمية الضعيفة في القراءة والكتابة والرياضيات، مع رصد الاستراتيجيات والسمات الدافعية والدعم المنزلي.',
+  gifted: 'وصف وظيفي لنقاط التفوق لدى الطفل ومصادر الدعم، مع رصد الأثر النفسي على نموه ومخاطر ضغط التفوق.',
+  adaptive: 'وصف وظيفي تفصيلي للمهارات الحياتية التي ينفذها الطفل بنفسه، مع رصد مقدار الدعم الذي يحتاجه في كل مهارة.',
+  visual: 'وصف وظيفي لتوظيف الإبصار، والتنقل الآمن، والمهارات المعرفية واللغوية، مع رصد تكييف البيئة والوسائط البصرية.',
+  social: 'وصف وظيفي للمهارات الاجتماعية: التواصل مع الأقران، وقراءة الإشارات الاجتماعية، وحل النزاع، والانتماء للمجموعة.',
+  intellectual: 'وصف وظيفي لمستوى الأداء في التفكير والتعلم والتواصل والتكيف والاستقلالية، مع رصد شبكة الدعم من حول الطفل.',
+  langdelay: 'وصف وظيفي لمستوى اللغة في الفهم والتعبير والمفردات والقواعد والاستخدام، مع رصد ما يحتاجه من بيئة تعلّم.',
+  adhd: 'وصف وظيفي للانتباه والنشاط والاندفاعية والوظائف التنفيذية، مع رصد الأثر اليومي وعلى الأسرة والمدرسة.',
+  behavioral: 'وصف وظيفي للسلوك والانفعال والأسباب الوظيفية للسلوك، مع رصد البيئة الأسرية والمدرسية والعوامل المهدئة.',
+  motor: 'وصف وظيفي للحركة الكبرى والدقيقة والتنقل والعناية الذاتية، مع رصد ما ييسر الحركة وما يعيقها.'
+};
 const CS_SOURCED = { comm: true };
 /* مصدر: فيديو واتساب (١٦ ثانية) وصله من جابر — بنود نوع «اضطرابات التواصل» فقط */
 const CS_SOURCE_ITEMS = {
@@ -4279,12 +4309,28 @@ VIEWS['cs-new'] = function (r) {
   if (step === 2) {
     if (!cs) return csStepsHTML(1, null) + '<div class="card"><div class="sm">ابدأ من الخطوة الأولى.</div></div>';
     return csStepsHTML(2, cs) +
-      '<div class="card"><div class="sec-title" style="margin-bottom:10px">نوع دراسة الحالة</div>' +
-        '<div class="cs-radio-list">' + CS_TYPES.map(t =>
-          '<label class="cs-radio"><input type="radio" name="csType" value="' + t.k + '"' + (cs.studyKey === t.k ? ' checked' : '') + '>' +
-          '<span class="cs-radio-name">' + esc(t.n) + '</span></label>').join('') + '</div>' +
+      '<div class="card"><div class="sec-title" style="margin-bottom:6px">نوع دراسة الحالة</div>' +
+        '<div class="sm dim">اختر الدراسة الأنسب لهذه الحالة. كل دراسة لها مجالاتها وبنودها الخاصة.</div>' +
       '</div>' +
-      '<button class="btn btn-primary btn-block cs-next" data-act="csNext2" data-id="' + cs.id + '">التالي</button>';
+      '<div class="cs-type-list">' + CS_TYPES.map(t => {
+        const doms = csTemplate(t.k);
+        const nd = doms.length, ni = doms.reduce((a, d) => a + (d.items || []).length, 0);
+        const on = cs.studyKey === t.k;
+        const d = CS_DESC[t.k] || '';
+        return '<label class="cs-type-card' + (on ? ' on' : '') + '">' +
+          '<input type="radio" name="csType" value="' + t.k + '"' + (on ? ' checked' : '') + ' style="position:absolute;opacity:0;pointer-events:none">' +
+          '<div class="cs-type-head"><span class="cs-type-name">' + esc(t.n) + '</span>' +
+            '<span class="cs-type-check">' + (on ? '✓' : '') + '</span></div>' +
+          (d ? '<div class="cs-type-desc">' + esc(d) + '</div>'
+             : '<div class="cs-type-desc need">الوصف محتاج المصدر</div>') +
+          '<div class="cs-type-meta">' + num(nd) + ' مجالاً · ' + num(ni) + ' بندًا' +
+            (ni ? '' : ' <span class="chip muted" style="margin-inline-start:6px">البنود محتاجة المصدر</span>') + '</div>' +
+        '</label>';
+      }).join('') + '</div>' +
+      '<div class="btn-row" style="margin-top:12px">' +
+        '<button class="btn btn-ghost" data-act="go" data-h="#/cs-new?step=1&id=' + cs.id + '">رجوع</button>' +
+        '<button class="btn btn-primary" data-act="csNext2" data-id="' + cs.id + '">التالي</button>' +
+      '</div>';
   }
 
   if (!cs) return csStepsHTML(1, null) + '<div class="card"><div class="sm">ابدأ من الخطوة الأولى.</div></div>';
