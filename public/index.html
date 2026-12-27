@@ -559,6 +559,10 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-type-desc{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
 .cs-type-desc.need{color:#b45309;font-weight:600}
 .cs-type-meta{font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600}
+.cs-type-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.cs-plan{font-weight:800;color:var(--brand)}
+.cs-plan.need{color:#b45309}
+.cs-actual{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -4135,6 +4139,15 @@ function csTypes() { return CS_TYPES; }
 
 /* قالب المجالات والبنود لكل نوع دراسة (محتوى أصلي أُعدّ للمركز وقابل للتعديل) */
 /* الأنواع اللي عندها مصدر موثّق. الباقي بيتولد فاضي بحالة «محتاج المصدر». */
+/* أعداد الخطة لكل نوع — من فيديو تطبيق جابر، أكّدها جابر بنفسه (تكبير الفيديو).
+   دي أعداد مخطَّطة للنوع، مش أعداد بنود موجودة على المنصة.
+   الناقص (مفيش رقم في الفيديو): sld / adhd / multiple / functional. */
+const CS_PLAN = {
+  asd: [14, 61], comm: [8, 35], langdelay: [8, 38], intellectual: [9, 42],
+  down: [9, 43], cp: [9, 43], hearing: [8, 35], visual: [8, 37],
+  motor: [8, 36], behavioral: [8, 37], dev: [7, 34], adaptive: [8, 35],
+  social: [8, 35], gifted: [8, 34]
+};
 /* أوصاف الأنواع — منقولة حرفيًا من سلاسل تطبيق جابر (u16.jsonl).
    الناقص: cp / multiple / down (مالهاش وصف في السلاسل)، وdev / functional (الوصف الوحيد
    المتاح يصلح للاتنين فمسيبناه فاضي لحد ما يتحدد). */
@@ -4311,6 +4324,7 @@ VIEWS['cs-new'] = function (r) {
     return csStepsHTML(2, cs) +
       '<div class="card"><div class="sec-title" style="margin-bottom:6px">نوع دراسة الحالة</div>' +
         '<div class="sm dim">اختر الدراسة الأنسب لهذه الحالة. كل دراسة لها مجالاتها وبنودها الخاصة.</div>' +
+        '<div class="sm" style="margin-top:6px;color:#b45309;font-weight:600">«الخطة» هي عدد المجالات والبنود المخطَّط للنوع، و«الموجود» هو اللي متسجل على المنصة فعلاً.</div>' +
       '</div>' +
       '<div class="cs-type-list">' + CS_TYPES.map(t => {
         const doms = csTemplate(t.k);
@@ -4323,8 +4337,13 @@ VIEWS['cs-new'] = function (r) {
             '<span class="cs-type-check">' + (on ? '✓' : '') + '</span></div>' +
           (d ? '<div class="cs-type-desc">' + esc(d) + '</div>'
              : '<div class="cs-type-desc need">الوصف محتاج المصدر</div>') +
-          '<div class="cs-type-meta">' + num(nd) + ' مجالاً · ' + num(ni) + ' بندًا' +
-            (ni ? '' : ' <span class="chip muted" style="margin-inline-start:6px">البنود محتاجة المصدر</span>') + '</div>' +
+          '<div class="cs-type-meta">' +
+            (CS_PLAN[t.k]
+              ? '<span class="cs-plan">الخطة: ' + num(CS_PLAN[t.k][0]) + ' مجالات · ' + num(CS_PLAN[t.k][1]) + ' بندًا</span>'
+              : '<span class="cs-plan need">الخطة محتاجة المصدر</span>') +
+            '<span class="cs-actual">الموجود: ' + num(nd) + ' مجالات · ' + num(ni) + ' بندًا' +
+              (ni ? '' : ' <span class="chip muted">محتاج المصدر</span>') + '</span>' +
+          '</div>' +
         '</label>';
       }).join('') + '</div>' +
       '<div class="btn-row" style="margin-top:12px">' +
