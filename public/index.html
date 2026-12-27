@@ -715,12 +715,12 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', abuhasiba: 'assessments', 'ah-form': 'assessments', 'ah-report': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments', 'cs-analysis': 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', abuhasiba: 'assessments', 'ah-form': 'assessments', 'ah-report': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', speech: 'assessments', 'sp-new': 'assessments', sp: 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments', 'cs-analysis': 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'cs-analysis', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'abuhasiba', 'ah-form', 'ah-report', 'store', 'billing', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'cs-analysis', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'speech', 'sp', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'abuhasiba', 'ah-form', 'ah-report', 'store', 'billing', 'settings'],
   specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'cs-analysis', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
@@ -1241,7 +1241,7 @@ VIEWS.home = function () {
       '<button class="qa-btn" data-act="newPayment">' + I.cash + '<span>تسجيل دفعة</span></button>' +
     '</div></div>' +
     '<div class="sec"><div class="sec-head"><div class="sec-title">أقسام المنصة</div></div><div class="btn-row" style="flex-wrap:wrap">' +
-      [['#/abuhasiba','اختبار أبو حسية'],['#/commlab','مختبر التواصل'],['#/sensory','الأنشطة الحسية'],['#/portage','بورتج'],['#/ablls','ABLLS-R'],['#/case-study','دراسة حالة'],['#/plan','الخطة الفردية'],['#/scales','المقاييس'],['#/library','مكتبة الأنشطة']]
+      [['#/abuhasiba','اختبار أبو حسية'],['#/commlab','مختبر التواصل'],['#/sensory','الأنشطة الحسية'],['#/portage','بورتج'],['#/ablls','ABLLS-R'],['#/case-study','دراسة حالة'],['#/speech','التخاطب'],['#/plan','الخطة الفردية'],['#/scales','المقاييس'],['#/library','مكتبة الأنشطة']]
         .map(x => '<button class="btn btn-sm btn-ghost" data-act="go" data-h="' + x[0] + '">' + x[1] + '</button>').join('') +
     '</div></div>' +
 
@@ -7969,6 +7969,17 @@ function plBuild(patientId) {
     }
   });
 
+  /* التخاطب: مسارات علاجية بنود-ببند (نفس محرك دراسة الحالة) */
+  const speech = (db.speech || []).filter(r => r.patientId === patientId).map(rec => {
+    const an = csAnalyze(rec);
+    const tn = (typeof spTrackName === 'function') ? spTrackName(rec.track) : rec.track;
+    return { rec: rec, an: an, track: tn, goals: an.goals.map(g => ({
+      text: g.text, domain: tn, pos: g.pos, kind: g.kind, priority: g.priority, tone: g.priorityTone,
+      itemId: g.itemId, due: (rec.goalDue || {})[g.itemId] || '', blocks: [] })) };
+  });
+  const speechGoals = [];
+  speech.forEach(sp => sp.goals.forEach(g => speechGoals.push(g)));
+
   const studyGoals = [];
   studies.forEach(st => st.goals.forEach(g => studyGoals.push(g)));
   const addedGoals = [];
@@ -7979,10 +7990,10 @@ function plBuild(patientId) {
   const baseGaps = studies.reduce((a, st) => a + st.an.gaps, 0);
   const basePresent = studies.reduce((a, st) => a + st.an.present, 0);
 
-  return { thresh: thresh, studies: studies, measures: measures, studyGoals: studyGoals,
+  return { thresh: thresh, studies: studies, measures: measures, studyGoals: studyGoals, speech: speech, speechGoals: speechGoals,
     addedGoals: addedGoals, coveredCount: coveredCount,
     baseRated: baseRated, baseTotal: baseTotal, baseGaps: baseGaps, basePresent: basePresent,
-    hasBase: studies.length > 0, hasAny: studies.length > 0 || measures.some(m => m.added.length) };
+    hasBase: studies.length > 0, hasAny: studies.length > 0 || speech.length > 0 || measures.some(m => m.added.length) };
 }
 
 /* حقول الدعم لبلوك (جلسة/بيت/أدوات/توصية) */
@@ -8014,7 +8025,8 @@ function plUnifiedHTML(patientId) {
     '<h2>الخطة الفردية — ' + esc(p ? p.name : '—') + '</h2>' +
     '<table class="rep-kv">' +
       '<tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ الخطة</th><td>' + fmtDateShort(todayStr()) + '</td></tr>' +
-      '<tr><th>أهداف دراسة الحالة</th><td>' + b.studyGoals.filter(g => g.kind !== 'unknown').length + '</td><th>أهداف أضافتها المقاييس</th><td>' + b.addedGoals.length + '</td></tr>' +
+      '<tr><th>أهداف دراسة الحالة</th><td>' + b.studyGoals.filter(g => g.kind !== 'unknown').length + '</td><th>أهداف التخاطب</th><td>' + b.speechGoals.filter(g => g.kind !== 'unknown').length + '</td></tr>' +
+      '<tr><th>أهداف أضافتها المقاييس</th><td>' + b.addedGoals.length + '</td><th></th><td></td></tr>' +
     '</table>' +
     '<p style="margin:6px 0 0">أساس الخطة: ' + (b.hasBase ? esc(b.studies.map(x => x.type).join(' · ')) : '<span class="dim">مفيش دراسة حالة للمستفيد</span>') +
       ' <span class="dim">· حد الاعتبار أقل من ' + b.thresh + '٪</span></p>';
@@ -8048,6 +8060,24 @@ function plUnifiedHTML(patientId) {
   }
   if (obs.length) {
     h += '<div class="sm dim" style="margin-top:6px">' + obs.length + ' بندًا «غير معروف» محتاج رصد — مش أهداف مهارة: ' + obs.slice(0, 8).map(g => esc(g.text)).join(' · ') + (obs.length > 8 ? ' …' : '') + '</div>';
+  }
+
+  /* ٢ب. أهداف التخاطب */
+  if (b.speech.length) {
+    const spSkill = b.speechGoals.filter(g => g.kind !== 'unknown');
+    const spObs = b.speechGoals.filter(g => g.kind === 'unknown');
+    h += '<h3>٢ب. أهداف التخاطب (' + spSkill.length + ')</h3>';
+    b.speech.forEach(sp => {
+      const gs = sp.goals.filter(g => g.kind !== 'unknown');
+      h += '<div style="margin-top:6px"><b>' + esc(sp.track) + '</b> <span class="dim" style="font-weight:normal">— ' + fmtDateShort(sp.rec.date) + ' · ' + gs.length + ' هدف</span></div>';
+      gs.forEach(g => {
+        h += '<div style="border-top:1px solid #ccc;padding:6px 0">' +
+          '<div style="font-weight:bold">' + esc(g.text) + '</div>' +
+          '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + ' · المدة: ' + (g.due ? esc(g.due) : '—') + '</div>' +
+          '</div>';
+      });
+    });
+    if (spObs.length) h += '<div class="sm dim" style="margin-top:6px">' + spObs.length + ' بندًا «غير معروف» في التخاطب محتاج رصد.</div>';
   }
 
   /* ٣. أهداف أضافتها المقاييس */
@@ -9138,6 +9168,263 @@ document.addEventListener('change', function (e) {
   const f = e.target.closest('[data-ahf]');
   if (f) { const rec = ahRec(route.id); if (!rec) return; rec.fields[f.dataset.ahf] = f.value; saveDB(true); }
 });
+
+
+/* ===== 26-speech.js ===== */
+/* ================= قسم التخاطب — ٤ مسارات علاجية ================= */
+/* المصدر: SpeechPlatform-Android-Trial-24H-0.2.0.apk — نصوص UTF-16 من libapp.so.
+   كل بند/حقل هنا نص حرفي من المصدر. الشجرة (وحدة/مجال) مش موجودة في المصدر فمعلّمة «محتاج المصدر». */
+'use strict';
+
+let SP = null, SP_WAIT = false;
+function spLoad() {
+  if (SP || SP_WAIT) return SP;
+  SP_WAIT = true;
+  fetch('/speech.json').then(r => r.json()).then(d => { SP = d; SP_WAIT = false; render(); })
+    .catch(() => { SP_WAIT = false; });
+  return null;
+}
+
+const SP_TRACKS = [
+  { k: 'fluency', n: 'التلعثم واضطرابات الطلاقة' },
+  { k: 'echolalia', n: 'الترديد (الإيكولاليا)' },
+  { k: 'sounds', n: 'الأصوات' },
+  { k: 'comm', n: 'التواصل' }
+];
+function spTrackName(k) { const t = SP_TRACKS.find(x => x.k === k); return t ? t.n : k; }
+function spOf(id) { return (db.speech || []).find(x => x.id === id); }
+function spTrackData(k) { return (SP && SP.tracks && SP.tracks[k]) || null; }
+
+function spTemplate(k) {
+  const d = spTrackData(k);
+  if (!d) return { domains: [], labels: [] };
+  const domains = [], labels = [];
+  (d.groups || []).forEach(g => {
+    if (g.kind === 'labels') { labels.push({ n: g.n, items: (g.items || []).slice() }); return; }
+    domains.push({
+      id: uid(), name: spTrackName(k), note: '', src: g.n,
+      items: (g.items || []).map(t => ({ id: uid(), text: t, state: '', note: '' }))
+    });
+  });
+  return { domains: domains, labels: labels };
+}
+
+function spStats(rec) {
+  let rated = 0, total = 0, need = 0;
+  (rec.domains || []).forEach(d => (d.items || []).forEach(it => {
+    total++;
+    if (it.state) rated++;
+    if (it.state === 'absent' || it.state === 'needsSupport') need++;
+  }));
+  return { rated: rated, total: total, need: need };
+}
+
+/* ---------- landing ---------- */
+VIEWS.speech = function () {
+  spLoad();
+  if (!db.speech) db.speech = [];
+  const list = db.speech.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  const cards = SP_TRACKS.map(t => {
+    const d = spTrackData(t.k);
+    let nItems = 0, nLabels = 0;
+    if (d) (d.groups || []).forEach(g => { if (g.kind === 'labels') nLabels += (g.items || []).length; else nItems += (g.items || []).length; });
+    return '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+        '<div style="font-weight:800;font-size:14px">' + esc(t.n) + '</div>' +
+        (d ? '<span class="chip ok">من المصدر</span>' : '<span class="chip" style="color:#b45309;font-weight:700">محتاج المصدر</span>') +
+      '</div>' +
+      (d ? '<div class="sm dim" style="margin-top:6px">' + num(nItems) + ' بند تقييم · ' + num(nLabels) + ' تسمية/حقل · الوحدات والمجالات: محتاجة المصدر</div>'
+         : '<div class="sm dim" style="margin-top:6px">محتاج المصدر</div>') +
+      '<div class="btn-row" style="margin-top:8px"><button class="btn btn-sm btn-ghost" data-act="spNew" data-k="' + t.k + '">ابدأ تقييم</button></div>' +
+    '</div>';
+  }).join('');
+  return '<div class="banner info" style="margin-bottom:12px">' + I.info +
+      '<div>قسم التخاطب: ٤ مسارات علاجية (التلعثم والطلاقة · الترديد/الإيكولاليا · الأصوات · التواصل). البنود والتسميات منقولة حرفيًا من تطبيق SpeechPlatform، وكل مسار فيه تقييم ← خطة ← تقرير، وأهدافه بتدخل الخطة الفردية للمستفيد.</div></div>' +
+    '<div class="sec"><div class="sec-title" style="margin:0 2px 8px">المسارات العلاجية</div>' + cards + '</div>' +
+    '<div class="sec mt12"><div class="sec-title" style="margin:0 2px 8px">تقييمات التخاطب (' + num(list.length) + ')</div>' +
+      (list.length ? '<div class="list">' + list.map(r => {
+        const st = spStats(r), p = patientOf(r.patientId);
+        return '<button class="item" data-act="go" data-h="#/sp/' + r.id + '">' +
+          '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (st.rated || '0') + '</div>' +
+          '<div class="item-main"><div class="item-t">' + esc(p ? p.name : 'بدون مريض') + '</div>' +
+            '<div class="item-s"><span>' + esc(spTrackName(r.track)) + '</span><span>· ' + num(st.rated) + ' من ' + num(st.total) + ' بند</span><span>· ' + fmtDateShort(r.date || r.createdAt) + '</span></div></div>' +
+          '<div class="item-end">' + (st.need ? '<span class="chip warn">' + num(st.need) + ' احتياج</span>' : '<span class="chip">مسودة</span>') + '</div>' +
+        '</button>';
+      }).join('') + '</div>'
+      : emptyHTML('notes', 'مفيش تقييمات تخاطب بعد', 'اختار مسار من فوق وابدأ تقييم')) +
+    '</div>';
+};
+FAB.speech = () => '';
+
+/* ---------- create ---------- */
+onAct('spNew', el => {
+  const k = el.dataset.k || 'fluency';
+  openForm({
+    title: 'تقييم تخاطب جديد',
+    intro: 'الشجرة (وحدة/مجال) مش موجودة في المصدر — البنود هتظهر في مجموعة واحدة لكل مسار لحد ما توصل.',
+    fields: [
+      { k: 'patientId', label: 'المستفيد', type: 'select', required: true, options: (db.patients || []).map(p => ({ v: p.id, t: p.name })) },
+      { k: 'track', label: 'المسار', type: 'select', value: k, options: SP_TRACKS.map(t => ({ v: t.k, t: t.n })) },
+      { k: 'date', label: 'تاريخ التقييم', type: 'date', value: todayStr() }
+    ],
+    submitText: 'ابدأ',
+    submit: d => {
+      if (!d.patientId) { toast('اختار مستفيد', 'bad'); return; }
+      const tpl = spTemplate(d.track || k);
+      const rec = { id: uid(), patientId: d.patientId, track: d.track || k, date: d.date || todayStr(),
+        domains: tpl.domains, labels: tpl.labels, notes: '', goalDue: {}, createdAt: nowISO(), updatedAt: nowISO() };
+      db.speech = db.speech || [];
+      db.speech.push(rec);
+      saveDB(true);
+      go('#/sp/' + rec.id);
+    }
+  });
+});
+
+/* ---------- record ---------- */
+onAct('spState', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  const d = (r.domains || []).find(x => x.id === el.dataset.d); if (!d) return;
+  const it = (d.items || []).find(x => x.id === el.dataset.i); if (!it) return;
+  it.state = (it.state === el.dataset.s) ? '' : el.dataset.s;
+  r.updatedAt = nowISO(); saveDB(true); render();
+});
+onAct('spToggleD', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  r.openD = r.openD || {};
+  r.openD[el.dataset.d] = r.openD[el.dataset.d] === false ? true : false;
+  saveDB(); render();
+});
+onAct('spDue', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  r.goalDue = r.goalDue || {};
+  const v = (el.value || '').trim();
+  if (v) r.goalDue[el.dataset.i] = v; else delete r.goalDue[el.dataset.i];
+  saveDB(true);
+});
+onAct('printSp', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = spReportHTML(r);
+  window.print();
+});
+onAct('spDelete', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  db.speech = (db.speech || []).filter(x => x.id !== r.id);
+  saveDB(true); toast('تم الحذف'); go('#/speech');
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || !t.getAttribute) return;
+  const rec = t.getAttribute('data-spnote');
+  if (!rec) return;
+  const r = spOf(rec); if (!r) return;
+  const d = (r.domains || []).find(x => x.id === t.getAttribute('data-d')); if (!d) return;
+  const it = (d.items || []).find(x => x.id === t.getAttribute('data-i')); if (!it) return;
+  it.note = t.value; r.updatedAt = nowISO(); saveDB();
+});
+
+function spTabsHTML(r, tab) {
+  const tabs = [{ k: 'assess', t: 'التقييم' }, { k: 'plan', t: 'الخطة' }, { k: 'report', t: 'التقرير' }];
+  return '<div class="cs-steps">' + tabs.map(t =>
+    '<button class="cs-step' + (t.k === tab ? ' on' : '') + '" data-act="go" data-h="#/sp/' + r.id + '?tab=' + t.k + '">' + esc(t.t) + '</button>').join('') + '</div>';
+}
+
+function spAssessHTML(r) {
+  const st = spStats(r);
+  let h = '<div class="card">' +
+    '<div style="font-weight:800;font-size:15px">' + esc(spTrackName(r.track)) + '</div>' +
+    '<div class="sm dim">' + esc(patientName(r.patientId)) + ' · ' + fmtDateShort(r.date) + '</div>' +
+    '<div class="cs-counter">' + num(st.rated) + ' من ' + num(st.total) + ' بندًا</div>' +
+    (st.need ? '<div class="sm" style="margin-top:4px"><span class="chip warn">' + num(st.need) + ' احتياج</span></div>' : '') +
+  '</div>';
+  h += '<div class="card"><div class="banner warn">' + I.info +
+    '<div>الوحدات/المجالات جوه المسار: <b>محتاج المصدر</b> — تطبيق المصدر مفيهوش شجرة قابلة للاستخراج، فالبنود معروضة كلها في مسارها لحد ما توصل. البنود نفسها نص حرفي.</div></div></div>';
+  (r.domains || []).forEach(d => {
+    const open = (r.openD || {})[d.id] !== false;
+    const ds = (d.items || []).filter(i => i.state).length;
+    h += '<div class="card cs-dom">' +
+      '<div class="cs-dom-h" data-act="spToggleD" data-id="' + r.id + '" data-d="' + d.id + '">' +
+        '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
+        '<span class="cs-dom-n">' + esc(d.name) + '<div class="sm dim" style="font-weight:500;margin-top:2px">' + esc(d.src || '') + '</div></span>' +
+        '<span class="cs-dom-c">' + num(ds) + ' من ' + num((d.items || []).length) + '</span>' +
+      '</div>' +
+      (open ? '<div class="cs-dom-b">' + (d.items || []).map((it, ii) =>
+        '<div class="cs-item">' +
+          '<div class="cs-item-t">' + num(ii + 1) + '. ' + esc(it.text) + '</div>' +
+          '<div class="cs-opts">' + CS_STATES.map(s =>
+            '<button class="cs-opt' + (it.state === s.k ? ' on' : '') + '" data-act="spState" data-id="' + r.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + s.k + '">' + esc(s.l) + '</button>').join('') + '</div>' +
+          '<input class="ah-ta cs-mini" placeholder="ملاحظات..." data-spnote="' + r.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
+        '</div>').join('') + '</div>' : '') +
+    '</div>';
+  });
+  if ((r.labels || []).length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:6px">تسميات وحقول من المصدر</div>' +
+      '<div class="sm dim" style="margin-bottom:6px">مش بنود تقييم — دي تسميات وحقول ظهرت في التطبيق الأصلي، محفوظة كنص حرفي.</div>' +
+      r.labels.map(g => '<div class="sm" style="line-height:1.9;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>' + esc(g.n) + '</b><br>' +
+        (g.items || []).map(x => esc(x)).join(' · ') + '</div>').join('') + '</div>';
+  }
+  return h;
+}
+
+function spPlanHTML(r) {
+  const an = csAnalyze(r);
+  const skill = an.goals.filter(g => g.kind !== 'unknown');
+  const obs = an.goals.filter(g => g.kind === 'unknown');
+  if (!skill.length) return '<div class="card"><div class="sm dim">مفيش أهداف لسه — سجّل بنود في التقييم الأول.</div></div>';
+  let h = '<div class="card"><div class="sec-title" style="margin-bottom:4px">الخطة التأهيلية المقترحة</div>' +
+    '<div class="sm dim">' + num(skill.length) + ' هدفًا، كل هدف هو نص البند بحروفه ومربوط بمعرّفه. الوحدات والجلسات التفصيلية محتاجة المصدر.</div></div>';
+  h += '<div class="card">' + skill.map((g, i) =>
+    '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '<span class="chip" style="font-weight:800">#' + (i + 1) + '</span>' +
+        '<span class="chip ' + csAnKind(g.kind).tone + '">' + csAnKind(g.kind).l + '</span>' +
+        '<span class="chip ' + g.priorityTone + '">' + esc(g.priority) + '</span>' +
+        '<span class="sm dim">' + esc(spTrackName(r.track)) + ' · بند ' + g.pos + '</span>' +
+      '</div>' +
+      '<div style="font-weight:700;margin-top:6px;line-height:1.7">' + esc(g.text) + '</div>' +
+      '<input class="ah-ta cs-mini" style="margin-top:6px" placeholder="مدة الهدف (خانة فاضية لحد ما تتحدد)" data-act="spDue" data-id="' + r.id + '" data-i="' + g.itemId + '" value="' + esc((r.goalDue || {})[g.itemId] || '') + '">' +
+    '</div>').join('') + '</div>';
+  if (obs.length) h += '<div class="card"><div class="sec-title" style="margin-bottom:4px">أهداف رصد</div>' +
+    obs.map(g => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><span class="chip mute" style="font-size:9.5px">رصد</span> ' + esc(g.text) + '</div>').join('') + '</div>';
+  return h;
+}
+
+function spReportHTML(r) {
+  const st = db.settings || {}, p = patientOf(r.patientId), an = csAnalyze(r);
+  const skill = an.goals.filter(g => g.kind !== 'unknown');
+  const stt = spStats(r);
+  return '<div class="rep">' +
+    '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+    '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
+    '<h2>تقييم التخاطب — ' + esc(spTrackName(r.track)) + '</h2>' +
+    '<table class="rep-kv"><tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ التقييم</th><td>' + fmtDateShort(r.date) + '</td></tr>' +
+      '<tr><th>المسار</th><td>' + esc(spTrackName(r.track)) + '</td><th>البنود المسجّلة</th><td>' + num(stt.rated) + ' من ' + num(stt.total) + '</td></tr></table>' +
+    '<h3>١. الرصد حسب البنود</h3>' +
+    (r.domains || []).map(d => '<div style="margin-top:6px"><b>' + esc(d.name) + '</b>' +
+      (d.items || []).map((it, i) => '<div class="sm" style="line-height:1.8">' + num(i + 1) + '. ' + esc(it.text) + ' — <span class="dim">' + esc((CS_STATES.find(s => s.k === it.state) || {}).l || 'من غير رصد') + (it.note ? ' · ' + esc(it.note) : '') + '</span></div>').join('') +
+      '</div>').join('') +
+    '<h3>٢. الخطة التأهيلية</h3>' +
+    (skill.length ? skill.map((g, i) => '<div style="border-top:1px solid #ccc;padding:6px 0"><b>' + (i + 1) + '. ' + esc(g.text) + '</b>' +
+      '<div class="dim" style="font-size:11px">' + csAnKind(g.kind).l + ' · ' + esc(g.priority) + ' · المدة: ' + ((r.goalDue || {})[g.itemId] ? esc(r.goalDue[g.itemId]) : '—') + '</div></div>').join('')
+      : '<p class="dim">مفيش أهداف.</p>') +
+    '<div class="rep-foot">مصدر البنود: ' + esc((SP && SP.source) || 'SpeechPlatform') + ' · تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div></div>';
+}
+
+VIEWS.sp = function (r) {
+  spLoad();
+  const rec = spOf(r.id);
+  if (!rec) return emptyHTML('notes', 'تقييم التخاطب غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/speech">رجوع</button>');
+  const tab = (r.query && r.query.tab) || 'assess';
+  const body = tab === 'plan' ? spPlanHTML(rec) : tab === 'report' ? '<div class="card" style="padding:0;overflow:auto">' + spReportHTML(rec) + '</div>' : spAssessHTML(rec);
+  return '<div class="btn-row" style="margin-bottom:10px">' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/speech">رجوع</button>' +
+      (tab === 'report' ? '<button class="btn btn-sm btn-primary" data-act="printSp" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' : '') +
+      '<button class="btn btn-sm btn-ghost" data-act="spDelete" data-id="' + rec.id + '">حذف</button>' +
+    '</div>' +
+    spTabsHTML(rec, tab) + body;
+};
 </script>
 <script>
 /* hide the splash as soon as the page is ready (min 500ms so it never flashes) */
