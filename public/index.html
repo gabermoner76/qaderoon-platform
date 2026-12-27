@@ -4180,9 +4180,32 @@ const CS_DESC = {
   behavioral: 'وصف وظيفي للسلوك والانفعال والأسباب الوظيفية للسلوك، مع رصد البيئة الأسرية والمدرسية والعوامل المهدئة.',
   motor: 'وصف وظيفي للحركة الكبرى والدقيقة والتنقل والعناية الذاتية، مع رصد ما ييسر الحركة وما يعيقها.'
 };
-const CS_SOURCED = { comm: true };
+const CS_SOURCED = { comm: true, asd: true };
 /* مصدر: فيديو واتساب (١٦ ثانية) وصله من جابر — بنود نوع «اضطرابات التواصل» فقط */
 const CS_SOURCE_ITEMS = {
+  /* مصدر: فيديو جابر ٢٧ ديسمبر ٢٠٢٦، ٤:١٧ ص — نوع «طيف التوحد»، مجال «اللغة» (٣ بنود بالحرف) */
+  asd: [
+    /* مصدر: فيديو جابر ٢٧ ديسمبر ٢٠٢٦، ٤:١٧ ص — مجال «اللغة» (٣ بنود بالحرف) */
+    ['اللغة', [
+      ['ينتج كلمات ذات معنى خارج المواقف المحفوظة.', ''],
+      ['يركّب جملة من ثلاث كلمات أو أكثر.', ''],
+      ['يفهم التعليمات الشفهية من خطوة واحدة.', '']
+    ]],
+    /* مصدر: فيديو جابر ٢٧ ديسمبر ٢٠٢٦، ٤:١٨ ص — مجال «التفاعل الاجتماعي» (٤ بنود بالحرف) */
+    ['التفاعل الاجتماعي', [
+      ['يبادر بتحية أو دعوة للتفاعل مع شخص آخر.', ''],
+      ['يرد على دعوة شخص بالغ للعب أو النقاش.', ''],
+      ['ينتظر دوره في تبادل بسيط يدل الاستئثار.', ''],
+      ['يشارك اهتمامه مع شخص آخر بلفت انتباهه.', '']
+    ]],
+    /* مصدر: فيديو جابر ٢٧ ديسمبر ٢٠٢٦، ٤:١٨ ص — مجال «السلوكيات النمطية والمتكررة» (٤ بنود بالحرف) */
+    ['السلوكيات النمطية والمتكررة', [
+      ['يكرر كلمة أو جملة بلا سبب واضح.', ''],
+      ['يُصرّ على طريقة واحدة لإنجاز ما اعتاد عليه.', ''],
+      ['يُشغل نفسه بنشاط حتى ينتهي ثم يعود إليه فورًا.', ''],
+      ['يُظهر صفات حسية غير معتادة في اللمس أو الصوت.', '']
+    ]]
+  ],
   comm: [
     ['الفهم السمعي — ما يفهمه الطفل من كلام الآخر', [
       ['يفهم اسمه ونعته عند مناداته.', ''],
@@ -4192,6 +4215,10 @@ const CS_SOURCE_ITEMS = {
       ['يستنتج المعنى من جملة ناقصة أو سؤال.', '']
     ]]
   ]
+};
+const CS_SOURCE_NOTE = {
+  asd: 'المصدر: فيديوهات جابر ٢٧ ديسمبر ٢٠٢٦ (اللغة — ٣ بنود، التفاعل الاجتماعي — ٤ بنود، السلوكيات النمطية والمتكررة — ٤ بنود) — نوع «طيف التوحد».',
+  comm: 'المصدر: فيديو واتساب وصله من جابر — نوع «اضطرابات التواصل» (٢ مجال، ٣ بنود).'
 };
 function csTemplate(key) {
   if (!CS_SOURCED[key]) return [];
@@ -4374,13 +4401,15 @@ VIEWS['cs-new'] = function (r) {
       '<div class="card">' +
         '<div style="font-weight:800;font-size:15px">' + esc(csTypeName(cs.studyKey)) + '</div>' +
         '<div class="sm dim">' + esc(cs.caseName || (patientOf(cs.patientId) || {}).name || '') + '</div>' +
-        '<div class="cs-counter">' + num(st.rated) + ' من ' + num(CS_PLAN[cs.studyKey] ? CS_PLAN[cs.studyKey][1] : st.total) + ' بندًا</div>' +
+        '<div class="cs-counter">' + num(st.rated) + ' من ' + num(st.total ? st.total : (CS_PLAN[cs.studyKey] ? CS_PLAN[cs.studyKey][1] : 0)) + ' بندًا' +
+          (st.total ? '' : ' <span class="sm dim" style="font-weight:600">(خطة النوع)</span>') + '</div>' +
         (CS_PLAN[cs.studyKey] ? '<div class="sm" style="margin-top:6px"><b style="color:var(--brand)">الخطة: ' + num(CS_PLAN[cs.studyKey][0]) + ' مجالات · ' + num(CS_PLAN[cs.studyKey][1]) + ' بندًا</b>' +
           '<span class="dim"> · الموجود: ' + num((cs.domains || []).length) + ' مجالات · ' + num(st.total) + ' بندًا</span></div>' : '') +
       '</div>' +
       ((cs.domains || []).length ? csDomainsHTML(cs)
         : '<div class="card"><div class="banner warn">' + I.info +
           '<div>بنود النوع ده محتاجة المصدر. مفيش بنود مكتوبة من غير مصدر — ابعت مصدر النوع «' + esc(csTypeName(cs.studyKey)) + '» وهيتضاف هنا.</div></div></div>') +
+      (CS_SOURCE_NOTE[cs.studyKey] ? '<div class="sm dim" style="margin:10px 2px 0;font-size:11px">' + esc(CS_SOURCE_NOTE[cs.studyKey]) + '</div>' : '') +
       '<div class="btn-row" style="margin-top:12px">' +
         '<button class="btn btn-ghost" data-act="go" data-h="#/cs-new?step=4&id=' + cs.id + '">التحليل</button>' +
         '<button class="btn btn-primary" data-act="csFinish" data-id="' + cs.id + '">إنهاء دراسة الحالة</button>' +
