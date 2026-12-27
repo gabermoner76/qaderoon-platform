@@ -9416,7 +9416,7 @@ VIEWS.sp = function (r) {
   spLoad();
   const rec = spOf(r.id);
   if (!rec) return emptyHTML('notes', 'تقييم التخاطب غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/speech">رجوع</button>');
-  const tab = (r.query && r.query.tab) || 'assess';
+  const tab = (r.params && r.params.tab) || 'assess';
   const body = tab === 'plan' ? spPlanHTML(rec) : tab === 'report' ? '<div class="card" style="padding:0;overflow:auto">' + spReportHTML(rec) + '</div>' : spAssessHTML(rec);
   return '<div class="btn-row" style="margin-bottom:10px">' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/speech">رجوع</button>' +
