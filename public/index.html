@@ -2325,6 +2325,15 @@ VIEWS.eval = function (r) {
   const e = byId(db.evaluations, r.id);
   if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
   const s = scaleOf(e.scaleId);
+  if (!s) {
+    return '<div class="card"><div class="banner warn">' + I.info +
+        '<div>المقياس اللي اتسجّل عليه التقييم ده اتشال من المنصة، فالتقرير مش هيظهر. التقييم نفسه محفوظ — درجاته وملاحظاته موجودة.</div></div>' +
+        '<div class="sm dim" style="margin-top:6px">معرّف المقياس: ' + esc(e.scaleId || '—') + ' · تاريخ الفحص: ' + fmtDateShort(e.testDate) + ' · المريض: ' + esc(patientName(e.patientId)) + '</div>' +
+        '<div class="btn-row" style="margin-top:10px">' +
+          '<button class="btn btn-sm btn-danger" data-act="deleteEval" data-id="' + e.id + '">حذف التقييم</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/scales">المقاييس</button>' +
+        '</div></div>';
+  }
   const p = patientOf(e.patientId);
   const total = evalTotal(e);
   const interp = interpretAny(e, s);
@@ -2386,6 +2395,8 @@ VIEWS.eval = function (r) {
 /* ---- report builders ---- */
 function evalReportHTML(e) {
   const s = scaleOf(e.scaleId), p = patientOf(e.patientId);
+  if (!s) return '<div class="rep"><div class="rep-head"><div class="rep-title">' + esc((db.settings||{}).fullName || (db.settings||{}).name) + '</div></div>' +
+    '<h2>تقييم — مقياس محذوف</h2><p>المقياس المرتبط بالتقييم ده اتشال من المنصة، فالتقرير مش متاح. التقييم محفوظ في ملف المستفيد.</p></div>';
   if (s && (s.custom === 'connersprs' || s.custom === 'connersraw') && typeof cnpReportHTML === 'function') return cnpReportHTML(e, s, p);
   const total = evalTotal(e), interp = interpretAny(e, s), age = ageFrom(e.birthDate || (p && p.birth));
   const st = db.settings;
