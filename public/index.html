@@ -558,6 +558,9 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-type-card.on .cs-type-check{border-color:var(--brand);background:var(--brand)}
 .cs-type-desc{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
 .cs-type-desc.need{color:#b45309;font-weight:600}
+.pl-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.pl-fields .pl-mini{font-size:11.5px;min-height:34px;padding:6px 8px}
+.pl-fields select.pl-mini{grid-column:1 / -1}
 .cs-ref{margin-top:7px;border:1px solid #e8e3d6;border-radius:10px;background:#fbfaf5;padding:8px 9px}
 .cs-ref-sec{margin-top:9px}
 .cs-ref-sec:first-child{margin-top:0}
@@ -7886,7 +7889,8 @@ function plBuild(patientId) {
   const thresh = plThreshold();
   const studies = (db.caseStudies || []).filter(r => r.patientId === patientId).map(cs => {
     const an = csAnalyze(cs);
-    return { cs: cs, an: an, type: csTypeName(cs.studyKey), goals: plCaseGoals(cs) };
+    const gl = plCaseGoals(cs).map(g => { g.key = 'cs:' + cs.id + ':' + g.itemId; g.src = 'cs:' + cs.id; return g; });
+    return { cs: cs, an: an, type: csTypeName(cs.studyKey), goals: gl };
   });
 
   const baseBlocks = {};
@@ -7896,7 +7900,8 @@ function plBuild(patientId) {
   const pushMeasure = (label, date, kind, head, items) => {
     const added = [], covered = [];
     (items || []).forEach(it => {
-      const rec = { block: it.block || null, weakness: it.weakness, detail: it.detail, text: it.text || '' };
+      const rec = { block: it.block || null, weakness: it.weakness, detail: it.detail, text: it.text || '',
+        key: 'm:' + label + ':' + plNorm(it.block || it.text) };
       if (it.block && baseBlocks[plNorm(it.block)]) covered.push(rec); else added.push(rec);
     });
     added.sort((a, b) => b.weakness - a.weakness);
@@ -7975,7 +7980,8 @@ function plBuild(patientId) {
     const tn = (typeof spTrackName === 'function') ? spTrackName(rec.track) : rec.track;
     return { rec: rec, an: an, track: tn, goals: an.goals.map(g => ({
       text: g.text, domain: tn, pos: g.pos, kind: g.kind, priority: g.priority, tone: g.priorityTone,
-      itemId: g.itemId, due: (rec.goalDue || {})[g.itemId] || '', blocks: [] })) };
+      itemId: g.itemId, due: (rec.goalDue || {})[g.itemId] || '', blocks: [],
+      key: 'sp:' + rec.id + ':' + g.itemId, src: 'sp:' + rec.id })) };
   });
   const speechGoals = [];
   speech.forEach(sp => sp.goals.forEach(g => speechGoals.push(g)));
@@ -8009,7 +8015,46 @@ function plSupportHTML(block) {
   '</div>';
 }
 
-function plUnifiedHTML(patientId) {
+/* ---------- الخطة المحفوظة: حقول لكل هدف (مدة · مسؤول · معيار إتقان · حالة) ---------- */
+const PL_STATUS = [
+  { k: '', l: 'لم يبدأ', tone: '' },
+  { k: 'run', l: 'جارٍ', tone: 'warn' },
+  { k: 'done', l: 'تحقق', tone: 'ok' },
+  { k: 'stop', l: 'متوقف', tone: 'bad' }
+];
+function plStatusOf(k) { return PL_STATUS.find(x => x.k === (k || '')) || PL_STATUS[0]; }
+function plPlanOf(patientId) {
+  if (!db.plans) db.plans = [];
+  let p = db.plans.find(x => x.patientId === patientId);
+  if (!p) { p = { id: uid(), patientId: patientId, goals: {}, notes: '', createdAt: nowISO(), updatedAt: nowISO() }; db.plans.push(p); }
+  if (!p.goals) p.goals = {};
+  return p;
+}
+function plField(patientId, key) {
+  const p = plPlanOf(patientId);
+  return p.goals[key] || {};
+}
+function plFieldsHTML(patientId, key, pr) {
+  const f = plField(patientId, key);
+  const st = plStatusOf(f.status);
+  if (pr) {
+    const bits = [];
+    if (f.due) bits.push('المدة: ' + esc(f.due));
+    if (f.owner) bits.push('المسؤول: ' + esc(f.owner));
+    if (f.criterion) bits.push('معيار الإتقان: ' + esc(f.criterion));
+    bits.push('الحالة: ' + esc(st.l));
+    return '<div class="sm" style="margin-top:5px;line-height:1.8">' + bits.join(' · ') + '</div>';
+  }
+  const inp = (k, ph) => '<input class="ah-ta pl-mini" placeholder="' + ph + '" data-plf="' + k + '" data-p="' + patientId + '" data-k="' + esc(key) + '" value="' + esc(f[k] || '') + '">';
+  return '<div class="pl-fields">' +
+    inp('due', 'مدة الهدف') + inp('owner', 'المسؤول عن الهدف') + inp('criterion', 'معيار الإتقان') +
+    '<select class="inp pl-mini" data-plf="status" data-p="' + patientId + '" data-k="' + esc(key) + '">' +
+      PL_STATUS.map(o => '<option value="' + o.k + '"' + ((f.status || '') === o.k ? ' selected' : '') + '>' + esc(o.l) + '</option>').join('') +
+    '</select>' +
+  '</div>';
+}
+
+function plUnifiedHTML(patientId, pr) {
   const st = db.settings || {};
   const p = patientOf(patientId);
   const b = plBuild(patientId);
@@ -8052,8 +8097,9 @@ function plUnifiedHTML(patientId) {
   if (skill.length) {
     h += skill.map((g, i) => '<div style="border-top:1px solid #ccc;padding:7px 0">' +
       '<div style="font-weight:bold">' + (i + 1) + '. ' + esc(g.text) + '</div>' +
-      '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + ' · المدة: ' + (g.due ? esc(g.due) : '—') + '</div>' +
+      '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + '</div>' +
       (g.blocks.length ? plSupportHTML(g.blocks[0]) : '<div class="sm dim" style="margin-top:5px">مفيش بلوك دعم مربوط بالمجال ده.</div>') +
+      plFieldsHTML(patientId, g.key, pr) +
       '</div>').join('');
   } else {
     h += '<p class="dim">مفيش أهداف مهارية من دراسة الحالة (كل المرصود «موجود» أو مفيش رصد).</p>';
@@ -8073,7 +8119,8 @@ function plUnifiedHTML(patientId) {
       gs.forEach(g => {
         h += '<div style="border-top:1px solid #ccc;padding:6px 0">' +
           '<div style="font-weight:bold">' + esc(g.text) + '</div>' +
-          '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + ' · المدة: ' + (g.due ? esc(g.due) : '—') + '</div>' +
+          '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + '</div>' +
+          plFieldsHTML(patientId, g.key, pr) +
           '</div>';
       });
     });
@@ -8091,6 +8138,7 @@ function plUnifiedHTML(patientId) {
         h += '<div style="border-top:1px solid #ccc;padding:7px 0">' +
           '<div style="font-weight:bold">' + esc(g.block || g.text) + ' <span class="dim" style="font-weight:normal">— ' + suf + '</span></div>' +
           (g.block ? plSupportHTML(g.block) : '<div class="sm dim" style="margin-top:5px">الهدف بنص المقياس ودرجته — مفيش بلوك دعم مربوط بيه في محتوى الخطة.</div>') +
+          plFieldsHTML(patientId, g.key, pr) +
           '</div>';
       });
     });
@@ -8102,6 +8150,11 @@ function plUnifiedHTML(patientId) {
     h += '<div class="sm dim" style="margin-top:8px">' + b.coveredCount + ' هدفًا من المقاييس مغطّى أصلًا بأهداف دراسة الحالة، فمتكررش في الخطة.</div>';
   }
 
+  const pln = plPlanOf(patientId);
+  h += '<h3>ملاحظات الخطة</h3>' +
+    (pr ? '<p>' + (pln.notes ? plPara(pln.notes) : '<span class="dim">—</span>') + '</p>'
+        : '<textarea class="ah-ta" style="width:100%;min-height:70px" placeholder="ملاحظات على الخطة ككل..." data-plnote="' + patientId + '">' + esc(pln.notes || '') + '</textarea>' +
+          '<div class="sm dim" style="margin-top:6px">الخطة محفوظة وقابلة للتعديل — آخر تعديل: ' + (pln.updatedAt ? fmtDateShort(pln.updatedAt.slice(0, 10)) : 'لسه') + '</div>');
   h += '<div class="rep-foot">أساس الخطة: دراسة الحالة · مقاييس مضافة: ' + (b.measures.length ? esc(b.measures.map(m => m.label).join(' · ')) : 'مفيش') +
     ' · تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div></div>';
   return h;
@@ -8158,10 +8211,34 @@ VIEWS.plan = function (r) {
     '</div>';
 };
 
+/* ---------- حفظ حقول الخطة ---------- */
+function plSaveField(t) {
+  const pid = t.getAttribute('data-p'), key = t.getAttribute('data-k'), fld = t.getAttribute('data-plf');
+  if (!pid || !key || !fld) return false;
+  const pl = plPlanOf(pid);
+  pl.goals[key] = pl.goals[key] || {};
+  pl.goals[key][fld] = t.value || '';
+  pl.updatedAt = nowISO();
+  saveDB();
+  return true;
+}
+document.addEventListener('input', e => { if (e.target && e.target.getAttribute && e.target.getAttribute('data-plf')) plSaveField(e.target); });
+document.addEventListener('change', e => {
+  if (!e.target || !e.target.getAttribute) return;
+  if (e.target.getAttribute('data-plf')) { plSaveField(e.target); render(); return; }
+  const pid = e.target.getAttribute('data-plnote');
+  if (pid) { const pl = plPlanOf(pid); pl.notes = e.target.value; pl.updatedAt = nowISO(); saveDB(); }
+});
+document.addEventListener('input', e => {
+  if (!e.target || !e.target.getAttribute) return;
+  const pid = e.target.getAttribute('data-plnote');
+  if (pid) { const pl = plPlanOf(pid); pl.notes = e.target.value; pl.updatedAt = nowISO(); saveDB(); }
+});
+
 /* ---------- طباعة ---------- */
 onAct('printPlan', el => {
   const area = document.getElementById('printarea');
-  area.innerHTML = plUnifiedHTML(el.dataset.id);
+  area.innerHTML = plUnifiedHTML(el.dataset.id, true);
   window.print();
 });
 
