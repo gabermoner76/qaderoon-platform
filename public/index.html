@@ -532,6 +532,19 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .ah-choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .ah-card2-b .ah-chip{display:inline-block;min-height:0;height:auto;line-height:1.2;border:1px solid #d8d3f5;background:#f4f2ff;color:#5b6b68;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;box-shadow:none}
 .ah-ta{width:100%;min-height:56px;border:1px solid #d8d3f5;border-radius:10px;padding:8px;font-family:inherit;font-size:13px;margin-top:6px}
+
+/* صف مفتوح: نص البند جنب اختياراته (نمط أبو حسية) */
+.ah-open-row{display:flex;gap:10px;align-items:flex-start}
+.ah-open-text{flex:1 1 0;min-width:0;font-size:12.5px;line-height:1.7;color:#241f5e}
+.ah-open-opts{flex:0 0 46%;max-width:46%;display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.ah-open-opts .ah-choices{margin-top:0;justify-content:flex-end;gap:4px}
+.ah-open-opts .pill-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin:0}
+.ah-open-opts .tab,.ah-open-opts .ah-chip{min-height:0;height:auto;padding:4px 7px;font-size:10.5px;line-height:1.35;border-radius:9px}
+.ah-card2-h .ah-badge{flex:0 0 auto}
+.ah-card2-t{line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-card2.open .ah-card2-t{white-space:normal;overflow:visible}
+.ah-card2-h{padding:10px 12px}
+.ah-card2-b{padding:0 12px 12px}
 </style>
 </head>
 <body>
@@ -2126,11 +2139,16 @@ VIEWS.evalform = function (r) {
           (cur != null ? '<span class="ah-badge">' + esc(String(cur)) + '</span>' : '') +
         '</div>' +
         (open ? '<div class="ah-card2-b">' +
-          '<div class="pill-row">' + it.opts.map(o =>
-            '<button class="tab' + (Number(cur) === Number(o.s) ? ' on' : '') + '" data-act="pickScore" data-e="' + e.id + '" data-i="' + i + '" data-s="' + o.s + '">' + esc(o.l) + '</button>').join('') + '</div>' +
-          '<div class="ah-choices">' +
-            '<button class="ah-chip lnk" data-act="scNote" data-e="' + e.id + '" data-i="' + i + '">✎ ملاحظات الأخصائي' + (e.itemNotes[i] ? ' •' : '') + '</button>' +
-            '<button class="ah-chip lnk" data-act="scEv" data-e="' + e.id + '" data-i="' + i + '">؟ مثال أو دليل' + (e.itemEv[i] ? ' •' : '') + '</button>' +
+          '<div class="ah-open-row">' +
+            '<div class="ah-open-text">' + esc(it.t) + '</div>' +
+            '<div class="ah-open-opts">' +
+              '<div class="pill-row">' + it.opts.map(o =>
+                '<button class="tab' + (Number(cur) === Number(o.s) ? ' on' : '') + '" data-act="pickScore" data-e="' + e.id + '" data-i="' + i + '" data-s="' + o.s + '">' + esc(o.l) + '</button>').join('') + '</div>' +
+              '<div class="ah-choices">' +
+                '<button class="ah-chip lnk" data-act="scNote" data-e="' + e.id + '" data-i="' + i + '">✎ ملاحظات الأخصائي' + (e.itemNotes[i] ? ' •' : '') + '</button>' +
+                '<button class="ah-chip lnk" data-act="scEv" data-e="' + e.id + '" data-i="' + i + '">؟ مثال أو دليل' + (e.itemEv[i] ? ' •' : '') + '</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
           (e.openNote === i ? '<textarea class="ah-ta" data-scn="' + i + '" data-e="' + e.id + '" placeholder="ملاحظات الأخصائي">' + esc(e.itemNotes[i] || '') + '</textarea>' : '') +
           (e.openEv === i ? '<textarea class="ah-ta" data-sce="' + i + '" data-e="' + e.id + '" placeholder="مثال أو دليل">' + esc(e.itemEv[i] || '') + '</textarea>' : '') +
@@ -4349,16 +4367,27 @@ function csDomainsHTML(cs) {
         '</div>' +
         '<div class="mt12">' + (d.items || []).map((it, ii) => {
           const cur = it.state;
-          return '<div style="border-top:1px solid var(--line);padding:10px 0">' +
-            '<div style="display:flex;gap:8px;align-items:flex-start">' +
-              '<div style="flex:1;font-size:13px;font-weight:600">' + (ii + 1) + '. ' + esc(it.text) + '</div>' +
-              '<button class="btn btn-sm btn-ghost" data-act="delItem" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '">' + I.trash + '</button>' +
+          cs.openI = cs.openI || {};
+          const open = !!cs.openI[it.id];
+          const curL = cur ? ((CS_STATES.find(s => s.k === cur) || {}).l || '') : '';
+          return '<div class="ah-card2' + (open ? ' open' : '') + '">' +
+            '<div class="ah-card2-h" data-act="csToggle" data-cs="' + cs.id + '" data-i="' + it.id + '">' +
+              '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
+              '<span class="ah-card2-t">' + (ii + 1) + '. ' + esc(it.text) + '</span>' +
+              (curL ? '<span class="ah-badge">' + esc(curL) + '</span>' : '') +
             '</div>' +
-            (it.hint ? '<div class="sm dim" style="margin-top:2px">تلميح الرصد: ' + esc(it.hint) + '</div>' : '') +
-            '<div class="pill-row" style="margin-top:8px">' + CS_STATES.map(s =>
-              '<button class="tab' + (cur === s.k ? ' on' : '') + '" data-act="csState" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + s.k + '">' + s.l + '</button>').join('') +
-            '</div>' +
-            '<input class="inp sm-inp" style="margin-top:8px" placeholder="ملاحظة على البند (اختياري)" data-csnote="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
+            (open ? '<div class="ah-card2-b">' +
+              '<div class="ah-open-row">' +
+                '<div class="ah-open-text">' + esc(it.text) +
+                  (it.hint ? '<div class="sm dim" style="margin-top:4px">تلميح الرصد: ' + esc(it.hint) + '</div>' : '') + '</div>' +
+                '<div class="ah-open-opts">' +
+                  '<div class="ah-choices">' + CS_STATES.map(s =>
+                    '<button class="ah-chip' + (cur === s.k ? ' on' : '') + '" data-act="csState" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" data-s="' + s.k + '">' + (cur === s.k ? '✓ ' : '') + s.l + '</button>').join('') + '</div>' +
+                  '<div class="ah-choices"><button class="ah-chip lnk" data-act="delItem" data-cs="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '">🗑 حذف البند</button></div>' +
+                '</div>' +
+              '</div>' +
+              '<input class="ah-ta" style="min-height:auto" placeholder="ملاحظة على البند (اختياري)" data-csnote="' + cs.id + '" data-d="' + d.id + '" data-i="' + it.id + '" value="' + esc(it.note || '') + '">' +
+            '</div>' : '') +
           '</div>';
         }).join('') + '</div>' +
         '<button class="btn btn-sm btn-ghost btn-block mt8" data-act="addItem" data-cs="' + cs.id + '" data-d="' + d.id + '">' + I.plus + 'إضافة بند (إدخال يدوي)</button>' +
@@ -4434,6 +4463,13 @@ document.addEventListener('change', ev => {
   }
 });
 
+onAct('csToggle', el => {
+  const cs = csOf(el.dataset.cs); if (!cs) return;
+  cs.openI = cs.openI || {};
+  const id = el.dataset.i;
+  cs.openI[id] = !cs.openI[id];
+  saveDB(); render();
+});
 onAct('csState', el => {
   const cs = csOf(el.dataset.cs);
   if (!cs) return;
@@ -6294,12 +6330,16 @@ VIEWS['ah-form'] = function (r) {
         '</div>' +
         '<div class="ah-card-s">' + (s.t ? ('(' + s.code + ')') : '<i class="need">محتاج المصدر — البند مش مقروء من الفيديو</i>') + '</div>' +
         (open ? '<div class="ah-card-b">' +
-          '<div class="ah-para">' + (s.t ? esc(s.t) : '<i class="need">محتاج المصدر</i>') + '</div>' +
-          '<div class="ah-choices">' + row1 + '</div>' +
-          '<div class="ah-choices">' + row2 + '</div>' +
-          '<div class="ah-choices">' +
-            '<button class="ah-chip lnk" data-act="ahNote" data-code="' + s.code + '">✎ ملاحظات الأخصائي' + (it.note ? ' •' : '') + '</button>' +
-            '<button class="ah-chip lnk" data-act="ahEv" data-code="' + s.code + '">؟ مثال أو دليل' + (it.ev ? ' •' : '') + '</button>' +
+          '<div class="ah-open-row">' +
+            '<div class="ah-open-text ah-para">' + (s.t ? esc(s.t) : '<i class="need">محتاج المصدر</i>') + '</div>' +
+            '<div class="ah-open-opts">' +
+              '<div class="ah-choices">' + row1 + '</div>' +
+              '<div class="ah-choices">' + row2 + '</div>' +
+              '<div class="ah-choices">' +
+                '<button class="ah-chip lnk" data-act="ahNote" data-code="' + s.code + '">✎ ملاحظات الأخصائي' + (it.note ? ' •' : '') + '</button>' +
+                '<button class="ah-chip lnk" data-act="ahEv" data-code="' + s.code + '">؟ مثال أو دليل' + (it.ev ? ' •' : '') + '</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
           ((rec.openNote === s.code) ? '<textarea class="ah-ta" data-ahn="' + s.code + '" placeholder="ملاحظات الأخصائي">' + esc(it.note || '') + '</textarea>' : '') +
           ((rec.openEv === s.code) ? '<textarea class="ah-ta" data-ahe="' + s.code + '" placeholder="مثال أو دليل">' + esc(it.ev || '') + '</textarea>' : '') +
