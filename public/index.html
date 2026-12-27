@@ -7670,19 +7670,52 @@ VIEWS['ah-report'] = function (r) {
   if (!rec) return '<div class="card"><p class="muted">التقييم مش موجود.</p></div>';
   const rows = ahSectionRows(rec), o = ahOverall(rec);
   const fld = f => esc(rec.fields[f] || '—');
+  const weak = rows.slice().reverse().slice(0, 3);
+  const strong = rows.slice(0, 3);
+
+  const analysis = D.sections.map(sec => {
+    const sc = ahSectionScore(rec, sec);
+    const slots = ahSlots(sec);
+    const items = slots.map(s => {
+      const v = rec.scores[s.code];
+      const lvl = v == null ? '<i class="need">مش متقيّم</i>' : (v === 0 ? 'ضعيف' : v === 1 ? 'بمساعدة' : 'قوي');
+      return '<tr><td>' + s.code + '</td><td>' + (s.t ? esc(s.t) : '<i class="need">محتاج المصدر</i>') + '</td>' +
+        '<td>' + (v == null ? '—' : v) + '</td><td>' + lvl + '</td></tr>';
+    }).join('');
+    return '<h4>' + esc(sec.name) + ' — ' + sc.raw + ' / ' + sc.max + ' (' + sc.pct + '٪)</h4>' +
+      '<div class="muted" style="font-size:12px;margin-bottom:6px">المستوى: <i class="need">محتاج حدود التصنيف من المصدر</i></div>' +
+      (slots.length ? '<table><thead><tr><th>البند</th><th>النص</th><th>الدرجة</th><th>المستوى</th></tr></thead><tbody>' + items + '</tbody></table>'
+        : '<p class="muted">عدد بنود القسم ده لسه مش معروف من المصدر.</p>');
+  }).join('');
+
+  const plan = weak.map(w => {
+    const sec = D.sections.find(s => s.code === w.code);
+    const slots = ahSlots(sec);
+    const weakItems = slots.filter(s => rec.scores[s.code] === 0).map(s => s.code).join('، ') || '—';
+    return '<h4>' + esc(w.name) + ' (' + w.pct + '٪)</h4>' +
+      '<table><tbody>' +
+        '<tr><th style="width:32%">أهداف</th><td><i class="need">محتاج مصدر الخطة</i></td></tr>' +
+        '<tr><th>أنشطة</th><td><i class="need">محتاج مصدر الخطة</i></td></tr>' +
+        '<tr><th>مدة / عدد جلسات</th><td><i class="need">محتاج مصدر الخطة</i></td></tr>' +
+        '<tr><th>بنود ضعيفة في المجال</th><td>' + esc(weakItems) + '</td></tr>' +
+      '</tbody></table>';
+  }).join('');
+
+  const summary = '<p style="font-size:13.5px;line-height:1.9">' +
+    'الدرجة الكلية: <b>' + o.raw + ' من ' + o.max + '</b> — النسبة المئوية: <b>' + o.pct + '</b><br>' +
+    'التصنيف: <i class="need">محتاج حدود التصنيف من المصدر</i></p>' +
+    '<h4>أقوى ٣ مجالات</h4><p>' + strong.map(x => esc(x.name) + ' (' + x.pct + '٪)').join(' — ') + '</p>' +
+    '<h4>أضعف ٣ مجالات</h4><p>' + weak.map(x => esc(x.name) + ' (' + x.pct + '٪)').join(' — ') + '</p>' +
+    '<p class="muted" style="font-size:12px">الصورة العامة وفقرة التفسير محتاجين مصدر الصياغة.</p>';
+
   const center = '<h3>التقرير</h3><div class="ah-report" style="padding:14px">' +
     '<h2>' + esc(D.report.header) + '</h2><div class="center">' + esc(D.center_line) + '</div>' +
     '<h4>' + esc(D.report.patient_table_title) + '</h4>' +
     '<table><tbody>' + D.patient_fields.map(f => '<tr><th style="width:38%">' + esc(f) + '</th><td>' + fld(f) + '</td></tr>').join('') + '</tbody></table>' +
-    '<h4>الملخص</h4>' +
-    '<p style="font-size:13.5px;line-height:1.9">الدرجة الكلية: <b>' + o.raw + ' من ' + o.max + '</b><br>' +
-    'النسبة المئوية: <b>' + o.pct + '</b><br>التصنيف: <i class="need">محتاج حدود التصنيف من المصدر</i></p>' +
-    '<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:10px 0">' + ahRadarSVG(rows) + ahDonutSVG(rows) + '</div>' +
-    '<h4>' + esc(D.report.sections_block_title) + '</h4>' +
-    '<table><thead><tr><th>القسم</th><th>الدرجة</th><th>النسبة</th><th>الوصف</th></tr></thead><tbody>' +
-    rows.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + x.raw + ' / ' + x.max + '</td><td>' + x.pct + '٪</td><td class="muted">محتاج حدود التصنيف</td></tr>').join('') +
-    '</tbody></table>' +
-    '<h4>التفسير</h4><p class="muted" style="font-size:13px">فقرة التفسير بتتكوّن من أضعف الأقسام وأقواها — نص الصياغة الأصلي محتاج المصدر.</p>' +
+    '<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:12px 0">' + ahRadarSVG(rows) + ahDonutSVG(rows) + '</div>' +
+    '<h3 style="margin-top:10px;border-top:2px solid #0d6b5f;padding-top:10px">١) تحليل البنود</h3>' + analysis +
+    '<h3 style="margin-top:10px;border-top:2px solid #0d6b5f;padding-top:10px">٢) وضع الخطة</h3>' + plan +
+    '<h3 style="margin-top:10px;border-top:2px solid #0d6b5f;padding-top:10px">٣) وضع الملخص</h3>' + summary +
     '<div style="text-align:center;margin-top:14px"><button class="btn" data-act="ahPrintNow">' + esc(D.report.print_button) + '</button></div>' +
     '</div>';
   return ahShell(center, { rec: rec });
@@ -7733,22 +7766,45 @@ onAct('ahSearchBtn', function () {
 onAct('ahWord', function () {
   const rec = ahRec(route.id); if (!rec) return;
   const rows = ahSectionRows(rec), o = ahOverall(rec);
-  const html = '<html dir="rtl"><body style="font-family:Arial"><h2>' + (AH.report.header) + '</h2>' +
-    '<table border="1" cellspacing="0" cellpadding="6" width="100%">' +
-    AH.patient_fields.map(f => '<tr><td>' + f + '</td><td>' + (rec.fields[f] || '') + '</td></tr>').join('') + '</table>' +
-    '<p>الدرجة الكلية: ' + o.raw + ' من ' + o.max + ' — النسبة: ' + o.pct + '</p>' +
-    '<table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>القسم</th><th>الدرجة</th><th>النسبة</th></tr>' +
-    rows.map(x => '<tr><td>' + x.name + '</td><td>' + x.raw + '/' + x.max + '</td><td>' + x.pct + '%</td></tr>').join('') + '</table></body></html>';
-  const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+  let h = '<html dir="rtl"><body style="font-family:Arial"><h2>' + AH.report.header + '</h2>';
+  h += '<table border="1" cellspacing="0" cellpadding="6" width="100%">' + AH.patient_fields.map(f => '<tr><td>' + f + '</td><td>' + (rec.fields[f] || '') + '</td></tr>').join('') + '</table>';
+  h += '<h3>١) تحليل البنود</h3>';
+  AH.sections.forEach(sec => {
+    const sc = ahSectionScore(rec, sec), slots = ahSlots(sec);
+    h += '<h4>' + sec.name + ' — ' + sc.raw + '/' + sc.max + ' (' + sc.pct + '%)</h4>';
+    if (!slots.length) { h += '<p>عدد بنود القسم غير معروف من المصدر.</p>'; return; }
+    h += '<table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>البند</th><th>النص</th><th>الدرجة</th></tr>' +
+      slots.map(x => '<tr><td>' + x.code + '</td><td>' + (x.t || 'محتاج المصدر') + '</td><td>' + (rec.scores[x.code] == null ? '—' : rec.scores[x.code]) + '</td></tr>').join('') + '</table>';
+  });
+  h += '<h3>٢) وضع الخطة</h3>';
+  rows.slice().reverse().slice(0, 3).forEach(w => {
+    h += '<h4>' + w.name + ' (' + w.pct + '%)</h4><table border="1" cellspacing="0" cellpadding="6" width="100%">' +
+      '<tr><th>أهداف</th><td>محتاج مصدر الخطة</td></tr><tr><th>أنشطة</th><td>محتاج مصدر الخطة</td></tr><tr><th>مدة/جلسات</th><td>محتاج مصدر الخطة</td></tr></table>';
+  });
+  h += '<h3>٣) وضع الملخص</h3><p>الدرجة الكلية: ' + o.raw + ' من ' + o.max + ' — النسبة: ' + o.pct + ' — التصنيف: محتاج حدود التصنيف</p>' +
+    '<p>أقوى ٣: ' + rows.slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' — ') + '</p>' +
+    '<p>أضعف ٣: ' + rows.slice().reverse().slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' — ') + '</p></body></html>';
+  const blob = new Blob(['\ufeff' + h], { type: 'application/msword' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'abuhasiba-report.doc'; a.click();
 });
 onAct('ahExcel', function () {
   const rec = ahRec(route.id); if (!rec) return;
   const rows = ahSectionRows(rec), o = ahOverall(rec);
-  let csv = '\ufeffالقسم,الدرجة,من,النسبة\n';
+  let csv = '\ufeff١) تحليل البنود\nالقسم,البند,النص,الدرجة\n';
+  AH.sections.forEach(sec => {
+    ahSlots(sec).forEach(x => {
+      csv += '"' + sec.name + '","' + x.code + '","' + (x.t || 'محتاج المصدر') + '",' + (rec.scores[x.code] == null ? '' : rec.scores[x.code]) + '\n';
+    });
+  });
+  csv += '\nنسبة كل قسم\nالقسم,الدرجة,من,النسبة\n';
   rows.forEach(x => { csv += '"' + x.name + '",' + x.raw + ',' + x.max + ',' + x.pct + '\n'; });
   csv += '"الإجمالي",' + o.raw + ',' + o.max + ',' + o.pct + '\n';
+  csv += '\n٢) وضع الخطة\nالمجال,النسبة,أهداف,أنشطة,مدة/جلسات\n';
+  rows.slice().reverse().slice(0, 3).forEach(w => { csv += '"' + w.name + '",' + w.pct + ',"محتاج مصدر الخطة","محتاج مصدر الخطة","محتاج مصدر الخطة"\n'; });
+  csv += '\n٣) وضع الملخص\nالدرجة الكلية,' + o.raw + ',من,' + o.max + '\nالنسبة,' + o.pct + '\nالتصنيف,محتاج حدود التصنيف\n';
+  csv += 'أقوى ٣,' + rows.slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' / ') + '\n';
+  csv += 'أضعف ٣,' + rows.slice().reverse().slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' / ') + '\n';
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'abuhasiba.csv'; a.click();
