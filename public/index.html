@@ -554,10 +554,17 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-type-card.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(45,32,153,.08)}
 .cs-type-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
 .cs-type-name{font-weight:800;font-size:13.5px;line-height:1.5}
-.cs-type-check{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;opacity:0}
-.cs-type-card.on .cs-type-check{opacity:1}
+.cs-type-check{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:1.6px solid #d9d5e8;background:#fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1}
+.cs-type-card.on .cs-type-check{border-color:var(--brand);background:var(--brand)}
 .cs-type-desc{font-size:12px;line-height:1.8;color:var(--muted);margin-top:6px}
 .cs-type-desc.need{color:#b45309;font-weight:600}
+.cs-ref{margin-top:7px;border:1px solid #e8e3d6;border-radius:10px;background:#fbfaf5;padding:8px 9px}
+.cs-ref-sec{margin-top:9px}
+.cs-ref-sec:first-child{margin-top:0}
+.cs-ref-t{font-size:11.5px;font-weight:800;color:#3f3f3f;line-height:1.6}
+.cs-ref-r{font-size:11px;line-height:1.75;color:var(--muted);margin-top:2px}
+.cs-ref-r b{color:#4a4a4a;font-weight:700}
+.cs-ref-foot{font-size:10.5px;line-height:1.7;color:#b45309;font-weight:700;margin-top:9px}
 .cs-type-meta{font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600}
 .cs-type-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .cs-plan{font-weight:800;color:var(--brand)}
@@ -4120,7 +4127,7 @@ const CS_STATES = [
   { k: 'notApplicable', l: 'لا ينطبق', tone: 'mute' }
 ];
 
-/* أنواع دراسات الحالة (١٨) — أسماء منقولة حرفيًا من تطبيق «Zewail Case Study»
+/* أنواع دراسات الحالة (١٧) — أسماء منقولة حرفيًا من تطبيق «Zewail Case Study»
    المصدر: ملف zewail.apk اللي جابر بعته (Google Drive: Zewail-Case-Study-Android-Trial-24h.apk،
    68,800,626 بايت) — السلاسل النصية UTF-16 داخل lib/arm64-v8a/libapp.so.
    كل اسم وتحته الإزاحة اللي اتلقط منها في u16.jsonl (ترتيب الظهور في الكود المُجمَّع):
@@ -4130,7 +4137,9 @@ const CS_STATES = [
      757643 الإعاقة الحركية · 815051 اضطرابات النمو · 875656 اللغة والتأخر اللغوي
      910512 المهارات التكيفية والاستقلالية · 990938 الإعاقة السمعية · 1080740 متلازمة داون
      1115459 السلوكية والانفعالية · 1190791 الإعاقة الفكرية · 1346915 التعلم المحدد وصعوبات التعلم
-   ملاحظة: «دراسة حالة عامة» كانت مضافة من عندي ومش موجودة في المصدر — اتشالت. */
+   ملاحظة: «دراسة حالة عامة» كانت مضافة من عندي ومش موجودة في المصدر — اتشالت.
+   ملاحظة: «دراسة حالة وظيفية» (functional) اتشالت بموافقة جابر ٢٧ ديسمبر ٢٠٢٦ — مش موجودة
+   في التطبيق الأصلي. اتشالت من القايمة ومن أي إحصاء أو فلتر. */
 const CS_TYPES = [
   { k: 'visual', n: 'دراسة حالة الإعاقة البصرية' },
   { k: 'cp', n: 'دراسة حالة الشلل الدماغي' },
@@ -4148,8 +4157,7 @@ const CS_TYPES = [
   { k: 'down', n: 'دراسة حالة متلازمة داون' },
   { k: 'behavioral', n: 'دراسة حالة الاضطرابات السلوكية والانفعالية' },
   { k: 'intellectual', n: 'دراسة حالة الإعاقة الفكرية' },
-  { k: 'sld', n: 'دراسة حالة اضطراب التعلم المحدد وصعوبات التعلم' },
-  { k: 'functional', n: 'دراسة حالة وظيفية' }
+  { k: 'sld', n: 'دراسة حالة اضطراب التعلم المحدد وصعوبات التعلم' }
 ];
 
 function csTypes() { return CS_TYPES; }
@@ -4158,16 +4166,15 @@ function csTypes() { return CS_TYPES; }
 /* الأنواع اللي عندها مصدر موثّق. الباقي بيتولد فاضي بحالة «محتاج المصدر». */
 /* أعداد الخطة لكل نوع — من فيديو تطبيق جابر، أكّدها جابر بنفسه (تكبير الفيديو).
    دي أعداد مخطَّطة للنوع، مش أعداد بنود موجودة على المنصة.
-   multiple سجّلها جابر ٨ · ٣٣ من بنك بنوده (٢٧ ديسمبر ٢٠٢٦). الناقص (مفيش رقم): functional. */
+   multiple سجّلها جابر ٨ · ٣٣ من بنك بنوده (٢٧ ديسمبر ٢٠٢٦). كل الأنواع اللي على المنصة عندها رقم. */
 const CS_PLAN = {
   asd: [14, 61], comm: [8, 35], langdelay: [8, 38], sld: [8, 39], adhd: [9, 43], intellectual: [9, 42],
   down: [9, 43], cp: [9, 43], hearing: [8, 35], visual: [8, 37], multiple: [8, 33],
   motor: [8, 36], behavioral: [8, 37], dev: [7, 34], adaptive: [8, 35],
   social: [8, 35], gifted: [8, 34]
 };
-/* أوصاف الأنواع — منقولة حرفيًا من سلاسل تطبيق جابر (u16.jsonl).
-   الناقص: functional (الوصف الوحيد
-   المتاح يصلح للاتنين فمسيبناه فاضي لحد ما يتحدد). multiple: من صورة التطبيق اللي بعتها جابر. */
+/* أوصاف الأنواع — منقولة حرفيًا من سلاسل تطبيق جابر (u16.jsonl) وصور التطبيق اللي بعتها.
+   كل الأنواع اللي على المنصة عندها وصف. */
 const CS_DESC = {
   comm: 'وصف وظيفي للتواصل في الاستقبال والتعبير والبراغماتيات وإدارة الأدوار والتواصل المعزّز، أيًا كان التشخيص الطبي المصاحب.',
   asd: 'وصف وظيفي لمستوى التوحد في التواصل والتفاعل الاجتماعي والمرونة واللعب والانتباه والاستقلالية، مع رصد البيئة الأسرية ونقاط القوة.',
@@ -4194,10 +4201,46 @@ const CS_DESC = {
 const CS_DESC_NOTE = {
   dev: 'يتضمن مرجعًا معلوماتيًا لـ DSM-5-TR'
 };
+/* بلوك المرجع المعلوماتي اللي تحت وصف النوع — من فيديو شاشة جابر ٢٧ ديسمبر ٢٠٢٦.
+   النص لسه محتاج تأكيد المصدر: كام كلمة كانت ورا إيده في الفيديو. */
+const CS_DESC_REF = {
+  dev: {
+    flag: 'محتاج تأكيد المصدر',
+    sections: [
+      { h: 'اضطرابات التنسيق الحركي (Coordination Disorder)',
+        rows: [
+          ['التصنيف العام', 'اضطرابات عصبية نمائية — اضطراب في المهارات الحركية يكون أداؤها أدنى بكثير من المتوقع مع العمر، وغالبًا مع صعوبة في المهارات الحركية اليومية البسيطة.'],
+          ['المجالات التشخيصية الرئيسية', 'الحركة الكبرى، الحركة الدقيقة، التوافق الحركي، المهارات الحركية اليومية.'],
+          ['ملاحظات عامة', 'دراسة حالة الإعاقة الحركية تتقاطع مع هذا التصنيف في كثير من الحالات، دون أن تساويه.']
+        ] },
+      { h: 'اضطراب عصبي نمائي آخر محدد أو غير محدد (Other Specified or Unspecified Neurodevelopmental Disorder)',
+        rows: [
+          ['التصنيف العام', 'اضطرابات عصبية نمائية.'],
+          ['', 'يستخدم تصنيف DSM عندما لا تنطبق صورة اضطراب محددة، أو لا تنطبق بالكامل، مع وجود أعراض تستدعي تدخلًا.'],
+          ['المجالات التشخيصية الرئيسية', 'أعراض عصبية نمائية متناثرة، أثرها على الأداء اليومي، سبب عدم انطباق تصنيف محدد.'],
+          ['ملاحظات عامة', 'وجود هذا القسم لا يعني أن الحالة تنطبق عليه، الأخصائي وحده يحدد.']
+        ] }
+    ],
+    foot: 'هذا القسم مرجع معلوماتي فقط، ولا يمثل تشخيصًا، ولا يغني عن التقييم المهني، ولا يُبنى عليه أي قرار داخل البرنامج.'
+  }
+};
+function csDescRefHTML(k) {
+  const r = CS_DESC_REF[k];
+  if (!r) return '';
+  return '<div class="cs-ref">' +
+    r.sections.map(sec =>
+      '<div class="cs-ref-sec"><div class="cs-ref-t">' + esc(sec.h) + '</div>' +
+      sec.rows.map(row =>
+        '<div class="cs-ref-r">' + (row[0] ? '<b>' + esc(row[0]) + ':</b> ' : '') + esc(row[1]) + '</div>'
+      ).join('') + '</div>'
+    ).join('') +
+    '<div class="cs-ref-foot">' + esc(r.foot) + '</div>' +
+  '</div>';
+}
 const CS_TYPE_FIELDS = {
   asd: [], comm: [], langdelay: [], intellectual: [], down: [], cp: [], hearing: [], visual: [],
   motor: [], behavioral: [], dev: [], adaptive: [], social: [], gifted: [], sld: [], adhd: [],
-  multiple: [], functional: []
+  multiple: []
 };
 const CS_SOURCED = { comm: true, asd: true, langdelay: true, sld: true, adhd: true, intellectual: true, down: true, cp: true, hearing: true, visual: true, motor: true, multiple: true, behavioral: true, dev: true, adaptive: true, social: true, gifted: true };
 /* مصدر: فيديو واتساب (١٦ ثانية) وصله من جابر — بنود نوع «اضطرابات التواصل» فقط */
@@ -5725,7 +5768,9 @@ VIEWS['cs-new'] = function (r) {
             '<span class="cs-type-check">' + (on ? '✓' : '') + '</span></div>' +
           (d ? '<div class="cs-type-desc">' + esc(d) + '</div>'
              : '<div class="cs-type-desc need">الوصف محتاج المصدر</div>') +
-          (CS_DESC_NOTE[t.k] ? '<div class="sm dim" style="margin-top:4px">' + esc(CS_DESC_NOTE[t.k]) + '</div>' : '') +
+          (CS_DESC_NOTE[t.k] ? '<div class="sm dim" style="margin-top:4px">' + esc(CS_DESC_NOTE[t.k]) +
+             (CS_DESC_REF[t.k] ? ' <span style="color:#b45309;font-weight:700">· ' + esc(CS_DESC_REF[t.k].flag) + '</span>' : '') + '</div>' : '') +
+          csDescRefHTML(t.k) +
           '<div class="cs-type-meta">' +
             (CS_PLAN[t.k]
               ? '<span class="cs-plan">الخطة: ' + num(CS_PLAN[t.k][0]) + ' مجالات · ' + num(CS_PLAN[t.k][1]) + ' بندًا</span>'
