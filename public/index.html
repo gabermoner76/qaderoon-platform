@@ -7867,41 +7867,191 @@ function plMerge(patientId) {
   return { srcs: srcs, goals: goals };
 }
 
+/* ---------- الخطة الفردية: دراسة الحالة أساس + المقاييس تضيف عليها ---------- */
+function plPara(x) { return (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">—</span>'; }
+
+/* أهداف دراسة الحالة: بند-ببند بنص البند بحروفه (من csAnalyze) + بلوكات الدعم المربوطة بالمجال */
+function plCaseGoals(cs) {
+  const an = csAnalyze(cs);
+  return an.goals.map(g => ({
+    text: g.text, domain: g.domainName, pos: g.pos, kind: g.kind,
+    priority: g.priority, tone: g.priorityTone, itemId: g.itemId,
+    due: (cs.goalDue || {})[g.itemId] || '',
+    blocks: plMapFor('casestudy', g.domainName) || []
+  }));
+}
+
+/* كل الخطة: دراسة الحالة أساس، وبعدها أهداف المقاييس اللي مش مغطّاة */
+function plBuild(patientId) {
+  const thresh = plThreshold();
+  const studies = (db.caseStudies || []).filter(r => r.patientId === patientId).map(cs => {
+    const an = csAnalyze(cs);
+    return { cs: cs, an: an, type: csTypeName(cs.studyKey), goals: plCaseGoals(cs) };
+  });
+
+  const baseBlocks = {};
+  studies.forEach(st => st.goals.forEach(g => (g.blocks || []).forEach(b => { baseBlocks[plNorm(b)] = 1; })));
+
+  const measures = [];
+  const pushMeasure = (label, date, kind, head, items) => {
+    const added = [], covered = [];
+    (items || []).forEach(it => {
+      const rec = { block: it.block, weakness: it.weakness, detail: it.detail, text: it.text || '' };
+      if (baseBlocks[plNorm(it.block)]) covered.push(rec); else added.push(rec);
+    });
+    added.sort((a, b) => b.weakness - a.weakness);
+    measures.push({ label: label, date: date, kind: kind, head: head, added: added, covered: covered });
+  };
+
+  (db.evaluations || []).filter(e => e.patientId === patientId && (e.scaleId === 'scale-cars2' || e.scaleId === 'scale-gars3')).forEach(e => {
+    const sc = scaleOf(e.scaleId);
+    if (!sc) return;
+    const isCars = e.scaleId === 'scale-cars2';
+    const interp = interpretAny(e, sc);
+    const cut = isCars ? 2 : 1;
+    const items = [];
+    (sc.items || []).forEach((it, i) => {
+      const sc0 = Number(e.scores[i]) || 0;
+      if (!(sc0 >= cut)) return;
+      const m = plPlanFor(it.t);
+      if (!m || !m.key) return;
+      const max = Math.max.apply(null, it.opts.map(o => o.s)) || 4;
+      items.push({ block: m.key, weakness: Math.round(sc0 / max * 100), text: it.t,
+        detail: it.t + ' — الدرجة ' + sc0 + ' من ' + max });
+    });
+    pushMeasure(isCars ? 'CARS-2' : 'GARS-3', e.testDate, 'scale',
+      num(evalTotal(e)) + (interp ? ' · ' + interp.label : ''), items);
+  });
+
+  (db.ablls || []).filter(r => r.patientId === patientId).forEach(rec => {
+    if (!AB) return;
+    const rows = plAbRows(rec);
+    const items = [];
+    rows.forEach(r => {
+      if (r.pct >= thresh) return;
+      plMapFor('ablls', r.code).forEach(block => items.push({ block: block, weakness: 100 - r.pct, text: r.label,
+        detail: r.label + ' — ' + r.score + ' من ' + r.max + ' (' + r.pct + '٪)' }));
+    });
+    pushMeasure('ABLLS-R', rec.date, 'ablls', rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items);
+  });
+
+  (db.portage || []).filter(r => r.patientId === patientId).forEach(rec => {
+    if (!PT) return;
+    const rows = plPtRows(rec);
+    const items = [];
+    rows.forEach(r => {
+      if (r.pct >= thresh) return;
+      plMapFor('portage', r.code).forEach(block => items.push({ block: block, weakness: 100 - r.pct, text: r.label,
+        detail: r.label + ' — ' + r.score + ' من ' + r.max + ' (' + r.pct + '٪)' }));
+    });
+    pushMeasure('بورتج', rec.date, 'portage', 'فئة ' + (rec.ageGroup || '—') + ' · ' + rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items);
+  });
+
+  const studyGoals = [];
+  studies.forEach(st => st.goals.forEach(g => studyGoals.push(g)));
+  const addedGoals = [];
+  measures.forEach(m => m.added.forEach(g => addedGoals.push(g)));
+  const coveredCount = measures.reduce((a, m) => a + m.covered.length, 0);
+  const baseRated = studies.reduce((a, st) => a + st.an.rated, 0);
+  const baseTotal = studies.reduce((a, st) => a + st.an.total, 0);
+  const baseGaps = studies.reduce((a, st) => a + st.an.gaps, 0);
+  const basePresent = studies.reduce((a, st) => a + st.an.present, 0);
+
+  return { thresh: thresh, studies: studies, measures: measures, studyGoals: studyGoals,
+    addedGoals: addedGoals, coveredCount: coveredCount,
+    baseRated: baseRated, baseTotal: baseTotal, baseGaps: baseGaps, basePresent: basePresent,
+    hasBase: studies.length > 0, hasAny: studies.length > 0 || measures.some(m => m.added.length) };
+}
+
+/* حقول الدعم لبلوك (جلسة/بيت/أدوات/توصية) */
+function plSupportHTML(block) {
+  const pd = (PL && PL.plan[block]) || null;
+  if (!pd) return '<div class="sm dim" style="margin-top:5px">مفيش بلوك دعم مربوط بالمجال ده في محتوى الخطة.</div>';
+  return '<div class="sm" style="margin-top:6px;line-height:1.8;border-inline-start:3px solid var(--line);padding-inline-start:8px">' +
+    '<div><b>الهدف من بلوك «' + esc(block) + '»:</b> ' + plPara(pd.goal) + '</div>' +
+    '<div><b>الجلسة:</b> ' + plPara(pd.session) + '</div>' +
+    '<div><b>البيت:</b> ' + plPara(pd.home) + '</div>' +
+    '<div><b>الأدوات:</b> ' + plPara(pd.tools) + '</div>' +
+    '<div><b>التوصية:</b> ' + plPara(pd.recommendation) + '</div>' +
+  '</div>';
+}
+
 function plUnifiedHTML(patientId) {
   const st = db.settings || {};
   const p = patientOf(patientId);
-  const thresh = plThreshold();
-  const m = plMerge(patientId);
-  const para = x => (x || '').trim() ? esc(x).replace(/\n/g, '<br>') : '<span class="dim">—</span>';
-  const srcRows = m.srcs.filter(s => (s.items || []).length || s.head);
-  return '<div class="rep">' +
+  const b = plBuild(patientId);
+  if (!b.hasAny) {
+    return '<div class="rep"><div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div></div>' +
+      '<h2>الخطة الفردية — ' + esc(p ? p.name : '—') + '</h2>' +
+      '<p class="dim">مفيش دراسة حالة ولا تقييم للمستفيد ده لسه — الخطة بتتبني من دراسة الحالة كأساس، وبعدها أي مقياس يتعمل بيضيف أهدافًا عليها.</p></div>';
+  }
+
+  let h = '<div class="rep">' +
     '<div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
     '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
     '<h2>الخطة الفردية — ' + esc(p ? p.name : '—') + '</h2>' +
     '<table class="rep-kv">' +
       '<tr><th>المستفيد</th><td>' + esc(p ? p.name : '—') + '</td><th>تاريخ الخطة</th><td>' + fmtDateShort(todayStr()) + '</td></tr>' +
-      '<tr><th>عدد المصادر</th><td>' + m.srcs.length + '</td><th>حد الاعتبار</th><td>أقل من ' + thresh + '٪ (ABLLS/بورتج) · أقل من ' + thresh + '٪ (دراسة الحالة)</td></tr>' +
+      '<tr><th>أهداف دراسة الحالة</th><td>' + b.studyGoals.filter(g => g.kind !== 'unknown').length + '</td><th>أهداف أضافتها المقاييس</th><td>' + b.addedGoals.length + '</td></tr>' +
     '</table>' +
-    '<h3>مصادر الخطة</h3>' +
-    (srcRows.length ? '<table class="rep-kv"><tr><th>المصدر</th><th>التاريخ</th><th>النتيجة</th><th>أهداف</th></tr>' +
-      srcRows.map(s => '<tr><td>' + esc(s.label) + '</td><td>' + fmtDateShort(s.date) + '</td><td>' + esc(s.head || '—') + '</td><td>' + (s.items || []).length + '</td></tr>').join('') +
-      '</table>'
-      : '<p class="dim">مفيش تقييمات مسجّلة للمستفيد ده.</p>') +
-    '<h3>الأهداف (من الأضعف للأقوى)</h3>' +
-    (m.goals.length ? m.goals.map((g, ix) => {
-      const pd = (PL.plan[g.block] || {});
-      return '<div style="border-top:1px solid #ccc;padding:8px 0">' +
-        '<div style="font-weight:bold">' + (ix + 1) + '. ' + esc(g.block) + ' <span class="dim">— ' + g.weakness + '٪ احتياج</span></div>' +
-        '<div class="dim" style="font-size:11px">المصدر: ' + esc(g.sources.map(s => s.src + ' (' + s.detail + ')').join(' · ')) + '</div>' +
-        '<div>الهدف: ' + para(pd.goal) + '</div>' +
-        '<div>الجلسة: ' + para(pd.session) + '</div>' +
-        '<div>البيت: ' + para(pd.home) + '</div>' +
-        '<div>الأدوات: ' + para(pd.tools) + '</div>' +
-        '<div>التوصية: ' + para(pd.recommendation) + '</div>' +
-      '</div>';
-    }).join('') : '<p class="dim">مفيش أهداف — كل النتائج فوق حد الاعتبار.</p>') +
-    '<div class="rep-foot">خطة موحّدة مولّدة من كل تقييمات المستفيد على المنصة (CARS-2 / GARS-3 / ABLLS-R / بورتج / دراسة الحالة) · ' + fmtDate(todayStr()) + '</div>' +
-  '</div>';
+    '<p style="margin:6px 0 0">أساس الخطة: ' + (b.hasBase ? esc(b.studies.map(x => x.type).join(' · ')) : '<span class="dim">مفيش دراسة حالة للمستفيد</span>') +
+      ' <span class="dim">· حد الاعتبار أقل من ' + b.thresh + '٪</span></p>';
+
+  /* ١. أساس الخطة */
+  h += '<h3>١. أساس الخطة — دراسة الحالة</h3>';
+  if (b.hasBase) {
+    h += b.studies.map(x => '<div style="border-top:1px solid #ccc;padding:7px 0">' +
+      '<div style="font-weight:bold">' + esc(x.type) + '</div>' +
+      '<div class="dim" style="font-size:11px;line-height:1.8">التاريخ: ' + fmtDateShort(x.cs.date) +
+        ' · الرصد: ' + x.an.rated + ' من ' + x.an.total + ' (' + x.an.coverage + '٪)' +
+        ' · الفجوات: ' + x.an.gaps + ' · نقاط القوة: ' + x.an.present +
+        ' · أهداف: ' + x.goals.filter(g => g.kind !== 'unknown').length + '</div>' +
+      '</div>').join('');
+  } else {
+    h += '<p class="dim">مفيش دراسة حالة للمستفيد — الأهداف اللي تحت كلها من المقاييس. أول ما تتعمل دراسة حالة، هي اللي تبقى أساس الخطة.</p>';
+  }
+
+  /* ٢. أهداف دراسة الحالة */
+  const skill = b.studyGoals.filter(g => g.kind !== 'unknown');
+  const obs = b.studyGoals.filter(g => g.kind === 'unknown');
+  h += '<h3>٢. أهداف دراسة الحالة (' + skill.length + ')</h3>';
+  if (skill.length) {
+    h += skill.map((g, i) => '<div style="border-top:1px solid #ccc;padding:7px 0">' +
+      '<div style="font-weight:bold">' + (i + 1) + '. ' + esc(g.text) + '</div>' +
+      '<div class="dim" style="font-size:11px">' + esc(g.domain) + ' · بند ' + g.pos + ' · ' + (g.kind === 'absent' ? 'اكتساب مهارة' : 'تدعيم مهارة') + ' · ' + esc(g.priority) + ' · المدة: ' + (g.due ? esc(g.due) : '—') + '</div>' +
+      (g.blocks.length ? plSupportHTML(g.blocks[0]) : '<div class="sm dim" style="margin-top:5px">مفيش بلوك دعم مربوط بالمجال ده.</div>') +
+      '</div>').join('');
+  } else {
+    h += '<p class="dim">مفيش أهداف مهارية من دراسة الحالة (كل المرصود «موجود» أو مفيش رصد).</p>';
+  }
+  if (obs.length) {
+    h += '<div class="sm dim" style="margin-top:6px">' + obs.length + ' بندًا «غير معروف» محتاج رصد — مش أهداف مهارة: ' + obs.slice(0, 8).map(g => esc(g.text)).join(' · ') + (obs.length > 8 ? ' …' : '') + '</div>';
+  }
+
+  /* ٣. أهداف أضافتها المقاييس */
+  h += '<h3>٣. أهداف أضافتها المقاييس (' + b.addedGoals.length + ')</h3>';
+  const withAdded = b.measures.filter(m => m.added.length);
+  if (withAdded.length) {
+    withAdded.forEach(m => {
+      h += '<div style="margin-top:8px;font-weight:bold">' + esc(m.label) + ' <span class="dim" style="font-weight:normal">— ' + esc(m.head || '') + (m.date ? ' · ' + fmtDateShort(m.date) : '') + ' · ' + m.added.length + ' هدف مضاف</span></div>';
+      m.added.forEach(g => {
+        h += '<div style="border-top:1px solid #ccc;padding:7px 0">' +
+          '<div style="font-weight:bold">' + esc(g.block) + ' <span class="dim" style="font-weight:normal">— ' + g.weakness + '٪ احتياج · ' + esc(g.detail) + '</span></div>' +
+          plSupportHTML(g.block) +
+          '</div>';
+      });
+    });
+  } else {
+    h += '<p class="dim">مفيش أهداف مضافة — يا إما مفيش مقاييس للمستفيد، يا إما كل اللي طلع منها مغطّى بأهداف دراسة الحالة.</p>';
+  }
+
+  if (b.coveredCount) {
+    h += '<div class="sm dim" style="margin-top:8px">' + b.coveredCount + ' هدفًا من المقاييس مغطّى أصلًا بأهداف دراسة الحالة، فمتكررش في الخطة.</div>';
+  }
+
+  h += '<div class="rep-foot">أساس الخطة: دراسة الحالة · مقاييس مضافة: ' + (b.measures.length ? esc(b.measures.map(m => m.label).join(' · ')) : 'مفيش') +
+    ' · تم استخراج التقرير من نظام ' + esc(st.name) + ' — ' + fmtDate(todayStr()) + '</div></div>';
+  return h;
 }
 
 function plPatients() {
@@ -7942,11 +8092,13 @@ VIEWS.plan = function (r) {
     (ps.length ? '<div class="list">' + ps.map(x => {
       const p = patientOf(x.id);
       const kinds = Object.keys(x.kinds);
-      const m = (AB && PT) ? plMerge(x.id) : { goals: [] };
+      const bp = plBuild(x.id);
+      const nG = bp.studyGoals.filter(g => g.kind !== 'unknown').length + bp.addedGoals.length;
       return '<button class="item" data-act="go" data-h="#/plan/' + x.id + '">' +
-        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (m.goals.length || '—') + '</div>' +
+        '<div class="av" style="background:var(--info-bg);color:var(--brand)">' + (nG || '—') + '</div>' +
         '<div class="item-main"><div class="item-t">' + esc(p ? p.name : '—') + '</div>' +
-          '<div class="item-s"><span>' + esc(kinds.join(' · ')) + '</span></div></div>' +
+          '<div class="item-s"><span>' + esc(kinds.join(' · ')) + '</span></div>' +
+          '<div class="item-s"><span>دراسة الحالة: ' + bp.studyGoals.filter(g => g.kind !== 'unknown').length + ' · المقاييس: ' + bp.addedGoals.length + '</span></div></div>' +
         '<div class="item-end"><span class="chip">أهداف</span></div></button>';
     }).join('') + '</div>'
       : emptyHTML('chart', 'مفيش تقييمات مسجّلة', 'ابدأ تقييم أو دراسة حالة من الأقسام، والخطة هتتولد لوحدها')) +
