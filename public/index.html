@@ -2344,11 +2344,15 @@ VIEWS.eval = function (r) {
       '<div class="kv"><div class="kv-k">تاريخ التقرير</div><div class="kv-v">' + fmtDateShort(e.reportDate || e.testDate) + '</div></div>' +
     '</div>' +
     '<div class="card" style="text-align:center">' +
-      '<div class="sm dim">' + (g3v ? 'معامل التوحد' : cnv ? 'تصنيف المؤشر العام (K)' : 'الدرجة الكلية') + '</div>' +
-      (cnv
-        ? '<div style="font-size:26px;font-weight:800;line-height:1.25">' + esc(cnv.label) + '</div>'
-        : '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(g3v && g3v.index != null ? g3v.index : total) + '</div>') +
-      '<div class="sm dim">' + (g3v ? 'الدرجة الخام ' + num(total) + ' من ' + num(scaleMax(s)) : cnv ? 'من جدول مبين درجات الاختبار' : 'من ' + num(scaleMax(s))) + '</div>' +
+      (s && s.custom === 'connersraw'
+        ? '<div class="sm dim">المجالات المسجّلة</div>' +
+          '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num((e.scores||[]).filter(v => v != null && v !== '').length) + '</div>' +
+          '<div class="sm dim">من ' + num((s.items||[]).length) + ' مجالًا — كونرز مفيهوش درجة كلية، كل مجال ليه T وتصنيف</div>'
+        : '<div class="sm dim">' + (g3v ? 'معامل التوحد' : cnv ? 'تصنيف المؤشر العام (K)' : 'الدرجة الكلية') + '</div>' +
+          (cnv
+            ? '<div style="font-size:26px;font-weight:800;line-height:1.25">' + esc(cnv.label) + '</div>'
+            : '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(g3v && g3v.index != null ? g3v.index : total) + '</div>') +
+          '<div class="sm dim">' + (g3v ? 'الدرجة الخام ' + num(total) + ' من ' + num(scaleMax(s)) : cnv ? 'من جدول مبين درجات الاختبار' : 'من ' + num(scaleMax(s))) + '</div>') +
       (interp ? '<div class="mt12"><span class="chip ' + toneChip(interp.tone) + '" style="font-size:13px;padding:5px 14px">' + esc(interp.label) + '</span></div>' +
         '<div class="sm mt8" style="color:' + toneColor(interp.tone) + ';font-weight:600">' + esc(interp.note || '') + '</div>' : '') +
     '</div>' +
@@ -8474,7 +8478,7 @@ function cnpRowsHTML(g) {
   if (!g || !g.rows) return '';
   const tabs = (CNP && CNP.t_tables) ? CNP.t_tables : [];
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات الـ١٤ (A–N)</div>' +
-    '<div class="sm dim" style="margin-bottom:10px">توزيع البنود على المجالات محتاج المصدر، فكل مجال واقف على «محتاج المصدر» لحد ما مفتاح التصحيح يوصل.</div>' +
+    '<div class="sm dim" style="margin-bottom:10px">الدرجة الخام لكل مجال بتتحوّل لـ T حسب النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار». توزيع الـ٨٠ بند على المجالات لسه محتاج تأكيد المصدر، فالمجالات بتتسجل من صحيفة الرصد.</div>' +
     '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' +
     g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
       '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
