@@ -2178,6 +2178,7 @@ VIEWS.evalform = function (r) {
   if (!e) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
   const s = scaleOf(e.scaleId);
   if (!s) return emptyHTML('chart', 'المقياس غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/scales">رجوع</button>');
+  if (s.custom === 'connersraw' && typeof cnpRawForm === 'function') return cnpRawForm(e, s);
   const total = evalTotal(e), answered = evalAnswered(e);
   const interp = answered === s.items.length ? interpretAny(e, s) : null;
   return '<div class="card">' +
@@ -2338,7 +2339,7 @@ VIEWS.eval = function (r) {
 /* ---- report builders ---- */
 function evalReportHTML(e) {
   const s = scaleOf(e.scaleId), p = patientOf(e.patientId);
-  if (s && s.custom === 'connersprs' && typeof cnpReportHTML === 'function') return cnpReportHTML(e, s, p);
+  if (s && (s.custom === 'connersprs' || s.custom === 'connersraw') && typeof cnpReportHTML === 'function') return cnpReportHTML(e, s, p);
   const total = evalTotal(e), interp = interpretAny(e, s), age = ageFrom(e.birthDate || (p && p.birth));
   const st = db.settings;
   return '<div class="rep">' +
@@ -6033,6 +6034,7 @@ function cnTone(ix, band) {
 function ensureConnersScale() {
   if (!CN || !db.scales) return;
   ensureConners13Scale();
+  if (typeof ensureConnersRawScale === 'function') ensureConnersRawScale();
   const existing = db.scales.find(s => s.id === 'scale-conners');
   if (existing) {
     /* ترحيل: شيل ترقيم مكرر من نصوص البنود لو اتخزن قبل كده */
@@ -6197,7 +6199,7 @@ let CNP = null, CNP_WAIT = false;
 function cnpLoad() {
   if (CNP || CNP_WAIT) return CNP;
   CNP_WAIT = true;
-  fetch('/conners-cprs.json').then(r => r.json()).then(d => { CNP = d; CNP_WAIT = false; ensureConnersPrsScale(); render(); })
+  fetch('/conners-cprs.json').then(r => r.json()).then(d => { CNP = d; CNP_WAIT = false; ensureConnersPrsScale(); if (typeof ensureConnersRawScale === 'function') ensureConnersRawScale(); render(); })
     .catch(() => { CNP_WAIT = false; });
   return null;
 }
@@ -6220,7 +6222,15 @@ function ensureConnersPrsScale() {
   saveDB(true);
 }
 function cnpInterpret(e, s) {
-  if (!CNP || !s || s.custom !== 'connersprs') return null;
+  if (!CNP || !s) return null;
+  if (s.custom === 'connersraw') {
+    const rows = cnpDomainRows(e);
+    const filled = rows.filter(r => r.raw != null);
+    if (!filled.length) return null;
+    const out = rows.map(r => ({ code: r.code, name: r.name, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
+    return { label: 'تقرير كونرز', tone: 'ok', rows: out, index: null, note: 'التحويل والتصنيف محسوبين من جداول الملف حسب النوع والسن. درجة T لكل مجال في عمود «درجة T».' };
+  }
+  if (s.custom !== 'connersprs') return null;
   const answered = (e.scores || []).filter(x => x != null && x !== '').length;
   if (!answered) return null;
   const total = (e.scores || []).reduce((a, x) => a + (x == null || x === '' ? 0 : Number(x)), 0);
@@ -6229,6 +6239,7 @@ function cnpInterpret(e, s) {
     note: 'الدرجة الخام الكلية ' + total + ' من ' + (s.items.length * 3) + '. درجة كل مجال محتاجة مفتاح التصحيح (توزيع البنود الـ٨٠ على A–N) اللي مش في الملف، فمش بتتحسب.' };
 }
 function cnpRowsHTML(g) {
+  if (g && g.rows && typeof scaleOf === 'function' && CNP && CNP.domains && g.rows.length && g.rows[0].band && g.rows[0].band !== '—') { /* connersraw handled by cnpRawRowsHTML */ }
   if (!g || !g.rows) return '';
   const tabs = (CNP && CNP.t_tables) ? CNP.t_tables : [];
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات الـ١٤ (A–N)</div>' +
@@ -6281,6 +6292,7 @@ function cnpAgeStr(birth, test) {
   return a.y + ' سنة و ' + a.m + ' شهر و ' + a.d + ' يوم';
 }
 function cnpScores(e, s) {
+  if (s && s.custom === 'connersraw') { const raw = {}; ((CNP && CNP.domains) || []).forEach((d, i) => { const v = e.scores ? e.scores[i] : null; raw[d.c] = (v == null || v === '') ? null : Number(v); }); return { raw: raw, missing: 0 }; }
   const map = CNP && CNP.item_domain;
   if (!map) return null;
   const raw = {};
@@ -6307,7 +6319,7 @@ function cnpReportHTML(e, s, p) {
     if (sc && tbl) {
       raw = sc.raw[d.c];
       const r = cnpTFor(tbl, d.c, raw);
-      if (r) { T = r.T; const b = cnp.bandForT ? cnp.bandForT(T) : null; band = b ? b.l : null; }
+      if (r) { T = r.T; const b = cnpBandByLabel2(T); band = b ? b.l : null; }
     }
     rows.push({ code: d.disp || d.c, name: d.n, raw: raw, T: T, band: band });
   });
@@ -6350,6 +6362,99 @@ function cnpBandTone2(label) {
   if (b.min >= 66) return 'bad';
   if (b.min >= 56) return 'warn';
   return 'ok';
+}
+
+/* ---- كونرز: إدخال الدرجات الخام من صحيفة الرصد ---- */
+function ensureConnersRawScale() {
+  if (!CNP || !db.scales) return;
+  const doms = CNP.domains || [];
+  const items = doms.map(d => ({ t: (d.disp || d.c) + ' — ' + d.n, code: d.c, raw: true, opts: [{ l: '—', s: 0 }] }));
+  const cur = db.scales.find(s => s.id === 'scale-connersraw');
+  if (cur) { if (cur.items.length !== items.length) { cur.items = items; saveDB(true); } return; }
+  db.scales.push({
+    id: 'scale-connersraw',
+    name: 'كونرز — إدخال الدرجات الخام (١٤ مجالًا)',
+    nameEn: 'CPRS-R:L',
+    desc: 'إدخال الدرجة الخام لكل مجال من صحيفة رصد الدرجات الورقية. المنصة تختار جدول التحويل حسب النوع والسن، تحسب درجة T، تصنّف من الشرائط التسعة، وتطلّع التقرير بالشكل المعتمد.',
+    custom: 'connersraw',
+    items: items,
+    ranges: [{ min: 0, max: 200, label: 'الدرجات الخام تُدخل يدويًا', tone: 'muted', note: '' }],
+    builtin: true,
+    note: 'المصدر: ملف كونرز — جداول التحويل ٧–١٦ وجدول التصنيفات. مش محتاج مفتاح البند←المجال.'
+  });
+  saveDB(true);
+}
+function cnpSexOf(e, p) {
+  const g = (e && e.meta && e.meta.sex) || (p && p.gender) || '';
+  return (g === 'أنثى' || g === 'female' || g === 'انثى') ? 'female' : 'male';
+}
+function cnpRawForm(e, s) {
+  const p = patientOf(e.patientId);
+  const m = e.meta || (e.meta = {});
+  const sex = m.sex || (p && p.gender) || 'ذكر';
+  const rows = (CNP.domains || []).map((d, i) => {
+    const v = e.scores[i];
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)">' +
+      '<div style="flex:1;font-size:12.5px">' + esc((d.disp || d.c) + ' — ' + d.n) + '</div>' +
+      '<input class="inp" id="cnpraw-' + d.c + '" type="number" inputmode="numeric" min="0" max="80" step="1" value="' + (v == null ? '' : v) + '" style="width:74px;text-align:center;flex:0 0 74px">' +
+      '</div>';
+  }).join('');
+  return '<div class="card">' +
+      '<div style="font-weight:800;font-size:15px">إدخال الدرجات الخام — كونرز</div>' +
+      '<div class="sm dim">' + esc(patientName(e.patientId)) + ' · فحص ' + fmtDateShort(e.testDate) + '</div>' +
+      '<div class="sm mt8">اكتب الدرجة الخام لكل مجال زي ما هي في صحيفة الرصد. التحويل والتصنيف بيحصلوا أوتوماتيك حسب النوع والسن.</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="field"><label>تاريخ الميلاد</label><input class="inp" id="cnpbirth" type="date" value="' + esc(e.birthDate || (p && p.birth) || '') + '"></div>' +
+      '<div class="field"><label>تاريخ الاختبار</label><input class="inp" id="cnptest" type="date" value="' + esc(e.testDate || '') + '"></div>' +
+      '<div class="field"><label>النوع</label><select class="inp" id="cnpsex"><option' + (sex === 'أنثى' ? ' selected' : '') + '>أنثى</option><option' + (sex !== 'أنثى' ? ' selected' : '') + '>ذكر</option></select></div>' +
+      '<div class="field"><label>الصف</label><input class="inp" id="cnpgrade" type="text" value="' + esc(m.grade || '') + '" placeholder="مثال: الأول الابتدائي"></div>' +
+      '<div class="field"><label>القائم بالاختبار</label><input class="inp" id="cnpexam" type="text" value="' + esc(e.examiner || '') + '"></div>' +
+    '</div>' +
+    '<div class="card"><div class="sec-title" style="margin-bottom:4px">الدرجات الخام (A–N)</div>' + rows + '</div>' +
+    '<div class="card"><div class="btn-row">' +
+      '<button class="btn btn-primary" data-act="cnpSaveRaw" data-id="' + e.id + '">حفظ وعرض التقرير</button>' +
+      '<button class="btn btn-ghost" data-act="go" data-h="#/eval/' + e.id + '">عرض</button>' +
+    '</div></div>';
+}
+onAct('cnpSaveRaw', el => {
+  const e = byId(db.evaluations, el.dataset.id);
+  if (!e) return;
+  const s = scaleOf(e.scaleId);
+  const vals = (CNP.domains || []).map(d => {
+    const inp = document.getElementById('cnpraw-' + d.c);
+    const v = inp && inp.value !== '' ? Number(inp.value) : null;
+    return (v == null || isNaN(v)) ? null : v;
+  });
+  e.scores = vals;
+  e.meta = e.meta || {};
+  e.meta.sex = (document.getElementById('cnpsex') || {}).value || 'ذكر';
+  e.meta.grade = (document.getElementById('cnpgrade') || {}).value || '';
+  e.birthDate = (document.getElementById('cnpbirth') || {}).value || e.birthDate || '';
+  e.testDate = (document.getElementById('cnptest') || {}).value || e.testDate || '';
+  e.examiner = (document.getElementById('cnpexam') || {}).value || e.examiner || '';
+  e.updatedAt = nowISO();
+  saveDB(true);
+  go('#/eval/' + e.id);
+});
+function cnpDomainRows(e) {
+  const p = patientOf(e.patientId);
+  const sex = cnpSexOf(e, p);
+  const ageP = cnpAgeParts(e.birthDate || (p && p.birth), e.testDate);
+  const tbl = ageP ? cnpTableFor(sex, ageP.y) : null;
+  return ((CNP && CNP.domains) || []).map((d, i) => {
+    const raw = e.scores ? e.scores[i] : null;
+    let T = null, band = null;
+    if (tbl && raw != null && raw !== '') {
+      const r = cnpTFor(tbl, d.c, Number(raw));
+      if (r) { T = r.T; const b = cnpBandByLabel2(T); band = b ? b.l : null; }
+    }
+    return { code: d.disp || d.c, name: d.n, raw: (raw === '' ? null : raw), T: T, band: band, tbl: !!tbl, age: ageP };
+  });
+}
+function cnpBandByLabel2(T) {
+  const bs = (CNP && CNP.bands) || [];
+  return bs.find(b => (b.min == null || T >= b.min) && (b.max == null || T <= b.max)) || null;
 }
 
 
