@@ -7505,6 +7505,22 @@ const AH_CSS =
   '.ah-legend{padding:8px 12px;font-size:12px;color:#5b6b68;border-bottom:1px solid #eef3f1;text-align:center;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}' +
   '.ah-legend .lg{background:#f4f8f7;border:1px solid #e0e8e6;border-radius:999px;padding:3px 10px;white-space:nowrap}' +
   '.ah-item{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid #f1f5f4}' +
+  '.ah-prog{padding:10px 12px;border-bottom:1px solid #eef3f1;display:flex;align-items:center;gap:10px;font-size:12px;color:#5b6b68}' +
+  '.ah-prog-bar{flex:1;height:8px;background:#eef3f1;border-radius:99px;overflow:hidden}' +
+  '.ah-prog-bar i{display:block;height:100%;background:#0d6b5f}' +
+  '.ah-card{margin:10px 12px;border-radius:14px;background:#f4f2ff;border:1px solid #e6e2fb;overflow:hidden}' +
+  '.ah-card.missing{background:#fff5f5;border-color:#f6d6d6}' +
+  '.ah-card-h{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer}' +
+  '.ah-chev{color:#6b5ce7;font-size:11px}' +
+  '.ah-card-t{flex:1;font-weight:700;font-size:14px;color:#241f5e}' +
+  '.ah-badge{background:#241f5e;color:#fff;border-radius:99px;min-width:22px;text-align:center;font-size:12px;padding:2px 6px}' +
+  '.ah-card-s{padding:0 14px 12px;font-size:12px;color:#6b7280}' +
+  '.ah-card-b{display:flex;align-items:center;gap:10px;padding:0 14px 14px}' +
+  '.ah-hint{font-size:11px;color:#6b7280}' +
+  '.ah-finish{width:100%;background:#2f6bff;color:#fff;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}' +
+  '.ah-bottom{display:flex;justify-content:space-between;padding:0 12px 12px}' +
+  '.ah-next{background:#2f6bff;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:13.5px;cursor:pointer;font-family:inherit}' +
+  '.ah-prev{background:#eef0f4;color:#4b5563;border:0;border-radius:10px;padding:10px 18px;font-size:13.5px;cursor:pointer;font-family:inherit}' +
   '.ah-item.missing{background:#fff5f5}' +
   '.ah-code{font-weight:700;min-width:46px;color:#0d6b5f;font-size:13px}' +
   '.ah-txt{flex:1;font-size:13.5px;line-height:1.5}' +
@@ -7588,17 +7604,29 @@ VIEWS['ah-form'] = function (r) {
     const slots = ahSlots(sec);
     const sc = ahSectionScore(rec, sec);
     const q = (rec.q || '').trim();
+    const started = slots.filter(s => rec.scores[s.code] != null).length;
     const rows = slots.filter(s => !q || (s.t && s.t.indexOf(q) >= 0) || s.code.indexOf(q) >= 0).map(s => {
       const v = rec.scores[s.code];
+      const open = !!(rec.open && rec.open[s.code]);
       const opts = [0, 1, 2].map(n => '<option value="' + n + '"' + (String(v) === String(n) ? ' selected' : '') + '>' + n + '</option>').join('');
-      return '<div class="ah-item' + (s.t ? '' : ' missing') + '">' +
-        '<span class="ah-code">(' + s.code + ')</span>' +
-        '<span class="ah-txt">' + (s.t ? esc(s.t) : '<i class="need">محتاج المصدر — البند مش مقروء من الفيديو</i>') + '</span>' +
-        '<select class="ah-sel" data-ahs="' + s.code + '"' + (s.t ? '' : ' disabled') + '><option value="">—</option>' + opts + '</select></div>';
+      return '<div class="ah-card' + (open ? ' open' : '') + (s.t ? '' : ' missing') + '">' +
+        '<div class="ah-card-h" data-act="ahToggle" data-code="' + s.code + '">' +
+          '<span class="ah-chev">' + (open ? '▲' : '▼') + '</span>' +
+          '<span class="ah-card-t">' + (s.t ? esc(s.t) : 'البند ' + s.code) + '</span>' +
+          (v != null ? '<span class="ah-badge">' + v + '</span>' : '') +
+        '</div>' +
+        '<div class="ah-card-s">' + (s.t ? ('(' + s.code + ')') : '<i class="need">محتاج المصدر — البند مش مقروء من الفيديو</i>') + '</div>' +
+        (open ? '<div class="ah-card-b"><select class="ah-sel" data-ahs="' + s.code + '"' + (s.t ? '' : ' disabled') + '><option value="">—</option>' + opts + '</select>' +
+          '<span class="ah-hint">' + esc(D.scoring.legend) + '</span></div>' : '') +
+      '</div>';
     }).join('');
+    const pctStart = slots.length ? Math.round(started / slots.length * 100) : 0;
     center = '<h3>' + esc(sec.name) + '</h3>' +
-      '<div class="ah-legend">' + D.scoring.legend.split(/[،,]/).map(x=>'<span class="lg">'+esc(x.trim())+'</span>').join('') + '</div>' +
+      '<div class="ah-prog"><div class="ah-prog-bar"><i style="width:' + pctStart + '%"></i></div>' +
+      '<span>' + started + ' من ' + slots.length + ' بدأ</span></div>' +
       (rows || '<p class="muted" style="padding:12px">عدد بنود القسم ده لسه مش معروف من المصدر.</p>') +
+      '<div style="padding:12px"><button class="ah-finish" data-act="ahReportBtn">✓ إنهاء التقييم</button></div>' +
+      '<div class="ah-bottom"><button class="ah-prev" data-act="ahPrev">→ رجوع</button><button class="ah-next" data-act="ahNext">التالي ←</button></div>' +
       '<div class="ah-sum">' + sc.raw + ' / ' + sc.max + ' — ' + sc.pct + '٪</div>';
   }
   return ahShell(center, { rec: rec });
@@ -7668,6 +7696,13 @@ onAct('ahNew', function () {
 onAct('ahOpen', function (el) { go('#/ah-form/' + el.dataset.id); });
 onAct('ahBack', function () { go('#/abuhasiba'); });
 onAct('ahReportBtn', function () { if (route.id) go('#/ah-report/' + route.id); });
+onAct('ahToggle', function (el) {
+  const rec = ahRec(route.id); if (!rec) return;
+  rec.open = rec.open || {};
+  const c = el.dataset.code;
+  rec.open[c] = !rec.open[c];
+  saveDB(true); render();
+});
 onAct('ahTab', function (el) {
   const rec = ahRec(route.id); if (!rec) return;
   rec.tab = el.dataset.code; saveDB(true); render();
