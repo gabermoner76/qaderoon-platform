@@ -578,6 +578,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-opt.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .cs-mini{min-height:auto;width:100%;margin-top:6px;font-size:12px}
 .cs-sec{font-size:12px;font-weight:800;color:var(--brand);margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.cs-typefields{margin-top:6px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;background:#fcfcff}
+.cs-typefields .cs-sec{margin-top:0}
 </style>
 </head>
 <body>
@@ -4181,6 +4183,14 @@ const CS_DESC = {
   behavioral: 'وصف وظيفي للسلوك والانفعال والأسباب الوظيفية للسلوك، مع رصد البيئة الأسرية والمدرسية والعوامل المهدئة.',
   motor: 'وصف وظيفي للحركة الكبرى والدقيقة والتنقل والعناية الذاتية، مع رصد ما ييسر الحركة وما يعيقها.'
 };
+/* حقول خاصة بكل تشخيص — تظهر فوق الحقول المشتركة لما النوع يتحدد.
+   الشكل: { k: 'مفتاح التخزين', l: 'النص الظاهر', t: 'text' | 'yn' | 'sel' | 'num' | 'ta', o: ['اختيار١','اختيار٢'] }
+   كل الأنواع فاضية لحد ما يجي مصدر حقولها من جابر. */
+const CS_TYPE_FIELDS = {
+  asd: [], comm: [], langdelay: [], intellectual: [], down: [], cp: [], hearing: [], visual: [],
+  motor: [], behavioral: [], dev: [], adaptive: [], social: [], gifted: [], sld: [], adhd: [],
+  multiple: [], functional: []
+};
 const CS_SOURCED = { comm: true, asd: true };
 /* مصدر: فيديو واتساب (١٦ ثانية) وصله من جابر — بنود نوع «اضطرابات التواصل» فقط */
 const CS_SOURCE_ITEMS = {
@@ -4412,6 +4422,33 @@ function csYN(k, label, val) {
       '<option value="لا"' + (val === 'لا' ? ' selected' : '') + '>لا</option>' +
     '</select></div>';
 }
+function csSel(k, label, val, opts) {
+  return '<div class="field"><label for="cs_' + k + '">' + label + '</label>' +
+    '<select class="inp" id="cs_' + k + '" data-csf="' + k + '">' +
+      '<option value=""' + (!val ? ' selected' : '') + '>—</option>' +
+      opts.map(o => '<option value="' + esc(o) + '"' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') +
+    '</select></div>';
+}
+function csTypeFieldsHTML(cs) {
+  const key = cs && cs.studyKey;
+  const list = (key && CS_TYPE_FIELDS[key]) || [];
+  const V = k => (cs && cs[k]) || '';
+  let inner;
+  if (!key) {
+    inner = '<div class="sm dim">حقول التشخيص بتظهر هنا بعد ما تختار النوع في الخطوة ٢.</div>';
+  } else if (!list.length) {
+    inner = '<div class="sm" style="color:#b45309;font-weight:700">حقوق النوع «' + esc(csTypeName(key)) + '» محتاجة المصدر — المكان محجوز وهيتضاف أول ما يوصل.</div>';
+  } else {
+    inner = list.map(f => {
+      if (f.t === 'yn') return csYN(f.k, f.l, V(f.k));
+      if (f.t === 'sel') return csSel(f.k, f.l, V(f.k), f.o || []);
+      if (f.t === 'num') return csField(f.k, f.l, V(f.k), 'number', '');
+      if (f.t === 'ta') return '<div class="field"><label for="cs_' + f.k + '">' + esc(f.l) + '</label><textarea class="inp" id="cs_' + f.k + '" data-csf="' + f.k + '">' + esc(V(f.k)) + '</textarea></div>';
+      return csField(f.k, f.l, V(f.k), 'text', '');
+    }).join('');
+  }
+  return '<div class="cs-typefields">' + csSec('حقول خاصة بالنوع' + (key ? ' — ' + csTypeName(key) : '')) + inner + '</div>';
+}
 function csSec(t) { return '<div class="cs-sec">' + esc(t) + '</div>'; }
 
 VIEWS['cs-new'] = function (r) {
@@ -4478,9 +4515,77 @@ VIEWS['cs-new'] = function (r) {
         csField('discoverWhen', 'متى اكتشفت الأسرة الاضطراب', V('discoverWhen'), 'text', '') +
         csYN('measles', 'هل أصيب الطفل حصبة', V('measles')) +
         csYN('famProblems', 'هل يوجد مشاكل أسرية', V('famProblems')) +
+        csSec('التقييم والاختبارات') +
+        csYN('hearingTest', 'هل أجري رسم سمع للطفل', V('hearingTest')) +
+        csYN('psychTests', 'هل أجري اختبارات نفسية', V('psychTests')) +
+        csField('psychTestsList', 'اذكرها', V('psychTestsList'), 'text', '') +
+        csField('testAge', 'وعمر الطفل عند إجراء الاختبار', V('testAge'), 'text', '') +
+        csSec('الشاشات والاستجابة') +
+        csField('screenAttach', 'مدى تعلق الطفل بالشاشات', V('screenAttach'), 'text', '') +
+        csField('screenTime', 'ومدة الجلوس أمام الشاشات', V('screenTime'), 'text', '') +
+        csField('ordersResponse', 'مدى استجابة الطفل لتنفيذ الأوامر', V('ordersResponse'), 'text', '') +
+        csSel('eyeFamily', 'التواصل البصري — بين الطفل وأسرته', V('eyeFamily'), ['جيد', 'جيدًا', 'ممتاز']) +
+        csSel('eyeStrangers', 'التواصل البصري — بين الطفل والأغراب', V('eyeStrangers'), ['جيد', 'جيدًا', 'ممتاز']) +
+        csYN('repetitiveMoves', 'هل يقوم الطفل بحركات تكرارية', V('repetitiveMoves')) +
+        csSel('nameResponse', 'مدى استجابة الطفل عند مناداته باسمه', V('nameResponse'), ['يوجد استجابة', 'جيد استجابة']) +
+        csSec('الحواس') +
+        csYN('handFlap', 'يرفرف بيده', V('handFlap')) +
+        csYN('laughFits', 'نوبات ضحك', V('laughFits')) +
+        csYN('prefersAlone', 'يفضل الجلوس بمفرده', V('prefersAlone')) +
+        csYN('sensesProblem', 'هل يعاني من أي مشكلة في الأحاسيس', V('sensesProblem')) +
+        csYN('prefersSmell', 'يفضل الشم دائمًا', V('prefersSmell')) +
+        csYN('fearSounds', 'يخاف من الأصوات بشكل مبالغ فيه', V('fearSounds')) +
+        csYN('prefersTouch', 'يفضل لمس الناس والأشياء', V('prefersTouch')) +
+        csYN('canTaste', 'يمكنه التذوق', V('canTaste')) +
+        csYN('eatsMuch', 'يأكل بشراهة', V('eatsMuch')) +
+        csYN('eatsPoor', 'أكله ضعيف جدًا', V('eatsPoor')) +
+        csYN('hatesChange', 'لا يحب التغيير في الأكل أو اللبس', V('hatesChange')) +
+        csYN('ignoresPain', 'هل يتجاهل الإحساس بالألم والحرارة', V('ignoresPain')) +
+        csSec('النوم والصحة') +
+        csField('sleepHours', 'عدد ساعات النوم', V('sleepHours'), 'number', '') +
+        csYN('brokenSleep', 'نوم متقطع', V('brokenSleep')) +
+        csYN('medication', 'يأخذ علاج طبي', V('medication')) +
+        csYN('xray', 'قام بعمل أشعة طبية', V('xray')) +
+        csYN('neuroVisit', 'هل قام بزيارة طبيب مخ وأعصاب', V('neuroVisit')) +
+        csYN('seizures', 'هل يعاني من نوبات أو تشنجات', V('seizures')) +
+        csSec('الكلام والترديد') +
+        csYN('echolalia', 'هل يقوم بترديد الكلام الذي يسمعه', V('echolalia')) +
+        csYN('echoNow', 'يردد الكلام في نفس اللحظة', V('echoNow')) +
+        csYN('echoHours', 'يردد الكلام بعد ساعات', V('echoHours')) +
+        csYN('echoDays', 'يردد الكلام بعده أيام', V('echoDays')) +
+        csSec('السلوك') +
+        csYN('hyperactive', 'هل يوجد نشاط حركي زائد', V('hyperactive')) +
+        csYN('aggressive', 'هل يوجد أي سلوك عدواني', V('aggressive')) +
+        csYN('dirFamily', 'اتجاه الأسرة', V('dirFamily')) +
+        csYN('dirSiblings', 'اتجاه أخواته', V('dirSiblings')) +
+        csYN('dirOthers', 'اتجاه الآخرين', V('dirOthers')) +
+        csField('stubbornness', 'سلوك العند', V('stubbornness'), 'text', '') +
+        csField('hitting', 'الضرب', V('hitting'), 'text', '') +
+        csSel('biting', 'العض', V('biting'), ['نفسه', 'الآخر']) +
+        csField('tantrums', 'نوبات غضب', V('tantrums'), 'text', '') +
+        csField('handlingBad', 'كيفية التعامل مع الطفل عند قيامه بسلوك غير مقبول', V('handlingBad'), 'text', '') +
+        csSec('المهارات الاستقلالية والتواصل') +
+        csYN('toiletAlone', 'هل يقوم بقضاء حاجته بمفرده في الحمام', V('toiletAlone')) +
+        csYN('eatAlone', 'هل يتناول الطعام بمفرده', V('eatAlone')) +
+        csYN('dressAlone', 'هل يقوم بارتداء ملابسه بمفرده', V('dressAlone')) +
+        csYN('pointsNeeds', 'هل يستطيع بالإشارة إلى ما يريده', V('pointsNeeds')) +
+        csYN('respondsNo', 'هل يستجيب لكلمة «لا»', V('respondsNo')) +
+        csYN('respondsYes', 'هل يستجيب لكلمة «نعم»', V('respondsYes')) +
+        csSec('اللغة والمعززات') +
+        csField('soundImitation', 'مصادر تقليد الطفل للأصوات', V('soundImitation'), 'text', '') +
+        csField('twoWordSentence', 'يجيب بجملة مكونة من كلمة أو كلمتين', V('twoWordSentence'), 'text', '') +
+        csSel('reinforcerType', 'مدى استجابة الطفل للمعززات', V('reinforcerType'), ['مادية', 'معنوية']) +
+        csSel('materialReinforcer', 'نوع المعززات المادية', V('materialReinforcer'), ['أنت شاطر', 'أنت بطل']) +
+        csSel('moralReinforcer', 'نوع المعززات المعنوية', V('moralReinforcer'), ['أطعمة', 'ألعاب']) +
+        csField('hobby', 'أكثر هواية محببة للطفل', V('hobby'), 'text', '') +
+        '<div class="field"><label for="cs_parentNotes">ملاحظات الأم والأب</label>' +
+          '<textarea class="inp" id="cs_parentNotes" data-csf="parentNotes" placeholder="ملاحظات الأم والأب">' + esc(V('parentNotes')) + '</textarea></div>' +
+        csField('supervisor', 'تحت إشراف', V('supervisor'), 'text', 'اسم المشرف') +
         '<div class="field"><label for="cs_notes">ملاحظات عامة</label>' +
           '<textarea class="inp" id="cs_notes" data-csf="notes" placeholder="ملاحظات عامة">' + esc(cs ? (cs.notes || '') : '') + '</textarea></div>' +
+        csTypeFieldsHTML(cs) +
       '</div>' +
+      '<div class="sm dim" style="margin:0 2px 10px;font-size:11px">المصدر: استمارة دراسة الحالة الورقية للمركز (٤ صفحات) — صورة جابر ٢٧ ديسمبر ٢٠٢٦.</div>' +
       '<button class="btn btn-primary btn-block cs-next" data-act="csNext1" data-id="' + (cs ? cs.id : '') + '">التالي</button>';
   }
 
