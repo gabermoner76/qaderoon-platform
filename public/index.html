@@ -708,13 +708,13 @@ const VIEW_FEATURE = {
   accounts: 'accounts', staff: 'staff', reports: 'reports', users: 'accounts',
   scales: 'assessments', scale: 'assessments', eval: 'assessments', evalform: 'assessments',
   bookings: 'booking',
-  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', abuhasiba: 'assessments', 'ah-form': 'assessments', 'ah-report': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments'
+  casestudies: 'assessments', 'case-study': 'assessments', sensory: 'assessments', commlab: 'assessments', 'commlab-module': 'assessments', 'commlab-games': 'assessments', abuhasiba: 'assessments', 'ah-form': 'assessments', 'ah-report': 'assessments', 'sensory-item': 'assessments', 'sensory-plans': 'assessments', plan: 'assessments', 'plan-detail': 'assessments', ablls: 'assessments', 'ab-new': 'assessments', 'ab-list': 'assessments', 'ab-results': 'assessments', abreport: 'assessments', portage: 'assessments', 'pt-new': 'assessments', 'pt-list': 'assessments', 'pt-results': 'assessments', ptreport: 'assessments', 'cs-patients': 'assessments', 'cs-results': 'assessments', cs: 'assessments', csreport: 'assessments', 'cs-analysis': 'assessments'
 };
 const ROLE_LABELS = { owner: 'مسؤول المركز', manager: 'مدير', specialist: 'أخصائي', reception: 'استقبال' };
 const ROLE_VIEWS = {
   owner: null,
-  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'abuhasiba', 'ah-form', 'ah-report', 'store', 'billing', 'settings'],
-  specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'settings'],
+  manager: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'staff', 'reports', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'cs-analysis', 'portage', 'pt-new', 'pt-list', 'pt-results', 'ptreport', 'ablls', 'ab-new', 'ab-list', 'ab-results', 'abreport', 'plan', 'plan-detail', 'sensory', 'sensory-item', 'sensory-plans', 'commlab', 'commlab-module', 'commlab-games', 'abuhasiba', 'ah-form', 'ah-report', 'store', 'billing', 'settings'],
+  specialist: ['home', 'patients', 'patient', 'appointments', 'sessions', 'scales', 'scale', 'eval', 'evalform', 'library', 'libraryItem', 'casestudies', 'case-study', 'cs-patients', 'cs-results', 'cs', 'csreport', 'cs-analysis', 'settings'],
   reception: ['home', 'patients', 'patient', 'appointments', 'bookings', 'sessions', 'accounts', 'library', 'libraryItem', 'settings']
 };
 function hasFeature(f) { return state.features.indexOf(f) > -1; }
@@ -5815,7 +5815,8 @@ VIEWS['cs-new'] = function (r) {
       '<div class="field"><label>ملاحظات الأخصائي</label><textarea class="inp cs-txt" data-cs="' + cs.id + '" data-k="notes" placeholder="ملاحظات ختامية">' + esc(cs.notes || '') + '</textarea></div>' +
     '</div>' +
     '<div class="btn-row">' +
-      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
+      '<button class="btn btn-primary btn-sm" data-act="go" data-h="#/cs-analysis/' + cs.id + '?tab=analysis">التحليل والخطة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="printCS" data-id="' + cs.id + '">طباعة / PDF</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="finishCS" data-id="' + cs.id + '">' + I.check + 'إنهاء الدراسة</button>' +
     '</div>';
@@ -5945,7 +5946,8 @@ VIEWS.cs = function (r) {
 
     '<div class="btn-row mt12">' +
       '<button class="btn btn-sm" data-act="addDomain" data-cs="' + cs.id + '">' + I.plus + 'إضافة مجال (إدخال يدوي)</button>' +
-      '<button class="btn btn-sm btn-primary" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
+      '<button class="btn btn-sm btn-primary" data-act="go" data-h="#/cs-analysis/' + cs.id + '?tab=analysis">التحليل والخطة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/csreport/' + cs.id + '">' + I.notes + 'التقرير</button>' +
       '<button class="btn btn-sm btn-danger" data-act="deleteCS" data-id="' + cs.id + '">حذف</button>' +
     '</div>';
 };
@@ -6152,7 +6154,10 @@ function csReportHTML(cs) {
       (needLines.length ? 'أكثر المجالات احتياجًا حسب ما تم رصده: ' + esc(needLines.join('، ')) + '. ' : '') +
       'هذا التقرير يصف ما سجّله الأخصائي في دراسة الحالة، وليس تقييمًا معياريًا ولا تشخيصًا، والحكم النهائي للأخصائي المسؤول.</p>' +
 
-    '<h3>الخطة المبدئية</h3><p>' + para(cs.plan) + '</p>' +
+    '<h3>٩. التحليل الآلي</h3>' + csAnReportAnalysis(cs) +
+    '<h3>١٠. الخطة المقترحة</h3>' + csAnReportPlan(cs) +
+    '<h3>١١. ملخص للأهل</h3>' + csAnReportSummary(cs) +
+    '<h3>الخطة المبدئية (ما كتبه الأخصائي)</h3><p>' + para(cs.plan) + '</p>' +
     '<div class="rep-foot">تم استخراج التقرير من نظام ' + esc(stt.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
   '</div>';
 }
@@ -6277,6 +6282,430 @@ VIEWS['cs-results'] = function () {
     '</div>';
 };
 FAB['cs-results'] = () => '';
+
+
+/* ===== 12b-cs-analyze.js ===== */
+/* ===== تحليل دراسة الحالة: تحليل وخطة وملخص من البنود ===== */
+/* قاعدة ثابتة: كل نص هنا إما نص بند/مجال بحروفه، أو جملة قالب مبنية على أرقام محسوبة من الرصد.
+   مفيش أي محتوى من عند البرنامج. البند اللي مش مرصود أو «غير معروف» بيتحسب فجوة رصد، مش تخمين. */
+
+const CS_GOAL_KINDS = {
+  absent: { l: 'اكتساب مهارة', tone: 'bad' },
+  support: { l: 'تدعيم مهارة', tone: 'warn' },
+  unknown: { l: 'استكمال رصد', tone: 'mute' }
+};
+
+function csAnPct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function csAnKind(k) { return CS_GOAL_KINDS[k] || CS_GOAL_KINDS.absent; }
+
+/* يحسب التحليل كله من حالة البنود. مفيش تخزين: بيتحسب كل مرة عشان يواكب تغيّر الرصد. */
+function csAnalyze(cs) {
+  const doms = [];
+  let total = 0, rated = 0, unrated = 0, na = 0, gaps = 0, present = 0;
+
+  (cs.domains || []).forEach(d => {
+    const o = {
+      id: d.id, name: d.name, note: d.note || '', idx: doms.length,
+      present: [], absent: [], support: [], unknown: [], unrated: [],
+      na: 0, total: 0, counted: 0, gaps: 0, score: 0
+    };
+    (d.items || []).forEach((it, i) => {
+      o.total++; total++;
+      const rec = { item: it, pos: i + 1, domainId: d.id, domainName: d.name };
+      if (it.state === 'present') { o.present.push(rec); present++; rated++; }
+      else if (it.state === 'absent') { o.absent.push(rec); gaps++; rated++; }
+      else if (it.state === 'needsSupport') { o.support.push(rec); gaps++; rated++; }
+      else if (it.state === 'unknown') { o.unknown.push(rec); rated++; }
+      else if (it.state === 'notApplicable') { o.na++; na++; }
+      else { o.unrated.push(rec); unrated++; }
+    });
+    o.counted = o.present.length + o.absent.length + o.support.length;
+    o.gaps = o.absent.length + o.support.length;
+    o.score = o.absent.length * 2 + o.support.length;
+    o.isCore = o.counted > 0 && o.gaps > 0 && o.gaps * 2 >= o.counted;
+    o.isStrength = o.counted > 0 && o.present.length * 10 >= o.counted * 7;
+    o.pending = o.unknown.length + o.unrated.length;
+    doms.push(o);
+  });
+
+  /* ترتيب المجالات: الأكتر فجوات الأول، وبعدين ترتيبها في الدراسة */
+  const ranked = doms.slice().sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+
+  /* الأهداف: كل هدف = بند بحروفه مربوط بمعرّفه */
+  const goals = [];
+  ranked.forEach((o, di) => {
+    o.absent.forEach(r => goals.push({ itemId: r.item.id, domainId: o.id, domainName: o.name, pos: r.pos, text: r.item.text, kind: 'absent', dRank: di }));
+    o.support.forEach(r => goals.push({ itemId: r.item.id, domainId: o.id, domainName: o.name, pos: r.pos, text: r.item.text, kind: 'support', dRank: di }));
+    o.unknown.forEach(r => goals.push({ itemId: r.item.id, domainId: o.id, domainName: o.name, pos: r.pos, text: r.item.text, kind: 'unknown', dRank: di }));
+  });
+
+  /* ترتيب يدوي من الأخصائي: cs.planOrder = [itemId...] — الباقي بترتيبه المحسوب بعده */
+  const order = Array.isArray(cs.planOrder) ? cs.planOrder : [];
+  const posOf = id => { const i = order.indexOf(id); return i < 0 ? 9999 : i; };
+  goals.sort((a, b) => (posOf(a.itemId) - posOf(b.itemId)) || (a.dRank - b.dRank) || (a.pos - b.pos));
+
+  /* الأولوية من الترتيب: تلت عالي، تلت متوسط، والباقي منخفض. أهداف الرصد مالهاش أولوية مهارية. */
+  const skillGoals = goals.filter(g => g.kind !== 'unknown');
+  const n = skillGoals.length;
+  goals.forEach(g => {
+    if (g.kind === 'unknown') { g.priority = 'رصد'; g.priorityTone = 'mute'; return; }
+    const i = skillGoals.indexOf(g);
+    if (i < Math.ceil(n / 3)) { g.priority = 'أولوية عالية'; g.priorityTone = 'bad'; }
+    else if (i < Math.ceil(n * 2 / 3)) { g.priority = 'أولوية متوسطة'; g.priorityTone = 'warn'; }
+    else { g.priority = 'أولوية منخفضة'; g.priorityTone = 'mute'; }
+    g.priority = g.priority + ' · ' + (i + 1) + ' من ' + n;
+  });
+
+  const coverage = csAnPct(rated, total);
+
+  /* الأنماط: جمل قوالب على أرقام فقط */
+  const patterns = [];
+  if (!total) {
+    patterns.push({ tone: 'mute', text: 'مفيش بنود في الدراسة لسه — التحليل هيظهر بعد الرصد.' });
+  } else if (!rated) {
+    patterns.push({ tone: 'mute', text: 'مفيش أي بند مرصود لسه — كل ' + total + ' بند محتاج رصد قبل ما يطلع تحليل أو خطة.' });
+  } else {
+    patterns.push({ tone: 'info', text: 'الرصد غطّى ' + rated + ' بندًا من ' + total + ' (' + coverage + '%).' });
+    patterns.push({ tone: gaps ? 'bad' : 'ok', text: 'الفجوات: ' + gaps + ' بندًا (' + (goals.filter(g => g.kind === 'absent').length) + ' غير موجود · ' + (goals.filter(g => g.kind === 'support').length) + ' يحتاج دعمًا) من ' + rated + ' بندًا مرصودًا.' });
+    if (present) patterns.push({ tone: 'ok', text: 'نقاط القوة: ' + present + ' بندًا «موجود» من ' + rated + ' مرصودًا.' });
+    if (na) patterns.push({ tone: 'mute', text: na + ' بندًا «لا ينطبق» — مستثناة من التحليل والخطة.' });
+    const unassessed = unrated + doms.reduce((a, o) => a + o.unknown.length, 0);
+    if (unassessed) patterns.push({ tone: 'warn', text: unassessed + ' بندًا لسه محتاج رصد (' + unrated + ' من غير تقييم · ' + doms.reduce((a, o) => a + o.unknown.length, 0) + ' «غير معروف») — بتتحسب فجوة رصد مش فجوة مهارة.' });
+    ranked.forEach(o => {
+      if (o.isCore) patterns.push({ tone: 'bad', text: o.name + ': ' + o.gaps + ' فجوة من ' + o.counted + ' بندًا مرصودًا — احتياج أساسي.' });
+      else if (o.isStrength) patterns.push({ tone: 'ok', text: o.name + ': «موجود» في ' + o.present.length + ' من ' + o.counted + ' بندًا مرصودًا — نقطة قوة.' });
+      if (o.pending && o.counted === 0) patterns.push({ tone: 'warn', text: o.name + ': ' + o.pending + ' بندًا من غير رصد — المجال كله محتاج استكمال رصد.' });
+    });
+  }
+
+  return {
+    doms: doms, ranked: ranked, goals: goals, patterns: patterns,
+    total: total, rated: rated, unrated: unrated, na: na, gaps: gaps, present: present,
+    coverage: coverage, unassessed: unrated + doms.reduce((a, o) => a + o.unknown.length, 0),
+    core: ranked.filter(o => o.isCore), strength: ranked.filter(o => o.isStrength),
+    pendingDoms: ranked.filter(o => o.pending > 0), canPlan: coverage >= 30 && gaps > 0
+  };
+}
+
+/* ---------- عرض التاب ---------- */
+function csAnTabsHTML(cs, tab) {
+  const tabs = [
+    { k: 'analysis', t: 'تحليل' },
+    { k: 'plan', t: 'خطة' },
+    { k: 'summary', t: 'ملخص' }
+  ];
+  return '<div class="cs-steps">' + tabs.map(t => {
+    const on = t.k === tab;
+    return '<button class="cs-step' + (on ? ' on' : '') + '" data-act="go" data-h="#/cs-analysis/' + cs.id + '?tab=' + t.k + '">' +
+      '<span class="cs-step-t" style="font-size:12.5px;font-weight:800">' + t.t + '</span></button>';
+  }).join('') + '</div>';
+}
+
+function csAnItemLine(rec, extra) {
+  return '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)">' +
+    '<span class="dim">' + rec.pos + '.</span> ' + esc(rec.item.text) +
+    (extra || '') + '</div>';
+}
+
+function csAnAnalysisHTML(cs, an) {
+  let h = '<div class="card">' +
+    '<div class="sec-title" style="margin-bottom:6px">التحليل</div>' +
+    '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+      '<div style="font-size:24px;font-weight:800">' + an.rated + ' من ' + an.total + '</div>' +
+      '<div class="sm dim">بند مرصود · ' + an.coverage + '%</div>' +
+      (an.gaps ? '<span class="chip bad">' + an.gaps + ' فجوة</span>' : '') +
+      (an.present ? '<span class="chip ok">' + an.present + ' نقطة قوة</span>' : '') +
+      (an.unassessed ? '<span class="chip warn">' + an.unassessed + ' محتاج رصد</span>' : '') +
+    '</div>' +
+    '<div class="mt12">' + an.patterns.map(p => '<div class="sm" style="padding:5px 0;line-height:1.7">' +
+      '<span class="chip ' + (p.tone === 'info' ? 'mute' : p.tone) + '" style="margin-inline-end:6px">•</span>' + esc(p.text) + '</div>').join('') + '</div>' +
+    '</div>';
+
+  /* جدول المجالات */
+  if (an.doms.length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12px">' +
+      '<thead><tr style="color:var(--muted);font-size:11px">' +
+      '<th style="text-align:right;padding:6px 4px">المجال</th>' +
+      '<th style="text-align:center;padding:6px 4px">مرصود</th>' +
+      '<th style="text-align:center;padding:6px 4px">موجود</th>' +
+      '<th style="text-align:center;padding:6px 4px">يحتاج دعم</th>' +
+      '<th style="text-align:center;padding:6px 4px">غير موجود</th>' +
+      '<th style="text-align:center;padding:6px 4px">محتاج رصد</th></tr></thead><tbody>' +
+      an.ranked.map(o => '<tr style="border-top:1px solid var(--line)">' +
+        '<td style="padding:7px 4px">' + esc(o.name) + (o.isCore ? ' <span class="chip bad" style="font-size:9.5px">احتياج أساسي</span>' : '') + (o.isStrength ? ' <span class="chip ok" style="font-size:9.5px">قوة</span>' : '') + '</td>' +
+        '<td style="padding:7px 4px;text-align:center">' + o.counted + ' من ' + o.total + '</td>' +
+        '<td style="padding:7px 4px;text-align:center">' + o.present.length + '</td>' +
+        '<td style="padding:7px 4px;text-align:center">' + o.support.length + '</td>' +
+        '<td style="padding:7px 4px;text-align:center">' + o.absent.length + '</td>' +
+        '<td style="padding:7px 4px;text-align:center">' + o.pending + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+
+  /* الفجوات ونقاط القوة بالنص */
+  const gapRows = an.goals.filter(g => g.kind !== 'unknown');
+  if (gapRows.length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:4px">الفجوات المرصودة</div>' +
+      gapRows.map(g => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)">' +
+        '<span class="chip ' + csAnKind(g.kind).tone + '" style="font-size:9.5px">' + csAnKind(g.kind).l + '</span> ' +
+        '<span class="dim">' + esc(g.domainName) + ' · بند ' + g.pos + '</span><br>' + esc(g.text) + '</div>').join('') +
+      '</div>';
+  }
+  const strengthRows = an.ranked.filter(o => o.present.length);
+  if (strengthRows.length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:4px">نقاط القوة المرصودة</div>' +
+      strengthRows.map(o => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)">' +
+        '<span class="dim">' + esc(o.name) + '</span>' + o.present.map(r => '<br>• ' + esc(r.item.text)).join('') + '</div>').join('') +
+      '</div>';
+  }
+
+  /* بنود محتاجة رصد */
+  const unk = an.goals.filter(g => g.kind === 'unknown');
+  const unr = [];
+  an.doms.forEach(o => o.unrated.forEach(r => unr.push(r)));
+  if (unk.length || unr.length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:4px">بنود محتاجة رصد</div>' +
+      '<div class="sm dim" style="margin-bottom:4px">دي مش فجوة مهارة — دي بنود لسه ما اترصدتش، وبتظهر هنا عشان تتقفل قبل الخطة النهائية.</div>' +
+      unk.map(g => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><span class="chip mute" style="font-size:9.5px">غير معروف</span> <span class="dim">' + esc(g.domainName) + ' · بند ' + g.pos + '</span><br>' + esc(g.text) + '</div>').join('') +
+      unr.map(r => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><span class="chip mute" style="font-size:9.5px">من غير تقييم</span> <span class="dim">' + esc(r.domainName) + ' · بند ' + r.pos + '</span><br>' + esc(r.item.text) + '</div>').join('') +
+      '</div>';
+  }
+  return h;
+}
+
+function csAnPlanHTML(cs, an) {
+  if (!an.total) {
+    return '<div class="card"><div class="sm dim">مفيش بنود في الدراسة لسه — الخطة بتتولد من البنود المرصودة.</div></div>';
+  }
+  if (!an.canPlan) {
+    return '<div class="card"><div class="sec-title" style="margin-bottom:6px">الخطة</div>' +
+      '<div class="sm" style="line-height:1.9">الرصد مش كفاية لتوليد خطة (' + an.rated + ' من ' + an.total + ' بند · ' + an.coverage + '%). محتاج رصد ٣٠٪ على الأقل وفي بند واحد على الأقل «غير موجود» أو «يحتاج دعمًا».</div>' +
+      (an.pendingDoms.length ? '<div class="sm dim" style="margin-top:8px">مجالات محتاجة استكمال رصد: ' + an.pendingDoms.map(o => esc(o.name) + ' (' + o.pending + ')').join(' · ') + '</div>' : '') +
+      '</div>';
+  }
+  const skill = an.goals.filter(g => g.kind !== 'unknown');
+  const obs = an.goals.filter(g => g.kind === 'unknown');
+
+  let h = '<div class="card">' +
+    '<div class="sec-title" style="margin-bottom:4px">الخطة المقترحة</div>' +
+    '<div class="sm dim">' + skill.length + ' هدفًا من الفجوات المرصودة، مرتّبين بالأهم. كل هدف هو نص البند بحروفه ومربوط بمعرّفه — والأخصائي يقدر يعدّل الترتيب بالأسهم.</div>' +
+    '</div>';
+
+  h += '<div class="card">' + skill.map((g, i) => '<div style="padding:10px 0;border-top:1px solid var(--line)">' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '<span class="chip" style="font-weight:800">#' + (i + 1) + '</span>' +
+        '<span class="chip ' + csAnKind(g.kind).tone + '">' + csAnKind(g.kind).l + '</span>' +
+        '<span class="chip ' + g.priorityTone + '">' + esc(g.priority) + '</span>' +
+        '<span class="sm dim">' + esc(g.domainName) + ' · بند ' + g.pos + '</span>' +
+        '<span style="margin-inline-start:auto;display:flex;gap:4px">' +
+          '<button class="btn btn-sm btn-ghost" data-act="csPlanMove" data-id="' + cs.id + '" data-i="' + g.itemId + '" data-dir="-1">▲</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="csPlanMove" data-id="' + cs.id + '" data-i="' + g.itemId + '" data-dir="1">▼</button>' +
+        '</span>' +
+      '</div>' +
+      '<div style="font-weight:700;margin-top:6px;line-height:1.7">' + esc(g.text) + '</div>' +
+      '<input class="ah-ta cs-mini" style="margin-top:6px" placeholder="مدة الهدف (خانة فاضية لحد ما تتحدد)" data-csdue="' + cs.id + '" data-i="' + g.itemId + '" value="' + esc((cs.goalDue || {})[g.itemId] || '') + '">' +
+    '</div>').join('') + '</div>';
+
+  if (obs.length) {
+    h += '<div class="card"><div class="sec-title" style="margin-bottom:4px">أهداف رصد</div>' +
+      '<div class="sm dim" style="margin-bottom:4px">بنود «غير معروف» — الخطوة الأولى ملاحظتها، مش هدف مهارة.</div>' +
+      obs.map(g => '<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)"><span class="chip mute" style="font-size:9.5px">رصد</span> <span class="dim">' + esc(g.domainName) + ' · بند ' + g.pos + '</span><br>' + esc(g.text) + '</div>').join('') +
+      '</div>';
+  }
+
+  const skipped = an.doms.reduce((a, o) => a + o.unrated.length, 0);
+  h += '<div class="sub-note">' + (skipped ? skipped + ' بندًا من غير تقييم مش داخل الخطة — لازم يتقيّم الأول. ' : '') +
+    'مفيش صياغة أهداف من عند البرنامج: الهدف هو نص البند بحروفه.</div>';
+  return h;
+}
+
+function csAnSummaryText(cs, an) {
+  const p = patientOf(cs.patientId);
+  const name = (p && p.name) || cs.caseName || '';
+  const lines = [];
+  lines.push('ملخص ' + csTypeName(cs.studyKey) + (name ? ' — ' + name : '') + (cs.date ? ' · ' + fmtDateShort(cs.date) : ''));
+  if (!an.total) {
+    lines.push('لسه مفيش بنود مرصودة في الدراسة.');
+  } else {
+    lines.push('اترصد ' + an.rated + ' بندًا من ' + an.total + ' (' + an.coverage + '%).');
+    if (an.core.length) {
+      lines.push('أكتر المجالات اللي محتاجة دعم حسب الرصد: ' + an.core.slice(0, 3).map(o => o.name + ' (' + o.gaps + ' من ' + o.counted + ')').join('، ') + '.');
+    } else if (an.gaps) {
+      const withGaps = an.ranked.filter(o => o.gaps > 0).slice(0, 3);
+      lines.push('في فجوات مرصودة في: ' + withGaps.map(o => o.name + ' (' + o.gaps + ')').join('، ') + '.');
+    } else {
+      lines.push('مفيش فجوات مرصودة لحد الآن.');
+    }
+    if (an.strength.length) {
+      lines.push('نقاط القوة: ' + an.strength.slice(0, 2).map(o => o.name + ' (' + o.present.length + ' بند «موجود»)').join('، ') + '.');
+    }
+    const unassessed = an.unassessed;
+    if (unassessed) {
+      lines.push('فيه ' + unassessed + ' بندًا لسه محتاج رصد، فهيتحدث الملخص بعد استكماله.');
+    }
+  }
+  lines.push('الملخص ده وصف للي اترصد في الجلسة، مش تشخيص ولا حكم على قدرات الطفل، والخطة النهائية بيعتمدها الأخصائي المسؤول.');
+  return lines;
+}
+
+function csAnSummaryHTML(cs, an) {
+  const lines = csAnSummaryText(cs, an);
+  const ap = cs.summaryApproved;
+  return '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:6px">ملخص للأهل</div>' +
+      lines.map((l, i) => '<div class="' + (i === 0 ? 'sm' : 'sm') + '" style="line-height:1.95;padding:3px 0;' + (i === 0 ? 'font-weight:800;font-size:13px' : '') + '">' + esc(l) + '</div>').join('') +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="sec-title" style="margin-bottom:6px">اعتماد الأخصائي</div>' +
+      (ap ? '<div class="sm" style="line-height:1.8"><span class="chip ok">معتمد</span> ' + esc(ap.name || '') + ' · ' + esc(ap.at || '') + '</div>' : '<div class="sm dim" style="line-height:1.8">الملخص بيتطبع بعد اعتماد الأخصائي.</div>') +
+      '<div class="field" style="margin-top:8px"><label for="csanSigner">اسم الأخصائي</label>' +
+        '<input class="inp" id="csanSigner" value="' + esc(ap ? ap.name : (cs.examiner || '')) + '" placeholder="اسم الأخصائي المسؤول"></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-sm btn-primary" data-act="csApproveSummary" data-id="' + cs.id + '">اعتماد الملخص</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="printCSAnSummary" data-id="' + cs.id + '">طباعة الملخص</button>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ---------- الشاشة ---------- */
+VIEWS['cs-analysis'] = function (r) {
+  const cs = csOf(r.id);
+  if (!cs) return emptyHTML('notes', 'دراسة الحالة غير موجودة', '', '<button class="btn btn-primary" data-act="go" data-h="#/casestudies">رجوع</button>');
+  const tab = r.params.tab || 'analysis';
+  const an = csAnalyze(cs);
+  const p = patientOf(cs.patientId);
+
+  const body = tab === 'plan' ? csAnPlanHTML(cs, an) : tab === 'summary' ? csAnSummaryHTML(cs, an) : csAnAnalysisHTML(cs, an);
+
+  return '<div class="card" style="padding:12px 14px">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">' +
+        '<div><div style="font-size:14px;font-weight:800">' + esc(csTypeName(cs.studyKey)) + '</div>' +
+          '<div class="sm dim">' + esc(p ? p.name : (cs.caseName || 'بدون مستفيد')) + ' · ' + fmtDateShort(cs.date) + '</div></div>' +
+        '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/cs/' + cs.id + '">الدراسة</button>' +
+      '</div>' +
+    '</div>' +
+    csAnTabsHTML(cs, tab) +
+    body +
+    '<div class="btn-row mt12">' +
+      '<button class="btn btn-sm btn-primary" data-act="printCSAn" data-id="' + cs.id + '">طباعة / PDF</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="wordCSAn" data-id="' + cs.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/csreport/' + cs.id + '">التقرير الكامل</button>' +
+    '</div>';
+};
+
+/* ---------- أفعال ---------- */
+onAct('csPlanMove', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  const an = csAnalyze(cs);
+  const ids = an.goals.map(g => g.itemId);
+  const i = ids.indexOf(el.dataset.i);
+  if (i < 0) return;
+  const j = i + Number(el.dataset.dir || 0);
+  if (j < 0 || j >= ids.length) return;
+  const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+  cs.planOrder = ids;
+  cs.updatedAt = nowISO();
+  saveDB(); render();
+});
+
+onAct('csApproveSummary', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  const inp = document.getElementById('csanSigner');
+  const name = ((inp && inp.value) || '').trim();
+  if (!name) { toast('اكتب اسم الأخصائي الأول', 'bad'); return; }
+  cs.summaryApproved = { name: name, at: fmtDate(todayStr()) };
+  cs.updatedAt = nowISO();
+  saveDB(true); render();
+  toast('تم اعتماد الملخص', 'ok');
+});
+
+onAct('printCSAn', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  const area = document.getElementById('printarea');
+  area.innerHTML = csAnPrintHTML(cs);
+  window.print();
+});
+
+onAct('printCSAnSummary', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  if (!cs.summaryApproved) { toast('اعتمد الملخص الأول قبل الطباعة', 'bad'); return; }
+  const area = document.getElementById('printarea');
+  area.innerHTML = '<div class="rep">' + csAnReportHead(cs) + '<h3>ملخص للأهل</h3>' + csAnReportSummary(cs) + '</div>';
+  window.print();
+});
+
+onAct('wordCSAn', el => {
+  const cs = csOf(el.dataset.id); if (!cs) return;
+  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
+    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
+    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
+    'h2{font-size:15px;text-align:center;color:#4b2e9e}h3{font-size:13px;margin:10px 0 4px;color:#4b2e9e}' +
+    '.rep-head{text-align:center;border-bottom:2px solid #4b2e9e;padding-bottom:6px;margin-bottom:10px}' +
+    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
+    '</style></head><body>' + csAnPrintHTML(cs) + '</body></html>';
+  const p = patientOf(cs.patientId);
+  download('تحليل-خطة-' + (p ? p.name : '') + '-' + (cs.date || '') + '.doc', html, 'application/msword');
+  toast('تم تنزيل التحليل والخطة كملف Word', 'ok');
+});
+
+/* حفظ مدة الهدف (خانة فاضية قابلة للتعبئة) */
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (!el || !el.dataset || !el.dataset.csdue) return;
+  const cs = csOf(el.dataset.csdue); if (!cs) return;
+  cs.goalDue = cs.goalDue || {};
+  const v = (el.value || '').trim();
+  if (v) cs.goalDue[el.dataset.i] = v; else delete cs.goalDue[el.dataset.i];
+  cs.updatedAt = nowISO();
+  saveDB();
+});
+
+/* ---------- أقسام التقرير والطباعة ---------- */
+function csAnReportHead(cs) {
+  const p = patientOf(cs.patientId);
+  const stt = db.settings;
+  return '<div class="rep-head"><div class="rep-title">' + esc(stt.fullName || stt.name) + '</div>' +
+    '<div class="rep-sub">' + esc(stt.address || '') + ' — ت: ' + esc(stt.phones || '') + '</div></div>' +
+    '<h2>' + esc(csTypeName(cs.studyKey)) + ' — ' + esc(p ? p.name : (cs.caseName || '')) + '</h2>';
+}
+
+function csAnReportAnalysis(cs) {
+  const an = csAnalyze(cs);
+  return '<p>الرصد غطّى ' + an.rated + ' بندًا من ' + an.total + ' (' + an.coverage + '%)، منها ' + an.present + ' «موجود» و' + an.gaps + ' فجوة و' + an.unassessed + ' بندًا محتاج رصد.</p>' +
+    '<table class="rep-items"><thead><tr><th>المجال</th><th>مرصود</th><th>موجود</th><th>يحتاج دعم</th><th>غير موجود</th><th>محتاج رصد</th><th>الوصف</th></tr></thead><tbody>' +
+    an.ranked.map(o => '<tr><td>' + esc(o.name) + '</td><td>' + o.counted + ' من ' + o.total + '</td><td>' + o.present.length + '</td><td>' + o.support.length + '</td><td>' + o.absent.length + '</td><td>' + o.pending + '</td><td>' + (o.isCore ? 'احتياج أساسي' : (o.isStrength ? 'نقطة قوة' : '—')) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    (an.goals.filter(g => g.kind !== 'unknown').length ?
+      '<p><b>الفجوات المرصودة:</b></p><ul>' + an.goals.filter(g => g.kind !== 'unknown').map(g =>
+        '<li>' + esc(g.domainName) + ' · بند ' + g.pos + ': ' + esc(g.text) + ' (' + csAnKind(g.kind).l + ')</li>').join('') + '</ul>' : '');
+}
+
+function csAnReportPlan(cs) {
+  const an = csAnalyze(cs);
+  if (!an.canPlan) return '<p>الرصد مش كفاية لتوليد خطة (' + an.rated + ' من ' + an.total + ' بند).</p>';
+  const skill = an.goals.filter(g => g.kind !== 'unknown');
+  return '<table class="rep-items"><thead><tr><th>#</th><th>الهدف (نص البند)</th><th>المجال</th><th>النوع</th><th>الأولوية</th><th>المدة</th></tr></thead><tbody>' +
+    skill.map((g, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(g.text) + '</td><td>' + esc(g.domainName) + ' · بند ' + g.pos + '</td><td>' + csAnKind(g.kind).l + '</td><td>' + esc(g.priority) + '</td><td>' + esc((cs.goalDue || {})[g.itemId] || '—') + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+
+function csAnReportSummary(cs) {
+  const an = csAnalyze(cs);
+  const lines = csAnSummaryText(cs, an);
+  const ap = cs.summaryApproved;
+  return lines.map(l => '<p>' + esc(l) + '</p>').join('') +
+    (ap ? '<p><b>اعتماد الأخصائي:</b> ' + esc(ap.name) + ' — ' + esc(ap.at) + '</p>'
+        : '<p class="dim">الملخص محتاج اعتماد الأخصائي قبل الطباعة.</p>');
+}
+
+function csAnPrintHTML(cs) {
+  return '<div class="rep">' + csAnReportHead(cs) +
+    '<h3>١. التحليل</h3>' + csAnReportAnalysis(cs) +
+    '<h3>٢. الخطة المقترحة</h3>' + csAnReportPlan(cs) +
+    '<h3>٣. ملخص للأهل</h3>' + csAnReportSummary(cs) +
+    '<div class="rep-foot">تم استخراج التحليل من نظام ' + esc(db.settings.name) + ' — ' + fmtDate(todayStr()) + '</div>' +
+    '</div>';
+}
 
 
 /* ===== 19-portage.js ===== */
