@@ -577,6 +577,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;charset=utf-
 .cs-opt{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#444;cursor:pointer}
 .cs-opt.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .cs-mini{min-height:auto;width:100%;margin-top:6px;font-size:12px}
+.cs-sec{font-size:12px;font-weight:800;color:var(--brand);margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -4403,6 +4404,16 @@ function csField(k, label, val, type, ph) {
     (type === 'tel' ? ' inputmode="tel" dir="ltr" style="text-align:right"' : '') + '></div>';
 }
 
+function csYN(k, label, val) {
+  return '<div class="field"><label for="cs_' + k + '">' + label + '</label>' +
+    '<select class="inp" id="cs_' + k + '" data-csf="' + k + '">' +
+      '<option value=""' + (!val ? ' selected' : '') + '>—</option>' +
+      '<option value="نعم"' + (val === 'نعم' ? ' selected' : '') + '>نعم</option>' +
+      '<option value="لا"' + (val === 'لا' ? ' selected' : '') + '>لا</option>' +
+    '</select></div>';
+}
+function csSec(t) { return '<div class="cs-sec">' + esc(t) + '</div>'; }
+
 VIEWS['cs-new'] = function (r) {
   const step = Number(r.params.step || 1);
   const cs = r.params.id ? csOf(r.params.id) : null;
@@ -4412,8 +4423,10 @@ VIEWS['cs-new'] = function (r) {
     const patients = db.patients.filter(p => !p.archived).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     const sel = cs ? cs.patientId : (route.name === 'patient' ? route.id : '');
     const p0 = sel ? patientOf(sel) : null;
+    const V = k => (cs ? (cs[k] || '') : '');
     return csStepsHTML(1, cs) +
       '<div class="card"><div class="sec-title" style="margin-bottom:10px">بيانات الحالة</div>' +
+        csSec('بيانات أساسية') +
         '<div class="field"><label for="cs_patient">المستفيد</label>' +
           '<select class="inp" id="cs_patient" data-csf="patientId">' +
             '<option value="">— اختر المستفيد —</option>' +
@@ -4422,16 +4435,49 @@ VIEWS['cs-new'] = function (r) {
         (patients.length ? '' : '<div class="sm dim" style="margin-bottom:8px">مفيش مستفيدين مسجلين — أضف مستفيد الأول.</div>') +
         csField('caseNo', 'رقم الحالة', cs ? cs.caseNo : '', 'text', 'مثال: 1042') +
         csField('caseName', 'اسم الحالة', cs ? (cs.caseName || '') : (p0 ? p0.name : ''), 'text', 'اسم المستفيد') +
+        csField('ageChrono', 'العمر الزمني', V('ageChrono'), 'text', 'مثال: ٦ سنوات و٩ شهور') +
+        '<div class="field"><label for="cs_gender">الجنس</label><select class="inp" id="cs_gender" data-csf="gender">' +
+          '<option value=""' + (!V('gender') ? ' selected' : '') + '>—</option>' +
+          '<option value="ذكر"' + (V('gender') === 'ذكر' ? ' selected' : '') + '>ذكر</option>' +
+          '<option value="أنثى"' + (V('gender') === 'أنثى' ? ' selected' : '') + '>أنثى</option></select></div>' +
+        csField('caseTitle', 'عنوان الحالة', V('caseTitle'), 'text', 'عنوان مختصر للحالة') +
+        csField('problemStart', 'تاريخ بداية المشكلة', V('problemStart'), 'date', '') +
+        csField('diagnosis', 'التشخيص المعروف', V('diagnosis'), 'text', 'إن وُجد') +
+        csField('referral', 'سبب الإحالة', V('referral'), 'text', 'سبب الإحالة') +
+        csField('infoSource', 'مصدر المعلومات', V('infoSource'), 'text', 'مثال: الأم') +
+        csField('medical', 'الحالة الطبية/النمائية المصاحبة', V('medical'), 'text', 'إن وُجدت') +
+        csField('specialist', 'الأخصائي', cs ? (cs.specialist || '') : ((db.staff[0] || {}).name || ''), 'text', 'اسم الأخصائي') +
+        csSec('الأسرة') +
         csField('guardian', 'ولي الأمر', cs ? (cs.guardian || '') : (p0 ? (p0.guardian || '') : ''), 'text', 'اسم ولي الأمر') +
+        csField('guardianFollow', 'اسم ولي الأمر المتابع مع الأخصائي', V('guardianFollow'), 'text', '') +
         csField('phone', 'الهاتف', cs ? (cs.phone || '') : (p0 ? (p0.phone || '') : ''), 'tel', '01xxxxxxxxx') +
+        csField('phone2', 'رقم آخر', V('phone2'), 'tel', '01xxxxxxxxx') +
+        csField('fatherEdu', 'مؤهل الأب', V('fatherEdu'), 'text', '') +
+        csField('motherEdu', 'مؤهل الأم', V('motherEdu'), 'text', '') +
+        csField('sibOrder', 'ترتيب الطفل بين أخوته', V('sibOrder'), 'text', '') +
+        csField('sibCount', 'عدد الأخوات', V('sibCount'), 'text', '') +
         csField('school', 'المدرسة', cs ? cs.school : '', 'text', 'اسم المدرسة أو الحضانة') +
         csField('grade', 'الصف', cs ? cs.grade : '', 'text', 'مثال: الأول الابتدائي') +
-        csField('specialist', 'الأخصائي', cs ? (cs.specialist || '') : ((db.staff[0] || {}).name || ''), 'text', 'اسم الأخصائي') +
-        csField('problemStart', 'تاريخ بداية المشكلة', cs ? cs.problemStart : '', 'date', '') +
-        csField('diagnosis', 'التشخيص المعروف', cs ? cs.diagnosis : '', 'text', 'إن وُجد') +
-        csField('referral', 'سبب الإحالة', cs ? cs.referral : '', 'text', 'سبب الإحالة') +
-        csField('infoSource', 'مصدر المعلومات', cs ? cs.infoSource : '', 'text', 'مثال: الأم') +
-        csField('medical', 'الحالة الطبية/النمائية المصاحبة', cs ? cs.medical : '', 'text', 'إن وُجدت') +
+        csSec('الحمل والولادة') +
+        csYN('pregProblems', 'هل تعرضت الأم لمشاكل أثناء الحمل', V('pregProblems')) +
+        csYN('postBirthProblems', 'هل تعرض الطفل لمشاكل بعد الولادة', V('postBirthProblems')) +
+        csField('oxygenLack', 'نقص أكسجين', V('oxygenLack'), 'text', '') +
+        csField('premature', 'ولادة مبكرة', V('premature'), 'text', '') +
+        csField('postBirthFall', 'وقوع الطفل بعد الولادة', V('postBirthFall'), 'text', '') +
+        csField('nursery', 'هل وضع في الحضانة ولماذا', V('nursery'), 'text', '') +
+        csField('motherAgePreg', 'عمر الأم وقت الحمل', V('motherAgePreg'), 'text', '') +
+        csYN('breastContact', 'هل كان متواصل مع الأم أثناء الرضاعة', V('breastContact')) +
+        csSec('النمو') +
+        csField('crawlDate', 'موعد الحبو', V('crawlDate'), 'text', '') +
+        csField('walkDate', 'موعد المشي', V('walkDate'), 'text', '') +
+        csField('sitAlone', 'الجلوس بمفرده: موعد الحبو', V('sitAlone'), 'text', '') +
+        csSec('التاريخ الأسري') +
+        csYN('famHereditary', 'هل توجد أمراض وراثية في الأسرة', V('famHereditary')) +
+        csYN('famDisability', 'هل يوجد إعاقات في العائلة', V('famDisability')) +
+        csYN('parentsKin', 'هل يوجد قرابة بين الأم والأب', V('parentsKin')) +
+        csField('discoverWhen', 'متى اكتشفت الأسرة الاضطراب', V('discoverWhen'), 'text', '') +
+        csYN('measles', 'هل أصيب الطفل حصبة', V('measles')) +
+        csYN('famProblems', 'هل يوجد مشاكل أسرية', V('famProblems')) +
         '<div class="field"><label for="cs_notes">ملاحظات عامة</label>' +
           '<textarea class="inp" id="cs_notes" data-csf="notes" placeholder="ملاحظات عامة">' + esc(cs ? (cs.notes || '') : '') + '</textarea></div>' +
       '</div>' +
@@ -4590,19 +4636,7 @@ onAct('csNext1', el => {
     db.caseStudies.push(cs);
   }
   cs.patientId = picked.value;
-  cs.caseNo = vals.caseNo || '';
-  cs.caseName = vals.caseName || '';
-  cs.guardian = vals.guardian || '';
-  cs.phone = vals.phone || '';
-  cs.school = vals.school || '';
-  cs.grade = vals.grade || '';
-  cs.specialist = vals.specialist || '';
-  cs.problemStart = vals.problemStart || '';
-  cs.diagnosis = vals.diagnosis || '';
-  cs.referral = vals.referral || '';
-  cs.infoSource = vals.infoSource || '';
-  cs.medical = vals.medical || '';
-  cs.notes = vals.notes || '';
+  Object.keys(vals).forEach(k => { if (k !== 'patientId') cs[k] = vals[k] || ''; });
   cs.updatedAt = nowISO();
   saveDB(true);
   go('#/cs-new?step=2&id=' + cs.id);
