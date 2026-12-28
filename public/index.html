@@ -8263,7 +8263,45 @@ onAct('printPlan', el => {
 'use strict';
 
 let CN = null, CN_WAIT = false;
+
+/* ===== مفتاح الـ٨٠ بند (بند → مجالات A–N) =====
+   المصدر: conners.pdf ص٥، واتأكد بند ببند على ورقة حمزة المليانة، وجابر اعتمده ٢٧/١٢/٢٠٢٦
+   ووافق على تفعيله ٢٨/١٢/٢٠٢٦. المجاميع بتتحسب من البنود (مجموع كل عمود بالطول). */
+const CNP_KEY80_ENABLED = true;
+let CNK = null, CNK_WAIT = false;
+function cnKeyLoad() {
+  if (!CNP_KEY80_ENABLED || CNK || CNK_WAIT) return CNK;
+  CNK_WAIT = true;
+  fetch('/conners-key80.json').then(r => r.json()).then(d => { CNK = d; CNK_WAIT = false; render(); })
+    .catch(() => { CNK_WAIT = false; });
+  return null;
+}
+/* بيرجّع خريطة بند → مصفوفة مجالات، أو null لو المفتاح متوقف/مش محمّل */
+function cnpItemKey() {
+  if (!CNP_KEY80_ENABLED) return null;
+  const src = (CNK && CNK.items) || (CNP && CNP.item_domain) || null;
+  if (!src) return null;
+  const out = {};
+  Object.keys(src).forEach(k => { const v = src[k]; out[k] = Array.isArray(v) ? v : String(v).split(''); });
+  return out;
+}
+/* فحص ذاتي للمفتاح — بيتنادي يدويًا من الكونسول: cnpKeySelfTest() */
+function cnpKeySelfTest(keyData) {
+  const src = keyData || CNK;
+  if (!src || !src.items) return { ok: false, reason: 'المفتاح مش محمّل' };
+  const map = {};
+  Object.keys(src.items).forEach(k => { const v = src.items[k]; map[k] = Array.isArray(v) ? v : String(v).split(''); });
+  const cnt = {}; let noDomain = [];
+  for (let i = 1; i <= 80; i++) {
+    const c = map[String(i)];
+    if (!c || !c.length) { noDomain.push(i); continue; }
+    c.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
+  }
+  const total = Object.keys(cnt).reduce((a, k) => a + cnt[k], 0);
+  return { ok: noDomain.length === 0 && cnt.N === (cnt.L || 0) + (cnt.M || 0), items: Object.keys(map).length, cells: total, perDomain: cnt, noDomain: noDomain };
+}
 function cnLoad() {
+  if (CNP_KEY80_ENABLED) cnKeyLoad();
   if (CN || CN_WAIT) return CN;
   CN_WAIT = true;
   fetch('/conners.json').then(r => r.json()).then(d => { CN = d; CN_WAIT = false; ensureConnersScale(); render(); })
@@ -8434,12 +8472,12 @@ function ensureConnersPrsScale() {
     id: 'scale-connerscprs',
     name: 'كونرز — مقياس الوالدين CPRS-R:L (٨٠ بندًا)',
     nameEn: 'CPRS-R:L',
-    desc: '٨٠ بندًا بدرجات ٠–٣ منقولة حرفيًا من ملف كونرز (صفحات ٢–٤). توزيع البنود على المجالات الـ١٤ (A–N) محتاج المصدر — المفتاح مش في الملف — فدرجات المجالات مش بتتحسب.',
+    desc: '٨٠ بندًا بدرجات ٠–٣ منقولة حرفيًا من ملف كونرز (صفحات ٢–٤). درجة كل مجال تُحسب تلقائيًا من البنود: تُجمع درجات البنود التابعة للمجال، ثم تُحوَّل إلى درجة T حسب النوع والسن من جداول الملف.',
     custom: 'connersprs',
     items: items,
     ranges: [{ min: 0, max: 240, label: 'الدرجة الخام الكلية', tone: 'muted', note: 'المدى النظري ٠–٢٤٠.' }],
     builtin: true,
-    note: 'المصدر: conners.pdf. جداول التحويل من الخام إلى T (١٠ جداول حسب النوع والسن) محمّلة في الملف، ومستنية مفتاح التصحيح.'
+    note: 'المصدر: conners.pdf — البنود (صفحات ٢–٤)، توزيع البنود على المجالات (صفحة ٥)، جداول التحويل من الدرجة الخام إلى T (صفحات ٧–١٦).'
   });
   saveDB(true);
 }
@@ -8455,6 +8493,12 @@ function cnpInterpret(e, s) {
   if (s.custom !== 'connersprs') return null;
   const answered = (e.scores || []).filter(x => x != null && x !== '').length;
   if (!answered) return null;
+  const dr = cnpDomainRowsFromItems(e, s);
+  if (dr) {
+    const out = dr.map(r => ({ code: r.code, name: r.name, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
+    return { label: 'تقرير كونرز', tone: 'ok', rows: out, index: null,
+      note: 'الدرجة الخام لكل مجال محسوبة من البنود (مجموع درجات العمود)، ودرجة T من جدول النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار».' };
+  }
   const total = (e.scores || []).reduce((a, x) => a + (x == null || x === '' ? 0 : Number(x)), 0);
   const rows = (CNP.domains || []).map(d => ({ code: d.c, name: d.n, band: '—', cls: 'محتاج المصدر', tone: 'muted' }));
   return { label: 'محتاج المصدر', tone: 'muted', rows: rows, index: null,
@@ -8465,14 +8509,14 @@ function cnpRowsHTML(g) {
   if (!g || !g.rows) return '';
   const tabs = (CNP && CNP.t_tables) ? CNP.t_tables : [];
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات الـ١٤ (A–N)</div>' +
-    '<div class="sm dim" style="margin-bottom:10px">الدرجة الخام لكل مجال بتتحوّل لـ T حسب النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار». توزيع الـ٨٠ بند على المجالات لسه محتاج تأكيد المصدر، فالمجالات بتتسجل من صحيفة الرصد.</div>' +
+    '<div class="sm dim" style="margin-bottom:10px">الدرجة الخام لكل مجال تُحسب من البنود تلقائيًا (مجموع درجات العمود)، ثم تُحوَّل إلى درجة T حسب النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار».</div>' +
     '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' +
     g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
       '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
       '<td style="padding:7px 4px;text-align:left"><span class="chip ' + toneChip(r.tone) + '">' + esc(r.cls) + '</span></td></tr>').join('') +
     '</tbody></table></div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">جداول التحويل من الخام إلى T (من الملف)</div>' +
-    '<div class="sm dim" style="margin-bottom:8px">عشرة جداول، صفوفها درجة T (٩٠…٣٨) وخلاياها أقل درجة خام تقابلها. محمّلة وجاهزة، وهتشتغل أول ما مفتاح التصحيح يوصل.</div>' +
+    '<div class="sm dim" style="margin-bottom:8px">عشرة جداول، صفوفها درجة T (٩٠…٣٨) وخلاياها أقل درجة خام تقابلها. التحويل بيتم تلقائيًا حسب النوع والسن.</div>' +
     tabs.map(t => '<span class="chip" style="margin:3px 3px 0 0">' + esc((t.sex === 'male' ? 'ذكور' : 'إناث') + ' ' + t.age_min + '–' + t.age_max + ' سنة') + '</span>').join('') +
     '</div>';
 }
@@ -8515,18 +8559,37 @@ function cnpAgeStr(birth, test) {
 }
 function cnpScores(e, s) {
   if (s && s.custom === 'connersraw') { const raw = {}; ((CNP && CNP.domains) || []).forEach((d, i) => { const v = e.scores ? e.scores[i] : null; raw[d.c] = (v == null || v === '') ? null : Number(v); }); return { raw: raw, missing: 0 }; }
-  const map = CNP && CNP.item_domain;
+  /* مسار البنود الـ٨٠ — بيشتغل بس لما CNP_KEY80_ENABLED يبقى true */
+  const map = cnpItemKey();
   if (!map) return null;
   const raw = {};
   (CNP.domains || []).forEach(d => { raw[d.c] = 0; });
   let missing = 0;
   (s.items || []).forEach((it, i) => {
     const v = e.scores[i];
-    const col = map[String(i + 1)];
-    if (v == null || v === '' || !col) { missing++; return; }
-    raw[col] = (raw[col] || 0) + Number(v);
+    const cols = map[String(i + 1)];
+    if (v == null || v === '' || !cols) { missing++; return; }
+    cols.forEach(col => { if (raw[col] != null) raw[col] += Number(v); });
   });
   return { raw: raw, missing: missing };
+}
+/* صفوف المجالات الـ١٤ محسوبة من البنود: خام = مجموع العمود، ثم T من جدول النوع والسن */
+function cnpDomainRowsFromItems(e, s) {
+  const sc = cnpScores(e, s);
+  if (!sc) return null;
+  const p = patientOf(e.patientId);
+  const sex = cnpSexOf(e, p);
+  const ageP = cnpAgeParts(e.birthDate || (p && p.birth), e.testDate);
+  const tbl = ageP ? cnpTableFor(sex, ageP.y) : null;
+  return ((CNP && CNP.domains) || []).map(d => {
+    const raw = sc.raw[d.c];
+    let T = null, band = null;
+    if (tbl && raw != null) {
+      const r = cnpTFor(tbl, d.c, raw);
+      if (r) { T = r.T; const b = cnpBandByLabel2(T); band = b ? b.l : null; }
+    }
+    return { code: d.disp || d.c, name: d.n, raw: raw, T: T, band: band };
+  });
 }
 function cnpReportHTML(e, s, p) {
   const R = (CNP && CNP.report) || {};
