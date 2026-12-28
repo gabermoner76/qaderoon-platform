@@ -1,4 +1,4 @@
-const CACHE = 'qaderoon-saas-v3';
+const CACHE = 'qaderoon-saas-v4';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => { })).then(() => self.skipWaiting()));
@@ -17,6 +17,14 @@ self.addEventListener('fetch', e => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(hit => hit || caches.match('/index.html'))));
+    return;
+  }
+  // بيانات JSON: الشبكة الأول عشان أي تحديث يوصل فورًا، والكاش احتياطي وقت انقطاع الشبكة
+  if (url.pathname.endsWith('.json')) {
+    e.respondWith(fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req)));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
