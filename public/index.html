@@ -9131,8 +9131,15 @@ VIEWS['ah-report'] = function (r) {
   if (!rec) return '<div class="card"><p class="muted">التقييم مش موجود.</p></div>';
   const rows = ahSectionRows(rec), o = ahOverall(rec);
   const fld = f => esc(rec.fields[f] || '—');
-  const weak = rows.slice().reverse().slice(0, 3);
-  const strong = rows.slice(0, 3);
+  /* أقوى/أضعف ٣: الأقسام اللي اتقيّم فيها بند واحد على الأقل بس —
+     الأقسام اللي لسه بلا تقييم متتحسبش «صفر» ولا تتسمى «أضعف مجال». */
+  const assessedRows = rows.filter(r => {
+    const sec = D.sections.find(s => s.code === r.code);
+    if (!sec) return false;
+    return ahSlots(sec).some(x => { const it = (rec.items || {})[x.code]; return it && it.st; });
+  });
+  const weak = assessedRows.slice().reverse().slice(0, 3);
+  const strong = assessedRows.slice(0, 3);
 
   const cnt = (sec) => {
     const c = { present: 0, absent: 0, support: 0, unknown: 0, na: 0, none: 0 };
@@ -9160,7 +9167,7 @@ VIEWS['ah-report'] = function (r) {
   const plan = weak.map(w => {
     const sec = D.sections.find(s => s.code === w.code);
     const slots = ahSlots(sec);
-    const weakItems = slots.filter(s => rec.scores[s.code] === 0).map(s => s.code).join('، ') || '—';
+    const weakItems = slots.filter(x => { const it = (rec.items || {})[x.code]; return it && (it.st === 'absent' || it.st === 'support'); }).map(x => x.code).join('، ') || '—';
     return '<h4>' + esc(w.name) + ' (' + w.pct + '٪)</h4>' +
       '<table><tbody>' +
         '<tr><th style="width:32%">أهداف</th><td><i class="need">محتاج مصدر الخطة</i></td></tr>' +
