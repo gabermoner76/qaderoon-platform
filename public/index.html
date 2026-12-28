@@ -2993,6 +2993,9 @@ async function loadSession() {
     state.features = me.features || [];
     const boot = await API.get('/api/bootstrap');
     applyBootstrap(boot);
+    /* تحميل بيانات كونرز مع تشغيل التطبيق عشان مقاييسها تبقى في «تقييم جديد» على طول */
+    if (typeof cnpLoad === 'function') cnpLoad();
+    if (typeof cnLoad === 'function') cnLoad();
     return true;
   } catch (e) {
     state.user = null;
@@ -7967,7 +7970,7 @@ function plBuild(patientId) {
     pushMeasure('بورتج', rec.date, 'portage', 'فئة ' + (rec.ageGroup || '—') + ' · ' + rows.filter(x => x.pct < thresh).length + ' مجال ضعيف من ' + rows.length, items);
   });
 
-  (db.evaluations || []).filter(e => e.patientId === patientId && (e.scaleId === 'scale-connersraw' || e.scaleId === 'scale-conners')).forEach(e => {
+  (db.evaluations || []).filter(e => e.patientId === patientId && (e.scaleId === 'scale-connersraw' || e.scaleId === 'scale-connerscprs' || e.scaleId === 'scale-conners')).forEach(e => {
     if (e.scaleId === 'scale-connersraw') {
       if (typeof CNP === 'undefined' || !CNP || typeof cnpDomainRows !== 'function') return;
       const rows = cnpDomainRows(e) || [];
@@ -7976,6 +7979,15 @@ function plBuild(patientId) {
         text: r.code + ' — ' + r.name,
         detail: 'درجة خام ' + r.raw + ' · T = ' + r.T + (r.plus ? '+' : '') + ' · ' + (r.band || 'محتاج المصدر') }));
       pushMeasure('كونرز — الدرجات الخام (CPRS-R:L)', e.testDate, 'conners', filled.length + ' مجال من ١٤', items);
+    } else if (e.scaleId === 'scale-connerscprs') {
+      const sc0 = scaleOf(e.scaleId);
+      if (!sc0 || typeof cnpDomainRowsFromItems !== 'function') return;
+      const rows = cnpDomainRowsFromItems(e, sc0) || [];
+      const filled = rows.filter(r => r.raw != null && r.T != null);
+      const items = filled.map(r => ({ block: null, weakness: Number(r.T) || 0,
+        text: r.code + ' — ' + r.name,
+        detail: 'درجة خام ' + r.raw + ' · T = ' + r.T + ' · ' + (r.band || 'محتاج المصدر') }));
+      pushMeasure('كونرز — CPRS-R:L (٨٠ بندًا)', e.testDate, 'conners', filled.length + ' مجال من ١٤', items);
     } else {
       const sc0 = scaleOf(e.scaleId);
       if (!sc0) return;
@@ -8330,7 +8342,7 @@ function cnStatusHTML() {
   if (!CN) return '';
   const missing = (CN.tables_missing || []).length;
   return '<div class="banner info" style="margin-bottom:12px">' + I.info +
-    '<div>كونرز CPRS-R:L: استخدم «إدخال الدرجات الخام (١٤ مجالًا)» — بتدخل الدرجة الخام لكل مجال من صحيفة الرصد، والمنصة تحوّل لـ T حسب النوع والسن وتصنّف وتطلّع التقرير. جداول التحويل العشرة محمّلة ومتحققة.</div></div>';
+    '<div>كونرز CPRS-R:L: التقييم بيتم من الـ٨٠ بند، والمنصة بتحسب الدرجة الخام لكل مجال (مجموع درجات العمود) وتحوّلها لـ T حسب النوع والسن وتصنّف وتطلّع التقرير.</div></div>';
 }
 
 /* ---------- اختيار الجدول المعياري تلقائيًا من الجنس والسن ---------- */
@@ -8487,7 +8499,7 @@ function cnpInterpret(e, s) {
     const rows = cnpDomainRows(e);
     const filled = rows.filter(r => r.raw != null);
     if (!filled.length) return null;
-    const out = rows.map(r => ({ code: r.code, name: r.name, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
+    const out = rows.map(r => ({ code: r.code, name: r.name, raw: r.raw, T: r.T, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
     return { label: 'تقرير كونرز', tone: 'ok', rows: out, index: null, note: 'التحويل والتصنيف محسوبين من جداول الملف حسب النوع والسن. درجة T لكل مجال في عمود «درجة T».' };
   }
   if (s.custom !== 'connersprs') return null;
@@ -8495,7 +8507,7 @@ function cnpInterpret(e, s) {
   if (!answered) return null;
   const dr = cnpDomainRowsFromItems(e, s);
   if (dr) {
-    const out = dr.map(r => ({ code: r.code, name: r.name, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
+    const out = dr.map(r => ({ code: r.code, name: r.name, raw: r.raw, T: r.T, band: r.T == null ? '—' : String(r.T), cls: r.band || 'محتاج المصدر', tone: r.band ? cnpBandTone2(r.band) : 'muted' }));
     return { label: 'تقرير كونرز', tone: 'ok', rows: out, index: null,
       note: 'الدرجة الخام لكل مجال محسوبة من البنود (مجموع درجات العمود)، ودرجة T من جدول النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار».' };
   }
@@ -8510,9 +8522,12 @@ function cnpRowsHTML(g) {
   const tabs = (CNP && CNP.t_tables) ? CNP.t_tables : [];
   return '<div class="card"><div class="sec-title" style="margin-bottom:8px">المجالات الـ١٤ (A–N)</div>' +
     '<div class="sm dim" style="margin-bottom:10px">الدرجة الخام لكل مجال تُحسب من البنود تلقائيًا (مجموع درجات العمود)، ثم تُحوَّل إلى درجة T حسب النوع والسن، والتصنيف من شرائط «مبين درجات الاختبار».</div>' +
-    '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tbody>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:var(--muted);font-size:11px">' +
+      '<th style="text-align:right;padding:4px">المجال</th><th style="text-align:center;padding:4px">الخام</th><th style="text-align:center;padding:4px">T</th><th style="text-align:left;padding:4px">التصنيف</th></tr></thead><tbody>' +
     g.rows.map(r => '<tr style="border-top:1px solid var(--line)">' +
       '<td style="padding:7px 4px">' + esc(r.code + ' — ' + r.name) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;font-weight:700">' + (r.raw == null ? '<span class="chip muted">—</span>' : num(r.raw)) + '</td>' +
+      '<td style="padding:7px 4px;text-align:center;font-weight:700">' + (r.T == null ? '<span class="chip muted">—</span>' : num(r.T)) + '</td>' +
       '<td style="padding:7px 4px;text-align:left"><span class="chip ' + toneChip(r.tone) + '">' + esc(r.cls) + '</span></td></tr>').join('') +
     '</tbody></table></div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">جداول التحويل من الخام إلى T (من الملف)</div>' +
