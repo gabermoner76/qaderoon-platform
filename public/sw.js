@@ -1,4 +1,4 @@
-const CACHE = 'qaderoon-saas-v4';
+const CACHE = 'qaderoon-saas-v5';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => { })).then(() => self.skipWaiting()));
