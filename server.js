@@ -1023,61 +1023,10 @@ function setCenterPlan(centerId, code) {
     .run(uid('sub-'), centerId, pid, 'active', nowISO(), null, 'مركز تجريبي (ديمو)');
 }
 
-/* بيانات تجريبية عشان المنصة تبان مليانة — بتتحط مرة واحدة بس */
-function seedDemoData(centerId) {
-  const has = db.prepare("SELECT COUNT(*) AS n FROM tenant_data WHERE center_id = ? AND kind = 'patients'").get(centerId).n;
-  if (has) return;
-  const pad2 = n => String(n).padStart(2, '0');
-  const day = (offset) => {
-    const d = new Date(Date.now() + offset * 864e5);
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-  };
-  const put = (kind, row) => db.prepare(`INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?)
-      ON CONFLICT(center_id,kind,id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at`)
-    .run(centerId, kind, row.id, JSON.stringify(row), nowISO());
-  const mk = (name, code, birth, guardian, phone, fee, diagnosis) => ({
-    id: uid('pat-'), code: code, name: name, birth: birth, guardian: guardian, phone: phone, altPhone: '',
-    address: 'بلقاس', staffId: '', fee: fee, diagnosis: diagnosis, notes: '', archived: false,
-    createdAt: nowISO(), updatedAt: nowISO()
-  });
-  const patients = [
-    mk('أحمد محمود', '1001', '2019-03-14', 'محمود أحمد', '01011112222', 150, 'تأخر في النطق'),
-    mk('مريم سيد', '1002', '2020-07-02', 'هبة سيد', '01122223333', 150, 'تأخر لغوي'),
-    mk('يوسف خالد', '1003', '2018-11-21', 'خالد يوسف', '01233334444', 200, 'فرط حركة وتشتت'),
-    mk('سلمى إبراهيم', '1004', '2017-05-09', 'إبراهيم سمير', '01555556666', 180, 'تعديل سلوك')
-  ];
-  patients.forEach(p => put('patients', p));
-  const appts = [
-    { p: patients[0], date: day(0), time: '16:00', type: 'جلسة تخاطب', fee: 150, status: 'booked' },
-    { p: patients[1], date: day(0), time: '17:00', type: 'جلسة تخاطب', fee: 150, status: 'booked' },
-    { p: patients[2], date: day(1), time: '11:00', type: 'جلسة تعديل سلوك', fee: 200, status: 'booked' }
-  ];
-  appts.forEach(a => put('appointments', {
-    id: uid('apt-'), patientId: a.p.id, date: a.date, time: a.time, type: a.type, staffId: '',
-    fee: a.fee, status: a.status, notes: '', createdAt: nowISO(), updatedAt: nowISO()
-  }));
-  const sess = [
-    { p: patients[0], date: day(-1), time: '16:00', type: 'جلسة تخاطب', fee: 150, notes: 'تحسن في نطق الحروف' },
-    { p: patients[1], date: day(-1), time: '17:00', type: 'جلسة تخاطب', fee: 150, notes: 'تدريب على المفردات' },
-    { p: patients[3], date: day(-2), time: '18:00', type: 'جلسة تعديل سلوك', fee: 180, notes: 'التزام بالتعليمات' }
-  ];
-  sess.forEach(x => put('sessions', {
-    id: uid('ses-'), patientId: x.p.id, staffId: '', date: x.date, time: x.time, type: x.type,
-    attendance: 'present', fee: x.fee, notes: x.notes, createdAt: nowISO(), updatedAt: nowISO()
-  }));
-  put('payments', {
-    id: uid('pay-'), patientId: patients[0].id, date: day(-1), amount: 300, method: 'كاش',
-    note: 'دفعة جلسات', createdAt: nowISO(), updatedAt: nowISO()
-  });
-  /* علم البيانات التجريبية عشان البانر يظهر جوه المنصة */
-  const st = db.prepare("SELECT payload FROM tenant_data WHERE center_id = ? AND kind = 'settings' AND id = 'settings'").get(centerId);
-  const settings = st ? parseJSON(st.payload, {}) : defaultSettings({ name: '', address: '', phones: '' });
-  settings.demo = true;
-  db.prepare('INSERT INTO tenant_data(center_id,kind,id,payload,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(center_id,kind,id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at')
-    .run(centerId, 'settings', 'settings', JSON.stringify(settings), nowISO());
-}
+/* اتشالت بقرار جابر ٢٩/١٢/٢٠٢٦: مفيش أي زرع بيانات تلقائي — قاعدة البيانات بتفضل زي ما هي
+   ومفيش مرضى أو مواعيد أو جلسات أو مدفوعات بترجع لوحدها مع restart أو deploy. */
 
-function ensureDemoCenter({ email, password, name, person, phones, address, plan, withData }) {
+function ensureDemoCenter({ email, password, name, person, phones, address, plan }) {
   email = String(email).toLowerCase();
   let userId = null;
   const u = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
@@ -1090,7 +1039,6 @@ function ensureDemoCenter({ email, password, name, person, phones, address, plan
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
   if (!user) return null;
   if (plan) setCenterPlan(user.center_id, plan);
-  if (withData) seedDemoData(user.center_id);
   return user;
 }
 
@@ -1103,7 +1051,7 @@ function seedDemoCenter() {
       email: demoEmail, password: demoPass,
       name: process.env.DEMO_CENTER || 'مركز نور للتخاطب',
       person: process.env.DEMO_NAME || 'د. سارة',
-      phones: '01000000000', address: 'القاهرة', plan: 'pro', withData: false
+      phones: '01000000000', address: 'القاهرة', plan: 'pro'
     });
     /* لينك حجز ثابت للمركز التجريبي (الـid بيتغيّر مع كل تشغيل) */
     const demoSlug = process.env.DEMO_SLUG || 'demo';
@@ -1123,7 +1071,7 @@ function seedDemoCenter() {
     name: process.env.DEMO_EASY_CENTER || 'مركز قادرون باختلاف للتخاطب',
     person: process.env.DEMO_EASY_NAME || 'د. جابر',
     phones: '01011194564', address: 'بلقاس - ميدان السعادة',
-    plan: 'pro', withData: true
+    plan: 'pro'
   });
   if (easy) {
     console.log('=== مركز ديمو كامل (pro) ===');
