@@ -2133,10 +2133,10 @@ VIEWS.eval = function (r) {
       '<div class="kv"><div class="kv-k">تاريخ التقرير</div><div class="kv-v">' + fmtDateShort(e.reportDate || e.testDate) + '</div></div>' +
     '</div>' +
     '<div class="card" style="text-align:center">' +
-      (s && s.custom === 'connersraw'
-        ? '<div class="sm dim">المجالات المسجّلة</div>' +
-          '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num((e.scores||[]).filter(v => v != null && v !== '').length) + '</div>' +
-          '<div class="sm dim">من ' + num((s.items||[]).length) + ' مجالًا — كونرز مفيهوش درجة كلية، كل مجال ليه T وتصنيف</div>'
+      (s && (s.custom === 'connersraw' || s.custom === 'connersprs')
+        ? '<div class="sm dim">المجالات المحسوبة</div>' +
+          '<div style="font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + num(((interp && interp.rows) || []).filter(r => r.raw != null).length) + '</div>' +
+          '<div class="sm dim">من ' + num(((interp && interp.rows) || []).length || 14) + ' مجالًا — كونرز مفيهوش درجة كلية، كل مجال ليه درجة T وتصنيف</div>'
         : '<div class="sm dim">' + (g3v ? 'معامل التوحد' : cnv ? 'تصنيف المؤشر العام (K)' : 'الدرجة الكلية') + '</div>' +
           (cnv
             ? '<div style="font-size:26px;font-weight:800;line-height:1.25">' + esc(cnv.label) + '</div>'
@@ -8301,17 +8301,18 @@ function cnpDomainRowsFromItems(e, s) {
   });
 }
 function cnpRowsOf(e, s, p) {
-  const sc = cnpRawOf(e, s);
-  const sex = (p && (p.gender === 'أنثى' || p.gender === 'female')) ? 'female' : 'male';
-  const out = cnpRowsOf(e, s, p);
-  const tbl = out.tbl, rows = out.rows;
+  const p2 = p || patientOf(e.patientId);
+  const rows = cnpDomainRowsFromItems(e, s) || [];
+  const sex = cnpSexOf(e, p2);
+  const ageP = cnpAgeParts(e.birthDate || (p2 && p2.birth), e.testDate);
+  const tbl = ageP ? cnpTableFor(sex, ageP.y) : null;
   return { rows: rows, tbl: tbl };
 }
 /* التوصيات على نفس شاشة النتيجة (بدون أي خطوة زيادة) */
 function cnpRecsHTML(e, s) {
   const p = patientOf(e.patientId);
   const R = (CNP && CNP.report) || {};
-  const sc = cnpRawOf(e, s);
+  const sc = cnpDomainRowsFromItems(e, s);
   const out = cnpRowsOf(e, s, p);
   const rows = out.rows;
   const levels = (R.levels || []).map(L => {
