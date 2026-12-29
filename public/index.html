@@ -1777,6 +1777,118 @@ onAct('newStaff', () => staffForm(null));
 onAct('editStaff', el => staffForm(byId(db.staff, el.dataset.id)));
 
 
+/* ===== 04b-pdf.js ===== */
+/* ================= تصدير التقارير PDF ================= */
+'use strict';
+
+/* المكتبات بتتحمّل أول ما حد يطلب PDF، مش مع تحميل الصفحة */
+const PDF_LIBS = ['/vendor/html2canvas.min.js', '/vendor/jspdf.umd.min.js'];
+
+function pdfScript(src) {
+  return new Promise((res, rej) => {
+    if (document.querySelector('script[data-pdf="' + src + '"]')) return res();
+    const s = document.createElement('script');
+    s.src = src; s.async = false; s.dataset.pdf = src;
+    s.onload = () => res();
+    s.onerror = () => rej(new Error('تعذر تحميل مكتبة PDF'));
+    document.head.appendChild(s);
+  });
+}
+
+async function pdfLibs() {
+  await pdfScript(PDF_LIBS[0]);
+  await pdfScript(PDF_LIBS[1]);
+  if (!window.html2canvas || !window.jspdf) throw new Error('مكتبة PDF مش متاحة');
+}
+
+function pdfSafeName(s) {
+  return String(s || 'تقرير').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'تقرير';
+}
+
+/* نقاط قطع الصفحات: بنختار أقرب سطر أبيض قبل آخر الصفحة عشان مفيش نص يتقطع */
+function pdfBreakPoints(canvas, maxSlice) {
+  const out = [];
+  const sw = Math.min(240, canvas.width);
+  const sh = Math.max(1, Math.round(sw * canvas.height / canvas.width));
+  const small = document.createElement('canvas');
+  small.width = sw; small.height = sh;
+  const sctx = small.getContext('2d');
+  sctx.drawImage(canvas, 0, 0, sw, sh);
+  const scale = sh / canvas.height;
+  const win = Math.max(2, Math.round(110 * scale));
+  let y = 0;
+  while (canvas.height - y > maxSlice) {
+    const ideal = Math.round((y + maxSlice) * scale);
+    const from = Math.max(1, ideal - win);
+    const h = ideal - from + 1;
+    if (h <= 0) { out.push(y + maxSlice); y += maxSlice; continue; }
+    let data;
+    try { data = sctx.getImageData(0, from, sw, h).data; } catch (e) { data = null; }
+    let cut = ideal;
+    if (data) {
+      for (let r = h - 1; r >= 0; r--) {
+        let white = true;
+        for (let x = 0; x < sw; x++) {
+          const i = (r * sw + x) * 4;
+          if (data[i] < 247 || data[i + 1] < 247 || data[i + 2] < 247) { white = false; break; }
+        }
+        if (white) { cut = from + r; break; }
+      }
+    }
+    const abs = Math.round(cut / scale);
+    if (abs <= y) { out.push(y + maxSlice); y += maxSlice; } else { out.push(abs); y = abs; }
+  }
+  return out;
+}
+
+/* #printarea فيه التقرير الجاهز للطباعة — بناخده صورة ونحطه PDF A4 */
+async function pdfFromPrintarea(name) {
+  const area = document.getElementById('printarea');
+  if (!area || !area.innerHTML.trim()) { toast('مفيش تقرير جاهز للتصدير', 'bad'); return; }
+  const prev = area.getAttribute('style');
+  area.setAttribute('style', 'display:block;position:fixed;left:-20000px;top:0;width:794px;background:#fff;padding:0;margin:0');
+  toast('بيجهّز ملف PDF…');
+  try {
+    await pdfLibs();
+    await new Promise(r => setTimeout(r, 160));
+    const canvas = await html2canvas(area, { scale: 2, backgroundColor: '#ffffff', windowWidth: 794, logging: false, useCORS: true });
+    if (!canvas || !canvas.width || !canvas.height) throw new Error('الصفحة فاضية');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 9;
+    const iw = pw - m * 2, ih = ph - m * 2;
+    const pxPerMm = canvas.width / iw;
+    const maxSlice = Math.floor(ih * pxPerMm);
+    /* لو التقرير زايد شوية عن صفحة واحدة بنصغّره شوية بدل ما الصفحة التانية تطلع فاضية */
+    let fit = 1;
+    if (canvas.height > maxSlice && canvas.height <= maxSlice * 1.18) fit = maxSlice / canvas.height;
+    const cuts = (fit < 1 ? [] : pdfBreakPoints(canvas, maxSlice)).concat([canvas.height]);
+    let y = 0, page = 0;
+    for (let k = 0; k < cuts.length; k++) {
+      const end = cuts[k];
+      const h = end - y;
+      if (h <= 0) continue;
+      const c = document.createElement('canvas');
+      c.width = canvas.width; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, h);
+      ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+      if (page) pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', m, m, iw, (h / pxPerMm) * fit);
+      y = end; page++;
+    }
+    const blob = pdf.output('blob');
+    const ok = download(pdfSafeName(name) + '.pdf', blob, 'application/pdf');
+    if (ok) toast('تم تنزيل ملف PDF', 'ok');
+  } catch (e) {
+    toast('مش قادر أطلع PDF: ' + (e.message || ''), 'bad');
+  } finally {
+    if (prev === null) area.removeAttribute('style'); else area.setAttribute('style', prev);
+    area.innerHTML = '';
+  }
+}
+
+
 /* ===== 05-scales.js ===== */
 /* ================= views: scales (مقاييس التقييم) ================= */
 'use strict';
@@ -2169,7 +2281,7 @@ VIEWS.eval = function (r) {
       : '') +
     '<div class="btn-row mt12">' +
       '<button class="btn btn-primary btn-sm" data-act="printEval" data-id="' + e.id + '">' + I.notes + 'طباعة</button>' +
-      '<button class="btn btn-sm btn-ghost" data-act="wordEval" data-id="' + e.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="pdfEval" data-id="' + e.id + '">' + I.download + 'تحميل PDF</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/evalform/' + e.id + '">تعديل الدرجات</button>' +
       '<button class="btn btn-sm btn-danger" data-act="deleteEval" data-id="' + e.id + '">حذف</button>' +
     '</div>';
@@ -2213,20 +2325,12 @@ onAct('printEval', el => {
   area.innerHTML = evalReportHTML(e);
   window.print();
 });
-onAct('wordEval', el => {
+onAct('pdfEval', el => {
   const e = byId(db.evaluations, el.dataset.id);
   if (!e) return;
-  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
-    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
-    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
-    '.rep-head{text-align:center;border-bottom:2px solid var(--brand);padding-bottom:6px;margin-bottom:10px}' +
-    '.rep-title{font-size:16px;font-weight:bold}.rep-sub{font-size:11px;color:#555}' +
-    'h2{font-size:15px;text-align:center;color:var(--brand)}h3{font-size:13px;margin:10px 0 4px;color:var(--brand)}' +
-    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
-    '</style></head><body>' + evalReportHTML(e) + '</body></html>';
   const p = patientOf(e.patientId);
-  download('تقرير-' + (p ? p.name : '') + '-' + (e.testDate || '') + '.doc', html, 'application/msword');
-  toast('تم تنزيل التقرير كملف Word', 'ok');
+  document.getElementById('printarea').innerHTML = evalReportHTML(e);
+  pdfFromPrintarea('تقرير-' + (p ? p.name : '') + '-' + (e.testDate || ''));
 });
 onAct('deleteEval', el => {
   const e = byId(db.evaluations, el.dataset.id);
@@ -2335,6 +2439,7 @@ VIEWS.reports = function (r) {
 
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">ملخص الشهر</div>' +
       '<div class="mt12"><button class="btn btn-sm btn-ghost btn-block" data-act="printReport" data-m="' + ym + '">طباعة ملخص الشهر</button></div>' +
+      '<div class="mt12"><button class="btn btn-sm btn-ghost btn-block" data-act="pdfReport" data-m="' + ym + '">' + I.download + 'تحميل ملخص الشهر PDF</button></div>' +
     '</div>' +
     '<div class="card"><div class="sec-title" style="margin-bottom:8px">أدوات</div>' +
       '<div class="btn-row">' +
@@ -2344,12 +2449,10 @@ VIEWS.reports = function (r) {
       '</div></div>';
 };
 
-onAct('printReport', el => {
-  const ym = el.dataset.m;
+function reportMonthHTML(ym) {
   const sess = monthSessions(ym), present = sess.filter(s => s.attendance === 'present');
   const st = db.settings;
-  document.getElementById('printarea').innerHTML =
-    '<div class="rep"><div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
+  return '<div class="rep"><div class="rep-head"><div class="rep-title">' + esc(st.fullName || st.name) + '</div>' +
     '<div class="rep-sub">' + esc(st.address || '') + ' — ت: ' + esc(st.phones || '') + '</div></div>' +
     '<h2>ملخص شهر ' + monthLabel(ym) + '</h2>' +
     '<table class="rep-kv">' +
@@ -2357,7 +2460,14 @@ onAct('printReport', el => {
       '<tr><th>عدد المرضى النشطين</th><td>' + db.patients.filter(p => !p.archived).length + '</td><th>نسبة الحضور</th><td>' + (sess.length ? Math.round(present.length / sess.length * 100) : 0) + '%</td></tr>' +
     '</table>' +
     '<div class="rep-foot">تم استخراج التقرير — ' + fmtDate(todayStr()) + '</div></div>';
+}
+onAct('printReport', el => {
+  document.getElementById('printarea').innerHTML = reportMonthHTML(el.dataset.m);
   window.print();
+});
+onAct('pdfReport', el => {
+  document.getElementById('printarea').innerHTML = reportMonthHTML(el.dataset.m);
+  pdfFromPrintarea('ملخص-شهر-' + (el.dataset.m || ''));
 });
 
 /* ================= SETTINGS ================= */
@@ -5940,7 +6050,7 @@ VIEWS.csreport = function (r) {
   return '<div class="card" style="padding:0;overflow:auto">' + csReportHTML(cs) + '</div>' +
     '<div class="btn-row mt12">' +
       '<button class="btn btn-primary btn-sm" data-act="printCS" data-id="' + cs.id + '">' + I.notes + 'طباعة / PDF</button>' +
-      '<button class="btn btn-sm btn-ghost" data-act="wordCS" data-id="' + cs.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="pdfCS" data-id="' + cs.id + '">' + I.download + 'تحميل PDF</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/cs/' + cs.id + '">رجوع للدراسة</button>' +
     '</div>';
 };
@@ -5953,20 +6063,12 @@ onAct('printCS', el => {
   window.print();
 });
 
-onAct('wordCS', el => {
+onAct('pdfCS', el => {
   const cs = csOf(el.dataset.id);
   if (!cs) return;
-  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
-    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
-    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
-    '.rep-head{text-align:center;border-bottom:2px solid #4b2e9e;padding-bottom:6px;margin-bottom:10px}' +
-    '.rep-title{font-size:16px;font-weight:bold}.rep-sub{font-size:11px;color:#555}' +
-    'h2{font-size:15px;text-align:center;color:#4b2e9e}h3{font-size:13px;margin:10px 0 4px;color:#4b2e9e}' +
-    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
-    '</style></head><body>' + csReportHTML(cs) + '</body></html>';
   const p = patientOf(cs.patientId);
-  download('دراسة-حالة-' + (p ? p.name : '') + '-' + (cs.date || '') + '.doc', html, 'application/msword');
-  toast('تم تنزيل التقرير كملف Word', 'ok');
+  document.getElementById('printarea').innerHTML = csReportHTML(cs);
+  pdfFromPrintarea('دراسة-حالة-' + (p ? p.name : '') + '-' + (cs.date || ''));
 });
 
 
@@ -6360,7 +6462,7 @@ VIEWS['cs-analysis'] = function (r) {
     body +
     '<div class="btn-row mt12">' +
       '<button class="btn btn-sm btn-primary" data-act="printCSAn" data-id="' + cs.id + '">طباعة / PDF</button>' +
-      '<button class="btn btn-sm btn-ghost" data-act="wordCSAn" data-id="' + cs.id + '">Word</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="pdfCSAn" data-id="' + cs.id + '">' + I.download + 'تحميل PDF</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/csreport/' + cs.id + '">التقرير الكامل</button>' +
     '</div>';
 };
@@ -6406,18 +6508,11 @@ onAct('printCSAnSummary', el => {
   window.print();
 });
 
-onAct('wordCSAn', el => {
+onAct('pdfCSAn', el => {
   const cs = csOf(el.dataset.id); if (!cs) return;
-  const html = '<html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' +
-    'body{font-family:"Arial",sans-serif;direction:rtl;font-size:13px}' +
-    'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px;text-align:right;font-size:12px}' +
-    'h2{font-size:15px;text-align:center;color:#4b2e9e}h3{font-size:13px;margin:10px 0 4px;color:#4b2e9e}' +
-    '.rep-head{text-align:center;border-bottom:2px solid #4b2e9e;padding-bottom:6px;margin-bottom:10px}' +
-    '.rep-foot{margin-top:14px;font-size:10px;color:#666;text-align:center}' +
-    '</style></head><body>' + csAnPrintHTML(cs) + '</body></html>';
   const p = patientOf(cs.patientId);
-  download('تحليل-خطة-' + (p ? p.name : '') + '-' + (cs.date || '') + '.doc', html, 'application/msword');
-  toast('تم تنزيل التحليل والخطة كملف Word', 'ok');
+  document.getElementById('printarea').innerHTML = csAnPrintHTML(cs);
+  pdfFromPrintarea('تحليل-خطة-' + (p ? p.name : '') + '-' + (cs.date || ''));
 });
 
 /* حفظ مدة الهدف (خانة فاضية قابلة للتعبئة) */
@@ -6855,7 +6950,8 @@ VIEWS.ptreport = function (r) {
   if (!rec) return emptyHTML('notes', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/portage">رجوع</button>');
   return '<div class="card" style="padding:0;overflow:auto">' + ptReportHTML(rec) + '</div>' +
     '<div class="btn-row mt12">' +
-      '<button class="btn btn-primary btn-sm" data-act="printPT" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-primary btn-sm" data-act="printPT" data-id="' + rec.id + '">' + I.notes + 'طباعة</button>' +
+      '<button class="btn btn-sm" data-act="pdfPT" data-id="' + rec.id + '">' + I.download + 'تحميل PDF</button>' +
       '<button class="btn btn-sm" data-act="go" data-h="#/plan/' + rec.id + '">الخطة الفردية</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/pt-new?step=3&id=' + rec.id + '">رجوع للبنود</button>' +
     '</div>';
@@ -6867,6 +6963,13 @@ onAct('printPT', el => {
   const area = document.getElementById('printarea');
   area.innerHTML = ptReportHTML(rec);
   window.print();
+});
+onAct('pdfPT', el => {
+  const rec = ptOf(el.dataset.id);
+  if (!rec) return;
+  const p = patientOf(rec.patientId);
+  document.getElementById('printarea').innerHTML = ptReportHTML(rec);
+  pdfFromPrintarea('تقرير-بورتج-' + (p ? p.name : ''));
 });
 
 
@@ -7247,7 +7350,8 @@ VIEWS.abreport = function (r) {
   if (!rec) return emptyHTML('notes', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/ablls">رجوع</button>');
   return '<div class="card" style="padding:0;overflow:auto">' + abReportHTML(rec) + '</div>' +
     '<div class="btn-row mt12">' +
-      '<button class="btn btn-primary btn-sm" data-act="printAB" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' +
+      '<button class="btn btn-primary btn-sm" data-act="printAB" data-id="' + rec.id + '">' + I.notes + 'طباعة</button>' +
+      '<button class="btn btn-sm" data-act="pdfAB" data-id="' + rec.id + '">' + I.download + 'تحميل PDF</button>' +
       '<button class="btn btn-sm" data-act="go" data-h="#/plan/' + rec.id + '">الخطة الفردية</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/ab-new?step=3&id=' + rec.id + '">رجوع للمهام</button>' +
     '</div>';
@@ -7259,6 +7363,13 @@ onAct('printAB', el => {
   const area = document.getElementById('printarea');
   area.innerHTML = abReportHTML(rec);
   window.print();
+});
+onAct('pdfAB', el => {
+  const rec = abOf(el.dataset.id);
+  if (!rec) return;
+  const p = patientOf(rec.patientId);
+  document.getElementById('printarea').innerHTML = abReportHTML(rec);
+  pdfFromPrintarea('تقرير-ABLLS-' + (p ? p.name : ''));
 });
 
 
@@ -7908,7 +8019,8 @@ VIEWS.plan = function (r) {
     if (!pid) return emptyHTML('chart', 'التقييم غير موجود', '', '<button class="btn btn-primary" data-act="go" data-h="#/plan">رجوع</button>');
     return '<div class="card" style="padding:0;overflow:auto">' + plUnifiedHTML(pid) + '</div>' +
       '<div class="btn-row mt12">' +
-        '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + pid + '">' + I.notes + 'طباعة / PDF</button>' +
+        '<button class="btn btn-primary btn-sm" data-act="printPlan" data-id="' + pid + '">' + I.notes + 'طباعة</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="pdfPlan" data-id="' + pid + '">' + I.download + 'تحميل PDF</button>' +
         '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/plan">رجوع</button></div>';
   }
   const ps = plPatients();
@@ -7961,6 +8073,11 @@ onAct('printPlan', el => {
   const area = document.getElementById('printarea');
   area.innerHTML = plUnifiedHTML(el.dataset.id, true);
   window.print();
+});
+onAct('pdfPlan', el => {
+  const p = patientOf(el.dataset.id);
+  document.getElementById('printarea').innerHTML = plUnifiedHTML(el.dataset.id, true);
+  pdfFromPrintarea('الخطة-الفردية-' + (p ? p.name : ''));
 });
 
 
@@ -8720,7 +8837,7 @@ function ahShell(centerHTML, opts) {
   const btns = [
     ['ahSave', 'حفظ', 'pri'], ['ahHistory', 'سجل', ''], ['ahRestore', 'استعادة', ''], ['ahPrintNow', 'طباعة', ''],
     ['ahReportBtn', 'تقرير النتائج', 'pri'], ['ahNext', 'التالي', ''], ['ahPrev', 'السابق', ''],
-    ['ahNew', 'إضافة جديد', 'pri'], ['ahDel', 'حذف', 'dng'], ['ahWord', 'تصدير Word', ''],
+    ['ahNew', 'إضافة جديد', 'pri'], ['ahDel', 'حذف', 'dng'], ['ahPdf', 'تحميل PDF', ''],
     ['ahExcel', 'تصدير Excel', ''], ['ahBack', 'رجوع للقائمة', '']
   ].map(b => '<button class="' + b[2] + '" data-act="' + b[0] + '">' + b[1] + '</button>').join('');
   return '<style>' + AH_CSS + '</style><div class="ahapp">' +
@@ -8980,10 +9097,10 @@ onAct('ahSearchBtn', function () {
   const rec = ahRec(route.id); if (!rec) return;
   rec.q = inp ? inp.value : ''; saveDB(true); render();
 });
-onAct('ahWord', function () {
+onAct('ahPdf', function () {
   const rec = ahRec(route.id); if (!rec) return;
   const rows = ahSectionRows(rec), o = ahOverall(rec);
-  let h = '<html dir="rtl"><body style="font-family:Arial"><h2>' + AH.report.header + '</h2>';
+  let h = '<div class="rep" dir="rtl"><h2>' + AH.report.header + '</h2>';
   h += '<table border="1" cellspacing="0" cellpadding="6" width="100%">' + AH.patient_fields.map(f => '<tr><td>' + f + '</td><td>' + (rec.fields[f] || '') + '</td></tr>').join('') + '</table>';
   h += '<h3>١) تحليل البنود</h3>';
   AH.sections.forEach(sec => {
@@ -9000,10 +9117,9 @@ onAct('ahWord', function () {
   });
   h += '<h3>٣) وضع الملخص</h3><p>الدرجة الكلية: ' + o.raw + ' من ' + o.max + ' — النسبة: ' + o.pct + ' — التصنيف: محتاج حدود التصنيف</p>' +
     '<p>أقوى ٣: ' + rows.slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' — ') + '</p>' +
-    '<p>أضعف ٣: ' + rows.slice().reverse().slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' — ') + '</p></body></html>';
-  const blob = new Blob(['\ufeff' + h], { type: 'application/msword' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'abuhasiba-report.doc'; a.click();
+    '<p>أضعف ٣: ' + rows.slice().reverse().slice(0, 3).map(x => x.name + ' (' + x.pct + '%)').join(' — ') + '</p></div>';
+  document.getElementById('printarea').innerHTML = h;
+  pdfFromPrintarea('تقرير-أبو-حسية' + (rec.fields && rec.fields['اسم الطفل'] ? '-' + rec.fields['اسم الطفل'] : ''));
 });
 onAct('ahExcel', function () {
   const rec = ahRec(route.id); if (!rec) return;
@@ -9180,6 +9296,12 @@ onAct('printSp', el => {
   area.innerHTML = spReportHTML(r);
   window.print();
 });
+onAct('pdfSp', el => {
+  const r = spOf(el.dataset.id); if (!r) return;
+  const p = patientOf(r.patientId);
+  document.getElementById('printarea').innerHTML = spReportHTML(r);
+  pdfFromPrintarea('تقرير-التخاطب-' + (p ? p.name : ''));
+});
 onAct('spDelete', el => {
   const r = spOf(el.dataset.id); if (!r) return;
   db.speech = (db.speech || []).filter(x => x.id !== r.id);
@@ -9292,7 +9414,8 @@ VIEWS.sp = function (r) {
   const body = tab === 'plan' ? spPlanHTML(rec) : tab === 'report' ? '<div class="card" style="padding:0;overflow:auto">' + spReportHTML(rec) + '</div>' : spAssessHTML(rec);
   return '<div class="btn-row" style="margin-bottom:10px">' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/speech">رجوع</button>' +
-      (tab === 'report' ? '<button class="btn btn-sm btn-primary" data-act="printSp" data-id="' + rec.id + '">' + I.notes + 'طباعة / PDF</button>' : '') +
+      (tab === 'report' ? '<button class="btn btn-sm btn-primary" data-act="printSp" data-id="' + rec.id + '">' + I.notes + 'طباعة</button>' +
+        '<button class="btn btn-sm btn-ghost" data-act="pdfSp" data-id="' + rec.id + '">' + I.download + 'تحميل PDF</button>' : '') +
       '<button class="btn btn-sm btn-ghost" data-act="spDelete" data-id="' + rec.id + '">حذف</button>' +
     '</div>' +
     spTabsHTML(rec, tab) + body;
@@ -10788,7 +10911,7 @@ function pecsListView() {
         '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/pecs-cards">بطاقات بيكس</button>' +
       '</div>' +
     '</div>' +
-    '<div class="stats" style="margin-bottom:12px">' +
+    '<div class="stats" style="margin-bottom:12px;grid-template-columns:1fr">' +
       '<div class="stat"><div class="stat-l">مفعّل</div><div class="stat-v">' + active.length + '</div><div class="stat-s">من ' + list.length + ' مريض</div></div>' +
     '</div>' +
     (list.length ? '<div class="list">' + list.map(p => {
@@ -10879,6 +11002,7 @@ function pecsFormView(pid, params) {
   const head = '<div class="btn-row" style="margin-bottom:10px">' +
       '<button class="btn btn-sm btn-ghost" data-act="go" data-h="#/pecs/' + p.id + '">' + I.back + 'البرنامج</button>' +
       '<button class="btn btn-sm btn-ghost" data-act="pecsPrint" data-id="' + p.id + '" data-tab="' + tab + '" data-n="' + ((params && params.n) || '') + '">طباعة</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="pecsPdf" data-id="' + p.id + '" data-tab="' + tab + '" data-n="' + ((params && params.n) || '') + '">' + I.download + 'تحميل PDF</button>' +
     '</div>' +
     '<div class="tabs">' + PECS_TABS.map(t => '<button class="tab' + (tab === t[0] ? ' on' : '') + '" data-act="pecsTab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
   const cov = x.cover || {};
@@ -10955,6 +11079,7 @@ function pecsFormView(pid, params) {
           '<button class="btn btn-sm btn-ghost" data-act="pecsCardsClear" data-id="' + p.id + '">تفريغ الاختيار</button>' +
           '<button class="btn btn-sm btn-ghost" data-act="pecsCardsPrint" data-id="' + p.id + '" data-per="6">طباعة ٦ في الصفحة</button>' +
           '<button class="btn btn-sm btn-ghost" data-act="pecsCardsPrint" data-id="' + p.id + '" data-per="9">طباعة ٩ في الصفحة</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="pecsCardsPdf" data-id="' + p.id + '" data-per="6">' + I.download + 'تحميل PDF</button>' +
         '</div>' +
       '</div>' +
       pecsCardsByCat().map(grp =>
@@ -11069,9 +11194,21 @@ onAct('pecsCardsPrint', el => {
   const p = patientOf(el.dataset.id); if (!p) return;
   pecsCardsPrint(p, Number(el.dataset.per || 6));
 });
+onAct('pecsCardsPdf', el => {
+  const p = patientOf(el.dataset.id); if (!p) return;
+  const body = pecsCardsBody(p, Number(el.dataset.per || 6));
+  if (!body) return;
+  document.getElementById('printarea').innerHTML = body;
+  pdfFromPrintarea('بطاقات-بيكس-' + p.name);
+});
 onAct('pecsPrint', el => {
   const p = patientOf(el.dataset.id); if (!p) return;
   pecsPrint(p, el.dataset.tab, Number(el.dataset.n || 1));
+});
+onAct('pecsPdf', el => {
+  const p = patientOf(el.dataset.id); if (!p) return;
+  document.getElementById('printarea').innerHTML = pecsPrintBody(p, el.dataset.tab, Number(el.dataset.n || 1));
+  pdfFromPrintarea('استمارة-بيكس-' + p.name);
 });
 
 /* حفظ خلايا الاستمارة */
@@ -11105,6 +11242,10 @@ document.addEventListener('change', ev => {
 
 /* ---------- طباعة الاستمارة ---------- */
 function pecsPrint(p, tab, n) {
+  document.getElementById('printarea').innerHTML = pecsPrintBody(p, tab, n);
+  window.print();
+}
+function pecsPrintBody(p, tab, n) {
   const x = pecsOf(p);
   const cov = x.cover || {};
   const kv = (k, v) => '<tr><th>' + k + '</th><td>' + esc(v || '—') + '</td></tr>';
@@ -11133,15 +11274,20 @@ function pecsPrint(p, tab, n) {
     body += PECS_DATA.forms.reportSections.map(s => '<h3>' + esc(s.t) + '</h3><div>' + esc((x.report || {})[s.k] || '') + '</div>').join('');
   }
   body += '<div class="rep-foot">تم استخراج الاستمارة — ' + fmtDate(todayStr()) + '</div></div>';
-  document.getElementById('printarea').innerHTML = body;
-  window.print();
+  return body;
 }
 
 /* ---------- طباعة بطاقات بيكس ---------- */
 function pecsCardsPrint(p, per) {
+  const body = pecsCardsBody(p, per);
+  if (!body) return;
+  document.getElementById('printarea').innerHTML = body;
+  window.print();
+}
+function pecsCardsBody(p, per) {
   const x = pecsOf(p);
   const sel = (x.cards || []);
-  if (!sel.length) { toast('اختار بطاقات الأول', 'warn'); return; }
+  if (!sel.length) { toast('اختار بطاقات الأول', 'warn'); return ''; }
   const cols = per === 9 ? 3 : per === 6 ? 2 : 3;
   const rows = Math.ceil(per / cols);
   const cardW = cols === 2 ? '46%' : '30%';
@@ -11152,10 +11298,7 @@ function pecsCardsPrint(p, per) {
       (c.w ? '<div style="text-align:center;font-weight:800;font-size:14px;margin-top:4px">' + esc(c.w) + '</div>' : '') +
       '</div>';
   }).join('');
-  const pages = [];
-  const chunk = sel.length;
-  document.getElementById('printarea').innerHTML = '<div class="rep" dir="rtl"><div style="text-align:center;font-weight:800;margin-bottom:8px">بطاقات بيكس — ' + esc(p.name) + '</div>' + cells + '</div>';
-  window.print();
+  return '<div class="rep" dir="rtl"><div style="text-align:center;font-weight:800;margin-bottom:8px">بطاقات بيكس — ' + esc(p.name) + '</div>' + cells + '</div>';
 }
 </script>
 <script>
