@@ -10724,14 +10724,16 @@ const PECS_DATA = {
 
 
 /* ===== 27b-pecs-cards.js ===== */
-/* بطاقات بيكس — ٣٦ بطاقة من ملف بطاقات جابر، متجمّعة في صورة واحدة (٦×٦) وكل بطاقة بتتعرض بموضعها.
-   الاسم من صورة البطاقة نفسها؛ اللي من غير كلمة اتساب من غير عنوان. */
+/* بطاقات بيكس — ٣٦ بطاقة من ملف بطاقات جابر، مقسّمة فئات على معنى كلمة البطاقة (بموافقة جابر).
+   متجمّعة في صورة واحدة (٦×٦) وكل بطاقة بتتعرض بموضعها. اللي من غير كلمة اتساب من غير عنوان. */
 const PECS_SHEET = "/pecs-cards-sheet.png";
-const PECS_CARDS = [{"n": 1, "c": 0, "r": 0, "w": ""}, {"n": 2, "c": 1, "r": 0, "w": "أجلس"}, {"n": 3, "c": 2, "r": 0, "w": "أوقف"}, {"n": 4, "c": 3, "r": 0, "w": "هدوء"}, {"n": 5, "c": 4, "r": 0, "w": ""}, {"n": 6, "c": 5, "r": 0, "w": ""}, {"n": 7, "c": 0, "r": 1, "w": "أنا"}, {"n": 8, "c": 1, "r": 1, "w": "اريد"}, {"n": 9, "c": 2, "r": 1, "w": "احتاج للمساعدة"}, {"n": 10, "c": 3, "r": 1, "w": "عطشان"}, {"n": 11, "c": 4, "r": 1, "w": "مرحاض"}, {"n": 12, "c": 5, "r": 1, "w": ""}, {"n": 13, "c": 0, "r": 2, "w": "اصعد للسرير واستعد للنوم"}, {"n": 14, "c": 1, "r": 2, "w": "البس البيجامة"}, {"n": 15, "c": 2, "r": 2, "w": "اجلس على الطاولة"}, {"n": 16, "c": 3, "r": 2, "w": "مسح فمك"}, {"n": 17, "c": 4, "r": 2, "w": "آكل شوي شوي"}, {"n": 18, "c": 5, "r": 2, "w": "اشرب الحليب"}, {"n": 19, "c": 0, "r": 3, "w": "لا تجري"}, {"n": 20, "c": 1, "r": 3, "w": "انتظر"}, {"n": 21, "c": 2, "r": 3, "w": "اجلس"}, {"n": 22, "c": 3, "r": 3, "w": "بطني يوجعني"}, {"n": 23, "c": 4, "r": 3, "w": "لا تصيح"}, {"n": 24, "c": 5, "r": 3, "w": "مريض"}, {"n": 25, "c": 0, "r": 4, "w": "ايس كريم"}, {"n": 26, "c": 1, "r": 4, "w": "ساندوتش"}, {"n": 27, "c": 2, "r": 4, "w": "فراولة"}, {"n": 28, "c": 3, "r": 4, "w": "موز"}, {"n": 29, "c": 4, "r": 4, "w": ""}, {"n": 30, "c": 5, "r": 4, "w": ""}, {"n": 31, "c": 0, "r": 5, "w": ""}, {"n": 32, "c": 1, "r": 5, "w": "مبسوط"}, {"n": 33, "c": 2, "r": 5, "w": "متضايق"}, {"n": 34, "c": 3, "r": 5, "w": "شاطر"}, {"n": 35, "c": 4, "r": 5, "w": "ماابغى مويه"}, {"n": 36, "c": 5, "r": 5, "w": "لا تضرب"}];
+const PECS_CATS = [{"k": "food", "t": "أكل"}, {"k": "drink", "t": "شرب"}, {"k": "req", "t": "طلبات واحتياجات"}, {"k": "instr", "t": "تعليمات"}, {"k": "routine", "t": "روتين وحمام"}, {"k": "feel", "t": "مشاعر وحالة"}, {"k": "none", "t": "من غير كلمة"}];
+const PECS_CARDS = [{"n": 1, "c": 0, "r": 0, "w": "", "g": "none"}, {"n": 2, "c": 1, "r": 0, "w": "أجلس", "g": "instr"}, {"n": 3, "c": 2, "r": 0, "w": "أوقف", "g": "instr"}, {"n": 4, "c": 3, "r": 0, "w": "هدوء", "g": "instr"}, {"n": 5, "c": 4, "r": 0, "w": "", "g": "none"}, {"n": 6, "c": 5, "r": 0, "w": "", "g": "none"}, {"n": 7, "c": 0, "r": 1, "w": "أنا", "g": "req"}, {"n": 8, "c": 1, "r": 1, "w": "اريد", "g": "req"}, {"n": 9, "c": 2, "r": 1, "w": "احتاج للمساعدة", "g": "req"}, {"n": 10, "c": 3, "r": 1, "w": "عطشان", "g": "req"}, {"n": 11, "c": 4, "r": 1, "w": "مرحاض", "g": "routine"}, {"n": 12, "c": 5, "r": 1, "w": "", "g": "none"}, {"n": 13, "c": 0, "r": 2, "w": "اصعد للسرير واستعد للنوم", "g": "routine"}, {"n": 14, "c": 1, "r": 2, "w": "البس البيجامة", "g": "routine"}, {"n": 15, "c": 2, "r": 2, "w": "اجلس على الطاولة", "g": "instr"}, {"n": 16, "c": 3, "r": 2, "w": "مسح فمك", "g": "routine"}, {"n": 17, "c": 4, "r": 2, "w": "آكل شوي شوي", "g": "instr"}, {"n": 18, "c": 5, "r": 2, "w": "اشرب الحليب", "g": "drink"}, {"n": 19, "c": 0, "r": 3, "w": "لا تجري", "g": "instr"}, {"n": 20, "c": 1, "r": 3, "w": "انتظر", "g": "instr"}, {"n": 21, "c": 2, "r": 3, "w": "اجلس", "g": "instr"}, {"n": 22, "c": 3, "r": 3, "w": "بطني يوجعني", "g": "req"}, {"n": 23, "c": 4, "r": 3, "w": "لا تصيح", "g": "instr"}, {"n": 24, "c": 5, "r": 3, "w": "مريض", "g": "feel"}, {"n": 25, "c": 0, "r": 4, "w": "ايس كريم", "g": "food"}, {"n": 26, "c": 1, "r": 4, "w": "ساندوتش", "g": "food"}, {"n": 27, "c": 2, "r": 4, "w": "فراولة", "g": "food"}, {"n": 28, "c": 3, "r": 4, "w": "موز", "g": "food"}, {"n": 29, "c": 4, "r": 4, "w": "", "g": "none"}, {"n": 30, "c": 5, "r": 4, "w": "", "g": "none"}, {"n": 31, "c": 0, "r": 5, "w": "", "g": "none"}, {"n": 32, "c": 1, "r": 5, "w": "مبسوط", "g": "feel"}, {"n": 33, "c": 2, "r": 5, "w": "متضايق", "g": "feel"}, {"n": 34, "c": 3, "r": 5, "w": "شاطر", "g": "feel"}, {"n": 35, "c": 4, "r": 5, "w": "ماابغى مويه", "g": "req"}, {"n": 36, "c": 5, "r": 5, "w": "لا تضرب", "g": "instr"}];
 function pecsCardImg(c, style) {
   const bg = "background-image:url(" + PECS_SHEET + ");background-size:600% 600%;background-repeat:no-repeat;background-position:" + (c.c * 20) + "% " + (c.r * 20) + "%;";
   return '<div class="pecs-cimg" style="' + bg + (style || "") + '"></div>';
 }
+function pecsCardsByCat() { return PECS_CATS.map(cat => ({ t: cat.t, k: cat.k, cards: PECS_CARDS.filter(c => c.g === cat.k) })).filter(x => x.cards.length); }
 
 
 /* ===== 27-pecs.js ===== */
@@ -10954,15 +10956,15 @@ function pecsFormView(pid, params) {
           '<button class="btn btn-sm btn-ghost" data-act="pecsCardsPrint" data-id="' + p.id + '" data-per="9">طباعة ٩ في الصفحة</button>' +
         '</div>' +
       '</div>' +
-      '<div class="card"><div class="pecs-cards">' +
-        PECS_CARDS.map(c => {
+      pecsCardsByCat().map(grp =>
+        '<div class="card"><div class="sec-title" style="margin-bottom:8px">' + esc(grp.t) + ' <span class="sm dim">(' + grp.cards.length + ')</span></div>' +
+        '<div class="pecs-cards">' + grp.cards.map(c => {
           const on = sel.indexOf(c.n) > -1;
           return '<button class="pecs-card' + (on ? ' on' : '') + '" data-act="pecsCardToggle" data-id="' + p.id + '" data-n="' + c.n + '">' +
             pecsCardImg(c) +
             '<div class="pecs-card-t">' + (c.w ? esc(c.w) : '<span class="chip muted">من غير كلمة</span>') + '</div>' +
           '</button>';
-        }).join('') +
-      '</div></div>';
+        }).join('') + '</div></div>').join('');
   }
 
   const rep = x.report || {};
@@ -10982,10 +10984,12 @@ VIEWS['pecs-cards'] = function () {
     '<div class="card"><div class="sec-title" style="margin-bottom:6px">بطاقات بيكس</div>' +
       '<div class="sm dim">' + PECS_CARDS.filter(c => c.w).length + ' بطاقة بكلمة، و' + PECS_CARDS.filter(c => !c.w).length + ' بطاقة من غير كلمة (مستنية اسم من جابر).<br>تختار البطاقات لطفل من «الاستمارة ← بطاقات بيكس».</div>' +
     '</div>' +
-    '<div class="card"><div class="pecs-cards">' + PECS_CARDS.map(c =>
-      '<div class="pecs-card">' + pecsCardImg(c) +
-      '<div class="pecs-card-t">' + (c.w ? esc(c.w) : '<span class="chip muted">من غير كلمة</span>') + '</div></div>').join('') +
-    '</div></div>';
+    pecsCardsByCat().map(grp =>
+      '<div class="card"><div class="sec-title" style="margin-bottom:8px">' + esc(grp.t) + ' <span class="sm dim">(' + grp.cards.length + ')</span></div>' +
+      '<div class="pecs-cards">' + grp.cards.map(c =>
+        '<div class="pecs-card">' + pecsCardImg(c) +
+        '<div class="pecs-card-t">' + (c.w ? esc(c.w) : '<span class="chip muted">من غير كلمة</span>') + '</div></div>').join('') +
+      '</div></div>').join('');
 };
 VIEWS['pecs-form'] = function (r) { return pecsFormView(r.id, r.params); };
 
